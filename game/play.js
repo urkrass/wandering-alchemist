@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {createWorld} from './world.js';
+import {createPocketMap} from './pocket-map.js';
 import {newActor,openSound} from './presentation.js';
 import {createChapter} from './chapter.js';
 import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices} from '../shared/chapter.js';
@@ -82,7 +83,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }catch{physical?.hide();folio.openSite('still');toast('The close-up could not open. You can still blend using the folio.');}
     finally{benchLoading=false;}
   }
-  const folio=createChapter({mount:$('#chapter-root'),send,voice:caption,onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)});
+  const pocket=createPocketMap({hud:$('#hud'),onFullMap:onMap});
+  const folio=createChapter({onTrack:pocket.track,mount:$('#chapter-root'),send,voice:caption,onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)});
   function interact(siteId){
     stopWalking();
     if(disconnected || isModal())return;
@@ -94,10 +96,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   function walkTo(x,z,siteId=null){
     stopWalking();if(disconnected)return;
+    if(siteId)pocket.track(siteId);
     route=pathTo(player.x,player.z,x,z);approach=siteId;
     if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
   }
   function refreshHud(){
+    pocket.update({chapter,player,party:activePlayers(),playerId:session?.id||'solo',now:Date.now()+clockOffset,camera:world.camera,
+      blocked:!!(folio.isOpen||physical?.isOpen||isModal()||disconnected)});
     $('#play').classList.toggle('folio-open',folio.isOpen);
     $('#objective').textContent=objective(chapter);
     const site=nearestSite(player),prompt=$('#interact');
@@ -249,7 +254,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
-      requests.clear();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      requests.clear();pocket.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }
