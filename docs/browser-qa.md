@@ -10,7 +10,7 @@
 
 A separate browser replay opened the physical blending bench through the normal village interaction, poured vanilla, and confirmed that the village journal and saved chapter both reflected the dose. [Instrument view](media/instruments.webp)
 
-With WebGL and GPU acceleration disabled, Chromium reached the ending and restarted on a fresh run, including save recovery, the timed mechanisms and blending. At 960 × 635, the Canvas renderer averaged 57.6 frames/s in a five-second sample with a median frame interval of 16.7 ms. It displays directional animation sheets baked from the same rigged cast.
+With WebGL and GPU acceleration disabled, Chromium reached the ending and restarted on a fresh run, including save recovery, the timed mechanisms and blending. At 960 × 635, the Canvas renderer averaged 57.6 frames/s in a five-second sample with a median frame interval of 16.7 ms. It displays directional animation sheets baked from the same rigged cast. Two independent Chromium profiles with WebGL disabled also completed the shared chapter, recovered the guest seat after a reload and reset both journals from the host.
 
 ## Measurements
 
