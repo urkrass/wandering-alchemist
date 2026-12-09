@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-09T12:00:37.298189+00:00",
+  "frontend": "https://urkrass.github.io/wandering-alchemist/",
+  "backend": "https://wandering-alchemist-classroom-33wa.onrender.com",
+  "guestSceneTravellerPositionsMetres": [
+    {
+      "x": 0,
+      "z": 9
+    },
+    {
+      "x": -5.47,
+      "z": 5.35
+    }
+  ],
+  "maraHandoffShared": true,
+  "orangeShared": true,
+  "secureGameConnections": 2,
+  "uncaughtPageErrors": 0,
+  "closedInvitationHttpStatus": 404
+}

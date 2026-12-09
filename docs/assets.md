@@ -2,7 +2,7 @@
 
 | Material | Source and adaptation | Licence |
 | --- | --- | --- |
-| Four textured and skinned characters, locomotion and gestures | Kay Lousberg’s KayKit Character Pack: Adventurers. Original meshes and embedded texture atlases, adapted with equipment removed and seven animation clips retained. Game-specific hats, coloured bands, cast assignments, crossfades and remote instancing are original. | CC0 1.0 |
+| Four textured and skinned characters, locomotion and gestures | Kay Lousberg’s KayKit Character Pack: Adventurers. Original meshes and embedded texture atlases, adapted with equipment removed and seven animation clips retained. Game-specific hats, coloured bands, work aprons, sample satchel, palette changes, cast assignments, crossfades and remote instancing are original. | CC0 1.0 |
 | Village architecture, plants, furniture, water and street painting | Original art authored for First Ferry. Procedural construction is described in environment-art.md. | MIT project licence |
 | Frontispiece | Original image generated for this edition with OpenAI image generation. The prompt called for a turn-of-the-century French travel lithograph, a traveller, a riverside perfumery, lavender fields and olive trees. | Project distribution |
 | Paper, map, instruments, structures and folio illustrations | Original to this edition. The instrument drawings are interactive illustrations. The map reads coordinates from the same terrain used by the game. | MIT project licence |

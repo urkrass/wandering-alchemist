@@ -1,4 +1,6 @@
-# Multiplayer measurements
+# Local multiplayer measurements
+
+For results from the deployed Frankfurt service, see [public classroom verification](hosted-classroom-qa.md).
 
 The benchmark opened real Colyseus WebSocket clients in groups of four, with a final smaller room when necessary. Each client sent 10 movement updates per second and one application-level ping per second. Each run used a separate server process and a 16-second observation interval after all players joined.
 
@@ -10,4 +12,4 @@ The benchmark opened real Colyseus WebSocket clients in groups of four, with a f
 
 All runs used Node 24.22.3 on the same Linux development host as the clients. There were 150, 300 and 450 completed ping observations and zero server movement corrections. CPU usage is the server's process CPU delta divided by elapsed wall time. RSS is the end-of-run process value. Traffic uses live WebSocket TCP socket byte counters, including framing. Clients repeatedly moved within the RPG's walkable starting area. Check the measured environment and raw values in [server-load.json](server-load.json).
 
-These short loopback samples describe synchronization cost for this workload. Internet latency, classroom Wi-Fi, TLS, cold starts, late-chapter state size and a full lesson's sustained traffic require a separate trial on the deployed service.
+These short loopback samples describe synchronization cost for this workload. The public trial measures network latency and throughput over TLS. Classroom Wi-Fi, cold starts, late-chapter state size and a full lesson's sustained traffic remain distinct conditions.

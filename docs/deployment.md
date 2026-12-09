@@ -22,7 +22,7 @@ The repository contains only the generation directive for the teacher secret. Th
 
 The service keeps each lesson's state in memory. A restart, redeployment or spin-down ends its active rooms. Render can spin down an idle free web service after 15 minutes and describes a typical wake-up of about a minute. Open the teacher dashboard shortly before a lesson to wake it and enable room creation. Free instances share the workspace's included usage, including outbound bandwidth and build minutes. The workspace owner can review current usage and billing in Render settings. [Free-service limits](https://render.com/docs/free)
 
-The checked-in load measurements are local and identify the machine and player counts tested. Keep production deployment and classroom-network measurements distinct. [Performance report](server-performance.md)
+The free service completed a 10-, 20- and 30-client public RPG trial, plus a two-browser cooperative walkthrough of the published starter. The network and test duration are recorded alongside each result. [Public classroom verification](hosted-classroom-qa.md) · [Local performance report](server-performance.md)
 
 ## Classroom game origins
 

@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Cast atlas workshop</title>
+<script type="module">
+import * as T from 'three';
+import {newActor} from '../game/presentation.js';
+
+const size=88,frames=8,angles=8,span=2.4;
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(size*angles,size*frames*4,false);renderer.setPixelRatio(1);renderer.setClearColor(0,0);
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.01;
+const scene=new T.Scene();
+const sun=new T.DirectionalLight(0xffead3,2);sun.position.set(-17,28,10);
+scene.add(sun,new T.HemisphereLight(0xe4eaf4,0x849e94,1.73));
+const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,100);
+camera.position.set(10.8,23.85,15.9);camera.lookAt(0,1.05,0);camera.updateMatrixWorld();
+const animations=['idle','walk','run','interact'];
+// The atlas stores one row per sampled time, eight headings per row.
+window.capture=async function(role,slot){
+  const cast=await newActor(role,slot);
+  scene.add(cast.root);
+  renderer.autoClear=false;renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
+  for(let anim=0;anim<animations.length;anim++){
+    const state=animations[anim],period=[32/30,32/30,.8,1.3][anim];
+    cast.update(.25,state);
+    for(let frame=0;frame<frames;frame++){
+      cast.update(period/frames,state);
+      for(let face=0;face<angles;face++){
+        cast.root.rotation.y=face*Math.PI*2/angles;
+        const left=face*size,bottom=(animations.length*frames-anim*frames-frame-1)*size;
+        renderer.setScissor(left,bottom,size,size);renderer.setViewport(left,bottom,size,size);
+        renderer.render(scene,camera);
+      }
+    }
+  }
+  scene.remove(cast.root);cast.dispose();return renderer.domElement.toDataURL('image/png');
+};
+document.body.dataset.ready='yes';
+</script>

@@ -1,0 +1,216 @@
+{
+  "environment": "Public Render free web service in Frankfurt. Real TLS and WebSocket transport through the development workspace proxy. Player movement simulated in Chromium using the shipped browser SDK.",
+  "assignedCPU": 0.15,
+  "memoryLimitMiB": 512,
+  "durationSecondsPerStage": 61.5,
+  "providerResolutionSeconds": 30,
+  "observations": [
+    {
+      "clients": 10,
+      "rooms": 3,
+      "seconds": 61.5,
+      "connectionCountAtEnd": 10,
+      "roundTrips": 610,
+      "medianRoundTripMs": 130,
+      "p95RoundTripMs": 138,
+      "snapshotsPerSecondPerClient": 3.97,
+      "movementCorrections": 0,
+      "utcStart": "2026-12-09T11:55:15.867765+00:00",
+      "utcEnd": "2026-12-09T11:56:17.374304+00:00",
+      "serverToClientsWsPayloadKiBps": 27.51,
+      "clientsToServerWsPayloadKiBps": 6.29,
+      "renderMetrics": {
+        "cpu_limit": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:55:30Z",
+              "value": 0.15
+            },
+            {
+              "timestamp": "2026-12-09T11:56:00Z",
+              "value": 0.15
+            }
+          ]
+        },
+        "memory_limit": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:55:30Z",
+              "value": 536870900
+            },
+            {
+              "timestamp": "2026-12-09T11:56:00Z",
+              "value": 536870900
+            }
+          ]
+        },
+        "cpu_usage": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:55:30Z",
+              "value": 0.0027670334
+            },
+            {
+              "timestamp": "2026-12-09T11:56:00Z",
+              "value": 0.0340473
+            }
+          ]
+        },
+        "memory_usage": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:55:30Z",
+              "value": 49307650
+            },
+            {
+              "timestamp": "2026-12-09T11:56:00Z",
+              "value": 50638850
+            }
+          ]
+        }
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "seconds": 61.5,
+      "connectionCountAtEnd": 20,
+      "roundTrips": 1220,
+      "medianRoundTripMs": 135,
+      "p95RoundTripMs": 156,
+      "snapshotsPerSecondPerClient": 3.91,
+      "movementCorrections": 0,
+      "utcStart": "2026-12-09T11:57:39.035219+00:00",
+      "utcEnd": "2026-12-09T11:58:40.548914+00:00",
+      "serverToClientsWsPayloadKiBps": 57.55,
+      "clientsToServerWsPayloadKiBps": 12.54,
+      "renderMetrics": {
+        "cpu_limit": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:58:00Z",
+              "value": 0.15
+            },
+            {
+              "timestamp": "2026-12-09T11:58:30Z",
+              "value": 0.15
+            }
+          ]
+        },
+        "memory_limit": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:58:00Z",
+              "value": 536870900
+            },
+            {
+              "timestamp": "2026-12-09T11:58:30Z",
+              "value": 536870900
+            }
+          ]
+        },
+        "cpu_usage": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:58:00Z",
+              "value": 0.0079411
+            },
+            {
+              "timestamp": "2026-12-09T11:58:30Z",
+              "value": 0.028754033
+            }
+          ]
+        },
+        "memory_usage": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T11:58:00Z",
+              "value": 51335170
+            },
+            {
+              "timestamp": "2026-12-09T11:58:30Z",
+              "value": 50987010
+            }
+          ]
+        }
+      }
+    },
+    {
+      "clients": 30,
+      "rooms": 8,
+      "seconds": 61.5,
+      "connectionCountAtEnd": 30,
+      "roundTrips": 1800,
+      "medianRoundTripMs": 136,
+      "p95RoundTripMs": 199,
+      "snapshotsPerSecondPerClient": 3.73,
+      "movementCorrections": 0,
+      "utcStart": "2026-12-09T12:00:00.868023+00:00",
+      "utcEnd": "2026-12-09T12:01:02.413622+00:00",
+      "serverToClientsWsPayloadKiBps": 80.82,
+      "clientsToServerWsPayloadKiBps": 18.37,
+      "renderMetrics": {
+        "cpu_limit": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T12:00:30Z",
+              "value": 0.15
+            },
+            {
+              "timestamp": "2026-12-09T12:01:00Z",
+              "value": 0.15
+            }
+          ]
+        },
+        "memory_limit": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T12:00:30Z",
+              "value": 536870900
+            },
+            {
+              "timestamp": "2026-12-09T12:01:00Z",
+              "value": 536870900
+            }
+          ]
+        },
+        "cpu_usage": {
+          "unit": "cpu",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T12:00:30Z",
+              "value": 0.033987034
+            },
+            {
+              "timestamp": "2026-12-09T12:01:00Z",
+              "value": 0.0300032
+            }
+          ]
+        },
+        "memory_usage": {
+          "unit": "bytes",
+          "samples": [
+            {
+              "timestamp": "2026-12-09T12:00:30Z",
+              "value": 52158464
+            },
+            {
+              "timestamp": "2026-12-09T12:01:00Z",
+              "value": 48226304
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

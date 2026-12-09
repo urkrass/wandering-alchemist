@@ -6,9 +6,15 @@
 - Two independent Chromium processes in separate profiles created and joined the same Colyseus room through the forms. They divided the expedition, compared molecular structures, shared their sample case, opened the wheel and latch together, filled and stoppered the flacon together, and reached the same ending. The guest reloaded and reclaimed its seat. A host restart reset both journals. This full-length run used a private loopback backend serving the same rules as production.
 - A file-origin Chromium session completed a full solo playthrough with networking disabled. It verified the save after reload, both solo mechanisms and the ending. The embedded edition ships the scene, four character models, fonts, voices, music and effects together.
 - A separate two-profile test exercised the five generic room templates and Tide House. See the classroom QA record for scope and outcomes.
-- The release includes [screenshots](media/) and a [31-second browser gameplay recording](media/gameplay.mp4). The film shows live game interactions, including shots started from saved chapter states. The moving shot is a frame-locked capture. Its playback rate is independent of the benchmark below.
+- The release includes [screenshots](media/) and a [33-second browser gameplay recording](media/gameplay.mp4). The film shows live game interactions, including shots started from saved chapter states. The moving shot is a frame-locked capture. Its playback rate is independent of the benchmark below.
+
+A separate browser replay opened the physical blending bench through the normal village interaction, poured vanilla, and confirmed that the village journal and saved chapter both reflected the dose. [Instrument view](media/instruments.webp)
+
+With WebGL and GPU acceleration disabled, Chromium reached the ending and restarted on a fresh run, including save recovery, the timed mechanisms and blending. At 960 × 635, the Canvas renderer averaged 57.6 frames/s in a five-second sample with a median frame interval of 16.7 ms. It displays directional animation sheets baked from the same rigged cast.
 
 ## Measurements
+
+A separate fresh Chromium 143 profile at 1280 × 720, using SwiftShader and a 1024 × 576 render buffer, averaged **22.6 frames/s at rest** and **15.7 frames/s while walking** over two six-second intervals. The title reached network idle in 0.61 seconds. Clicking Start reached the chapter in 2.23 seconds. Resource timing reported 6,489,855 encoded bytes during the sample and 16.4 MiB of JavaScript heap. No page exceptions occurred. Reproduce with `python tests/browser_profile.py`. These are browser measurements from a software rasterizer.
 
 The production frontend was served locally to Chromium with SwiftShader, an entirely CPU-based WebGL implementation. The run used a 960 × 635 CSS-pixel viewport and a 768 × 508 render buffer. While several browser tests and captures shared the machine, click-to-ready was 3.14 seconds. A 5.45-second sample averaged 4.4 animation callbacks per second. The JavaScript heap was 19.6 MiB. That heap figure excludes decoded textures, GPU resources, browser-process memory and other tabs.
 

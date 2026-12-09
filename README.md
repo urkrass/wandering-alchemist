@@ -6,13 +6,13 @@
 
 ![Mara greets a traveller outside the village perfumery during actual play](docs/media/mara.webp)
 
-[Watch 31 seconds of gameplay](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
+[Watch the 33-second gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
 ## Play
 
 Choose **Begin the chapter** for solo play. Walk with WASD or arrow keys, hold Shift to run, or click the ground. Press **E** at an object or inhabitant. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The solo journey saves in this browser.
 
-For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle.
+For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle. After filing the three drying strips, approach the bench and choose **Handle the glassware** to lift and pour the bottles in 3D. The field folio also supports blending on devices without WebGL.
 
 ## Make a student game
 
@@ -43,13 +43,14 @@ npm run test:chapter --prefix server
 npm run build
 ```
 
-The dist directory contains the site, standalone SDK distribution, student guide and examples. The SDK is already bundled. To rebuild it, run npm ci and npm run build inside sdk. To generate a portable solo HTML file, run `node scripts/standalone.mjs /absolute/output/First-Ferry.html`.
+The dist directory contains the site, standalone SDK distribution, student guide and examples. The SDK is already bundled. To rebuild it, run npm ci and npm run build inside sdk. To generate a portable solo HTML file, run `node scripts/standalone.mjs /absolute/output/The-Wandering-Alchemist.html`.
 
 ## Inside the project
 
 - [Architecture](docs/architecture.md), [production decisions](docs/production.md), [chapter design and references](shared/CHAPTER.md)
 - [Village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
 - [Server operations and teacher access](docs/server-operations.md), [Render deployment](docs/deployment.md)
+- [Public RPG test](docs/hosted-rpg-smoke.json), [public 10-, 20- and 30-player trials](docs/hosted-classroom-qa.md), [workshop instruments](docs/media/instruments.webp)
 - [Browser playthrough and performance](docs/browser-qa.md), [server load measurements](docs/server-performance.md), [student SDK browser tests](docs/classroom-qa.md)
 
 The GitHub Actions workflow builds and tests the chapter and deploys the frontend to Pages. Render runs a single free Node service with in-memory rooms. A process restart clears those rooms. Paid infrastructure, live AI calls and student accounts are unnecessary for gameplay.

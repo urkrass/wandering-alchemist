@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
         env:
           VITE_MULTIPLAYER_URL: ${{ vars.VITE_MULTIPLAYER_URL }}
-      - run: node scripts/standalone.mjs dist/offline/First-Ferry.html https://urkrass.github.io/wandering-alchemist/
+      - run: node scripts/standalone.mjs dist/offline/The-Wandering-Alchemist.html https://urkrass.github.io/wandering-alchemist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

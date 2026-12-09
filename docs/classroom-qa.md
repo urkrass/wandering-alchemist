@@ -18,6 +18,12 @@ Tested on 9 December 2026 with Chromium 143.0.7499.0, the pinned Colyseus server
 
 The first browser run exposed an interoperability issue during cross-origin reconnection. The distributed SDK now restores a reserved seat via a credential-free request containing the short-lived seat token. The repeated browser test covered the correction.
 
-These results cover the static distribution and the production server implementation running locally. They do not measure WAN latency, Render cold starts, Google AI Studio execution or the public deployment. See the project deployment report for externally verified addresses and limitations.
+## Live Pages and Render run
+
+At 12:03 UTC on 9 December 2026, two independent Chromium browser contexts completed Tide House from the public GitHub Pages site using the Frankfurt Render service. The host created a room and the second browser joined through its invitation. Each operated its own station. After bringing the first boat home, the lantern keeper reloaded the page and recovered the original seat and shared progress. The pair then delivered boats two and three, the host reset the voyage, and both participants voluntarily left. The run recorded no uncaught page errors. [Play the tested starter](https://urkrass.github.io/wandering-alchemist/examples/tide-house/)
+
+This run exposed an earlier recovery timing issue. The browser could reach the matchmaker while its previous socket was still releasing the seat. After extending retries within the server's 30-second grace, five temporary refusals were followed by an accepted reservation and a new secure WebSocket. The recorded create and join HTTP calls took 9.1 and 8.7 seconds on this test route. For capacity and latency measurements, see the server performance report.
+
+The public module returned cross-origin access and matched the compiled local file. Its checked SHA-256 was `26e88f624d3e7317dec6c2a9a7a06a4fef0bb361a83ba95d93976ce2436b95b1`. [Browser SDK v1.0.0](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js)
 
 Reproduce with `CHROMIUM_PATH=/path/to/chromium python sdk/tests/classroom_browser.py` from the repository root. Set `CLASSROOM_SCREENSHOT` to an output path to capture the local-practice screen used in the visual student guide.

@@ -1,0 +1,155 @@
+// Fixed-camera edition for a browser without WebGL. Every plate and sprite is
+// rendered from the chapter's original geometry and animation clips.
+import * as T from 'three';
+import {HOUSES,RIVER} from '../shared/terrain.js';
+
+const assets=import.meta.glob('./art/cast-atlas/*.webp',{eager:true,query:'?url',import:'default'});
+const offset=new T.Vector3(10.8,22.8,15.9);
+const heading=offset.clone().normalize();
+const captureDistance=65;
+const span=2.4, tile=88;
+const states=['idle','walk','run','interact'];
+const periods=[32/30,32/30,.8,1.3];
+const maps={
+  village:{x:0,z:0,halfWidth:52,halfHeight:35,
+    image:new URL('./art/plates/village-image.webp',import.meta.url).href,
+    depth:new URL('./art/plates/village-depth.webp',import.meta.url).href},
+  workshop:{x:-9.2,z:-1.8,halfWidth:22,halfHeight:15,
+    image:new URL('./art/plates/workshop-image.webp',import.meta.url).href,
+    depth:new URL('./art/plates/workshop-depth.webp',import.meta.url).href}
+};
+function loadImage(url){
+  const im=new Image();
+  return new Promise((resolve,reject)=>{im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Could not load the illustrated village.'));im.src=url;});
+}
+async function loadPlate(spec){
+  const [image,depth]=await Promise.all([loadImage(spec.image),loadImage(spec.depth)]);
+  const staging=document.createElement('canvas');staging.width=depth.width;staging.height=depth.height;
+  const ctx=staging.getContext('2d',{willReadFrequently:true});ctx.drawImage(depth,0,0);
+  const data=ctx.getImageData(0,0,depth.width,depth.height).data;
+  const camera=new T.OrthographicCamera(-spec.halfWidth,spec.halfWidth,spec.halfHeight,-spec.halfHeight,.1,170);
+  const center=new T.Vector3(spec.x,.28,spec.z);
+  camera.position.copy(center).add(offset).addScaledVector(heading,captureDistance);
+  camera.lookAt(center);camera.updateMatrixWorld();
+  return {...spec,camera,image,data,width:depth.width,height:depth.height};
+}
+function depthAt(plate,u,v){
+  const x=Math.min(plate.width-1,Math.max(0,Math.floor(u*plate.width)));
+  const y=Math.min(plate.height-1,Math.max(0,Math.floor(v*plate.height)));
+  const i=(y*plate.width+x)*4;
+  return (plate.data[i]*256+plate.data[i+1])/65535;
+}
+function makeWaterGlints(){
+  const riffles=[];
+  for(let i=1;i<RIVER.length;i++){
+    const a=RIVER[i-1],b=RIVER[i],dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)*2.8);
+    for(let k=0;k<n;k++) {
+      const t=(k+.5)/n,side=Math.sin(k*8.61+i*2.71)*.89;
+      riffles.push({x:a[0]+dx*t+Math.sin(i)*side,z:a[1]+dz*t+Math.cos(i)*side,phase:k*.91+i*2.14});
+    }
+  }
+  return riffles;
+}
+export function createCompatibilityWorld(canvas){
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx)throw Error('A standard canvas is required to display this edition.');
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
+  const point=new T.Vector3(),pointB=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(),center=new T.Vector3();
+  const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),mouse=new T.Vector2();
+  const plates={},images={},water=makeWaterGlints();
+  const ready=Promise.all([
+    ...Object.entries(maps).map(async ([key,spec])=>{plates[key]=await loadPlate(spec);}),
+    ...Object.entries(assets).map(async ([path,url])=>{const name=path.split('/').at(-1).slice(0,-5);images[name]=await loadImage(url);})
+  ]);
+  let ratio=Math.min(window.devicePixelRatio||1,1.5),w=0,h=0,inside=false,elapsed=0,initialized=false;
+  let chapter={},hero=null;
+  const renderer={getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;resize();}};
+  const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
+  const phases=new WeakMap();
+  const sortByDepth=(a,b)=>b.distance-a.distance;
+  function resize(){
+    const cw=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*ratio));
+    const ch=Math.max(1,Math.round((canvas.clientHeight||innerHeight)*ratio));
+    if(cw===w&&ch===h)return;
+    w=canvas.width=cw;h=canvas.height=ch;
+    const height=w<h?19.1:16.9;
+    camera.top=height/2;camera.bottom=-height/2;camera.right=height*.5*w/h;camera.left=-camera.right;camera.updateProjectionMatrix();
+  }
+  function update(dt,time,focus={x:0,z:9},state={}){
+    resize();
+    point.set(focus.x,.28,focus.z);
+    if(!initialized){center.copy(point);initialized=true;}else center.lerp(point,1-Math.exp(-Math.min(dt,.2)*5));
+    camera.position.copy(center).add(offset);camera.lookAt(center);camera.updateMatrixWorld();
+    up.setFromMatrixColumn(camera.matrixWorld,1);camera.getWorldDirection(forward);
+    const shop=HOUSES[0],dx=focus.x-shop.x,dz=focus.z-shop.z,cs=Math.cos(shop.r),sn=Math.sin(shop.r);
+    inside=Math.abs(dx*cs-dz*sn)<shop.w*.5+.32&&Math.abs(dx*sn+dz*cs)<shop.d*.5+.42;
+    elapsed=time;chapter=state?.chapter||state||{};hero=scene.children[0];
+  }
+  function screen(x,y,z){
+    point.set(x,y,z).project(camera);
+    return {x:(point.x+1)*.5*w,y:(1-point.y)*.5*h};
+  }
+  function drawActor(entry,plate,rect,pxPerMetre){
+    const a=entry.obj,{role,slot=0}=a.userData;
+    const atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
+    if(!atlas)return;
+    const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=span*pxPerMetre;
+    const left=foot.x-size*.5,top=foot.y-(span*.5+1.05*up.y)*pxPerMetre;
+    if(left>w||left+size<0||top>h||top+size<0)return;
+    const motion=Math.max(0,states.indexOf(a.userData.animation));
+    let phase=phases.get(a);
+    if(!phase||phase.motion!==motion){
+      phase={motion,start:elapsed-(motion===0?slot*.143:0)};
+      phases.set(a,phase);
+    }
+    const frame=Math.floor((elapsed-phase.start)/periods[motion]*8)%8;
+    const angle=(Math.round(a.rotation.y*4/Math.PI)%8+8)%8;
+    const sx=tile*angle,sy=tile*(motion*8+frame);
+    const baseZ=(pointB.copy(pos).project(plate.camera).z+1)*.5;
+    const heroActor=a===hero;
+    // Near scenery occludes remote figures; keep the local traveller visible
+    // behind trees so movement can be followed at all times.
+    const inFront=(x,y,depth)=>depthAt(plate,(x-rect.x)/rect.w,(y-rect.y)/rect.h)<depth-.003;
+    if(!inFront(foot.x,foot.y,baseZ)||heroActor){
+      ctx.fillStyle='rgba(65,53,38,.25)';ctx.beginPath();ctx.ellipse(foot.x,foot.y+.015*pxPerMetre,.34*pxPerMetre,.135*pxPerMetre,-.13,0,Math.PI*2);ctx.fill();
+    }
+    if(heroActor){ctx.drawImage(atlas,sx,sy,tile,tile,left,top,size,size);return;}
+    pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,tile,tile,0,0,tile,tile);
+    const cells=22,block=tile/cells;
+    for(let y=0;y<cells;y++){
+      const cy=top+(y+.5)*size/cells;
+      const worldY=Math.max(0,Math.min(2,(foot.y-cy)/(pxPerMetre*up.y)));
+      const z=baseZ-worldY*heading.y/(plate.camera.far-plate.camera.near);
+      for(let x=0;x<cells;x++){if(inFront(left+(x+.5)*size/cells,cy,z))pixels.clearRect(x*block,y*block,block,block);}
+    }
+    ctx.drawImage(scratch,left,top,size,size);
+  }
+  function render(){
+    const plate=plates[inside?'workshop':'village'];if(!plate)return;
+    const pxPerMetre=h/(2*camera.top),at=screen(plate.x,.28,plate.z);
+    const rect={x:at.x-plate.halfWidth*pxPerMetre,y:at.y-plate.halfHeight*pxPerMetre,w:2*plate.halfWidth*pxPerMetre,h:2*plate.halfHeight*pxPerMetre};
+    ctx.fillStyle='#c8c0a0';ctx.fillRect(0,0,w,h);
+    ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);
+    const waters=images['scenery-'+(inside?'workshop':chapter.complete?'festival':chapter.tide==='open'?'open':'fresh')];
+    if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
+    for(const r of water){
+      const wave=Math.sin(elapsed*(chapter.tide==='open'?1.75:.95)+r.phase);
+      if(wave<.61)continue;
+      const at=screen(r.x,-.238,r.z);if(at.x<0||at.x>w||at.y<0||at.y>h)continue;
+      const depth=(pointB.set(r.x,-.238,r.z).project(plate.camera).z+1)*.5;
+      if(depthAt(plate,(at.x-rect.x)/rect.w,(at.y-rect.y)/rect.h)<depth-.001)continue;
+      ctx.strokeStyle='rgba(191,208,191,'+(.12*(wave-.61)/.39)+')';ctx.lineWidth=Math.max(1,pxPerMetre*.018);
+      ctx.beginPath();ctx.moveTo(at.x,at.y);ctx.lineTo(at.x+pxPerMetre*.15,at.y-pxPerMetre*.02);ctx.stroke();
+    }
+    const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
+    for(const actor of actors)drawActor(actor,plate,rect,pxPerMetre);
+  }
+  function screenToGround(clientX,clientY){
+    const r=canvas.getBoundingClientRect();
+    mouse.set((clientX-r.left)/r.width*2-1,1-(clientY-r.top)/r.height*2);ray.setFromCamera(mouse,camera);
+    return ray.ray.intersectPlane(ground,new T.Vector3());
+  }
+  return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
+    dispose(){scene.clear();for(const k of Object.keys(images))delete images[k];for(const k of Object.keys(plates))delete plates[k];scratch.width=scratch.height=0;}
+  };
+}

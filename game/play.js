@@ -23,12 +23,22 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const frameTimes=[];
   let clockOffset=snapshot?snapshot.time-Date.now():0;
   const keys=new Set(),remotes=new Map(),unsub=[],requests=new Map();
-  const world=createWorld(canvas,{low:window.devicePixelRatio>2.6});
-  let hero,sound,folk=[];
+  let world,actorFactory=newActor;
+  try{world=createWorld(canvas,{low:window.devicePixelRatio>2.6});}
+  catch(error){
+    if(!/WebGL|context/i.test(String(error)))throw error;
+    const {createCompatibilityWorld}=await import('./compatibility.js');
+    world=createCompatibilityWorld(canvas);
+    actorFactory=async(role,slot)=>{
+      const root=new THREE.Group();Object.assign(root.userData,{role,slot,animation:'idle'});
+      return {root,update(dt,state){root.userData.animation=state;}};
+    };
+  }
+  let hero,sound,physical=null,benchLoading=false,folk=[];
   try{
     const variants=['traveller','traveller','traveller','traveller'];
     const slot=snapshot?.players[session?.id]?.slot||0;
-    [hero,folk,sound]=await Promise.all([newActor(variants[slot],slot),Promise.all(npcIds.map((id,i)=>newActor(id,i+4))),openSound(volumes),world.ready]);
+    [hero,folk,sound]=await Promise.all([actorFactory(variants[slot],slot),Promise.all(npcIds.map((id,i)=>actorFactory(id,i+4))),openSound(volumes),world.ready]);
   }catch(error){world.dispose();throw error;}
   world.scene.add(hero.root,...folk.map(n=>n.root));
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
@@ -43,6 +53,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   function activePlayers(){return session?contacts(snapshot?.players):[{id:'solo',...player}];}
   function folderState(){
+    if(physical?.isOpen){if(!chapter.started||chapter.complete)physical.hide();else physical.update(chapter);}
     folio.update({chapter,player,players:activePlayers(),clock:(Date.now()+clockOffset)/1000,hostId:snapshot?.host||'solo'});
   }
   function send(action){
@@ -60,7 +71,18 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(result.ok){chapter=result.chapter;folderState();autosave();refreshHud();}
     return result;
   }
-  const folio=createChapter({mount:$('#chapter-root'),send,voice:caption,onEffect:id=>sound.effect(id)});
+  async function openBench(){
+    if(benchLoading||dead)return;
+    benchLoading=true;
+    try{
+      const {createPhysicalBench}=await import('./physical-bench.js');
+      if(dead)return;
+      if(!physical)physical=createPhysicalBench({mount:$('#play'),send,effect:id=>sound.effect(id),close:()=>{physical.hide();canvas.focus();}});
+      stopWalking();folio.close();physical.show(chapter);
+    }catch{physical?.hide();folio.openSite('still');toast('The close-up could not open. You can still blend using the folio.');}
+    finally{benchLoading=false;}
+  }
+  const folio=createChapter({mount:$('#chapter-root'),send,voice:caption,onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)});
   function interact(siteId){
     stopWalking();
     if(disconnected || isModal())return;
@@ -76,6 +98,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
   }
   function refreshHud(){
+    $('#play').classList.toggle('folio-open',folio.isOpen);
     $('#objective').textContent=objective(chapter);
     const site=nearestSite(player),prompt=$('#interact');
     prompt.hidden=!site||folio.isOpen||isModal()||disconnected;
@@ -85,7 +108,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   async function setRemote(id,p){
     if(remotes.has(id))return;
     const entry={actor:null,x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);
-    try{const actor=await newActor('traveller',p.slot);
+    try{const actor=await actorFactory('traveller',p.slot);
       if(dead||remotes.get(id)!==entry){actor.dispose?.();return;}
       entry.actor=actor;world.scene.add(actor.root);
     }catch{remotes.delete(id);}
@@ -113,12 +136,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       disconnected=s!=='connected';
       if(disconnected)stopWalking();
       if(s==='reconnecting')toast('Connection interrupted. Reserving your place in the village…');
-      if(s==='closed'||s==='disconnected'){folio.close();onRoomEnd(why);}
+      if(s==='closed'||s==='disconnected'){physical?.hide();folio.close();onRoomEnd(why);}
       refreshHud();
     }));
   }
   function keydown(e){
     if(isModal())return;
+    if(physical?.isOpen){if(e.code==='Escape'){e.preventDefault();physical.hide();canvas.focus();}return;}
     if(e.altKey||e.metaKey||e.ctrlKey)return;
     if(folio.isOpen){if(e.code==='Escape'||(e.code==='KeyJ'&&!e.repeat)){e.preventDefault();folio.close();canvas.focus();}return;}
     if(disconnected)return;
@@ -187,7 +211,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(lowFrames>30 && scale>.66)world.renderer.setPixelRatio(Math.max(.66,scale*.82));
       frameWindow=0;lowFrames=0;
     }
-    if(!isModal()&&!folio.isOpen&&!disconnected)movement(dt);else player.animation=now<interacting?'interact':'idle';
+    if(!isModal()&&!folio.isOpen&&!physical?.isOpen&&!disconnected)movement(dt);else player.animation=now<interacting?'interact':'idle';
     hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=player.facing;
     hero.update(dt,player.animation,elapsed);
     for(let i=0;i<folk.length;i++){
@@ -210,7 +234,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    world.update(dt,elapsed,player,chapter);world.render();
+    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);world.render();}
   }
   let lastPacket='';
   world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
@@ -225,7 +249,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
-      requests.clear();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      requests.clear();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }

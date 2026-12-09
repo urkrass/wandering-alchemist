@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>Archive of animated scenery</title><canvas></canvas>
+<script type="module">
+import * as T from 'three';
+import {createWorld} from '../game/world.js';
+const w=createWorld(document.querySelector('canvas'),{bake:true});await w.ready;
+const cam=w.camera.clone(),ren=w.renderer;
+const shade=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
+w.scene.background=null;w.scene.fog.density=.0022;
+// Draw only the original moving scenery. Original walls, bridges and banks write depth
+// so that the visible water and underground winch are cut exactly at their real edges.
+w.scene.traverse(o=>{if(o.isMesh&&o.layers.mask===2){o.material=shade;}});
+w.scene.traverse(o=>{if(o.isLineSegments||o.isPoints)o.visible=false;});
+const depth=new T.WebGLRenderTarget(1800,1212,{type:T.UnsignedByteType,depthBuffer:true});
+const screen=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,1);
+screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+ uniforms:{im:{value:depth.texture}},vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:'varying vec2 p;uniform sampler2D im;void main(){vec4 c=texture2D(im,p);gl_FragColor=vec4(c.rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nif(c.a<.8)gl_FragColor=vec4(1.,0.,1.,1.);}'
+})));
+window.capture=async name=>{
+ const inside=name==='workshop',x=inside?-9.2:0,z=inside?-1.8:0,sw=inside?22:52,sh=inside?15:35;
+ const state={tide:name==='fresh'?'closed':'open',complete:name==='festival',blend:[],bottled:false};
+ for(let i=0;i<20;i++)w.update(.2,2+i*.2,{x,z:inside?z:9},state);
+ w.scene.background=null;cam.position.set(x+10.8,23.08,z+15.9);cam.lookAt(x,.28,z);
+ cam.position.addScaledVector(new T.Vector3(10.8,22.8,15.9).normalize(),65);
+ cam.left=-sw;cam.right=sw;cam.top=sh;cam.bottom=-sh;cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.layers.enableAll();
+ ren.shadowMap.needsUpdate=true;ren.setRenderTarget(depth);ren.setClearColor(0,0);ren.autoClear=false;ren.clear();cam.layers.set(1);ren.render(w.scene,cam);cam.layers.set(0);ren.render(w.scene,cam);
+ ren.setRenderTarget(null);ren.setSize(1800,1212,false);ren.setPixelRatio(1);ren.render(screen,orth);
+ return ren.domElement.toDataURL('image/png');
+};
+document.body.dataset.ready='yes';
+</script>

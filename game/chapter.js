@@ -60,7 +60,7 @@ function frontMatter(label,title,body,buttons='',illustration='') {
 }
 const say=(who,id)=>`<p class="wa-speech"><b>${who}</b> “${voices[id]}”</p>`;
 const pin=(str)=>`<p class="wa-pencilled">${str}</p>`;
-export function createChapter({mount,send,voice=()=>{},onEffect=()=>{}}) {
+export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null}) {
   const frame=document.createElement('section');
   frame.className='wa-chapter';
   frame.setAttribute('aria-label','Perfumer’s field folio');
@@ -185,10 +185,10 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{}}) {
       const file=c.observed.includes(chosen)?pin('This witness is in the folio.'):action('File the '+labels[chosen].toLowerCase()+' witness','observe','still',chosen);
       return frontMatter('Atelier · cabinet des témoins','Paper witnesses','<p>Elise noted how strong each strip smelled at three times of day. Turn the cabinet dial to compare the pages, then file each one.</p><div class="wa-cabinet">'+controls+'</div>'+strips(chosen)+file,c.observed.length===3?local('Return to the flacon','tab','mix'):'');
     }
-    if(c.blend.length===6) return frontMatter('Atelier · dernière mesure','Fit the glass stopper','<p>The six measures rest in the bottle. Work the air treadle a few steps west. While it holds, fit the stopper here.</p>',action('Fit the stopper','stopper','still')+local('Leave the bench','close'),glass('vanilla',1));
+    if(c.blend.length===6) return frontMatter('Atelier · dernière mesure','Fit the glass stopper','<p>The six measures rest in the bottle. Work the air treadle a few steps west. While it holds, fit the stopper here.</p>',(onBench?local('Handle the glassware','glassware'):'')+action('Fit the stopper','stopper','still')+local('Leave the bench','close'),glass('vanilla',1));
     const bottles=ingredientIds.map(id=>`<button class="wa-sample" draggable="true" data-kind="action" data-type="dose" data-target="still" data-value="${id}" aria-label="Add one measure of ${ingredients[id].name}">${glass(id)}<span>${ingredients[id].name}</span><small>${ingredients[id].stitch}</small></button>`).join('');
     const samples=`<div class="wa-bottles">${bottles}</div><div class="wa-receiver" data-receiver="1">${glass('vanilla',c.blend.length/6)}<span>First Ferry<br><small>${c.blend.length} of 6 measures</small></span></div>`;
-    return frontMatter('Atelier · composition','Blend First Ferry','<p>Bring a sample to the flacon, or touch its bottle to add one measure. Work from the longest-lasting sample to the most fleeting. Follow the stitch count on each wrap.</p>'+samples,local('Reopen the paper witnesses','tab','archive'));
+    return frontMatter('Atelier · composition','Blend First Ferry','<p>Bring a sample to the flacon, or touch its bottle to add one measure. Work from the longest-lasting sample to the most fleeting. Follow the stitch count on each wrap.</p>'+samples,(onBench?local('Handle the glassware','glassware'):'')+local('Reopen the paper witnesses','tab','archive'));
   }
   function content(c) {
     if(opened==='journal') return journal(c);
@@ -251,6 +251,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{}}) {
     const {kind,value,type,target}=b.dataset;
     if(kind==='action'){act(type,target,value).catch(()=>notify('The action did not reach the room. Try again.'));return;}
     if(kind==='close'){close();return;}
+    if(kind==='glassware'){onBench?.();return;}
     if(kind==='turn') {sealTurn+=Number(value);onEffect('grind');}
     if(kind==='witness') {selected=value;onEffect('paper');}
     if(kind==='tab'){tab=value;onEffect('paper');}

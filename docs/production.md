@@ -31,3 +31,6 @@ The Unity Creator Spotlight interview with Acid Nerve discusses the relationship
 - The first cross-origin student-game reload failed. The SDK now reclaims the specific private seat using a token-only request. The corrected starter and its five templates were retested with independent browser clients.
 - Early software-rasterized runs were too slow for a classroom demonstration. Camera-aligned colour and depth plates reduced that cost. The original geometry remains available to hardware WebGL. Performance and coverage are recorded in browser-qa.md.
 - A deliberately closed teacher gate protects public room creation. The school’s free service was deployed in Frankfurt. A teacher opened the gate for production testing. No class keys, teacher credentials or student data are published.
+
+- Public smoke testing exposed a desktop browser that could display the title but could not create a WebGL context. The compatibility edition reuses the original 3D artwork through baked direction and movement frames.
+- The rendering team added a physical bench close-up so the user can lift, pour and stopper the flask. It shares the same recipe and server checks as the paper instruments and has keyboard controls.
