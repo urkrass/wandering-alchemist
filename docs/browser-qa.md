@@ -1,5 +1,15 @@
 # Browser QA and performance
 
+## Material 3 release
+
+The title’s primary action, classroom access, accessible slider and controls tabs were exercised at 1280×800, 390×720, 320×568 and 812×375 in Chromium. A phone shows both launch actions on first view. Opening the full-screen wardrobe, dropping an item, turning the traveller, selecting a worn garment, saving, and reopening all work through the normal interface. The test also checks that correcting an invalid room invitation clears its error.
+
+For the navigation regression, the same Chromium route followed two corners on the way to the sluice. Before the change, the largest position difference between consecutive frames was 39.46 CSS pixels. With damped screen position and heading, the largest difference was 2.97 pixels in that comparison. In reduced-motion mode the pointer stayed fixed while its heading changed. The automated test also switches destination in motion and checks both a normal and reduced-motion run.
+
+The two-player browser run used a disposable classroom on loopback and ended with both players at the fountain. Reloading restored the guest seat, and a host restart reset both journals. The separate Chromium tests also exercised the controls coach, all seven quest diagrams, 3D pouring, and the non-WebGL renderer. Free Uizze checks plus a separate visual review covered the main launch, focus and responsive states. One review change replaced the initial still-life title with a close view of the actual characters exchanging a sample.
+
+[Chapter selection](media/title.webp) · [Fitting room](media/wardrobe.webp) · [Village plan](media/village-plan.webp) · [Settings](media/settings.webp) · [Recipe](media/workshop.webp)
+
 ## Field atlas update
 
 The first-visit guide advances after walking, inspecting an object and opening the map or folio. The controls replay and skip actions, outfit selection and restoration after reload, direct specimen inspection, route selection and pocket map folding were exercised through the normal interface. Separate viewport checks covered 320-pixel portrait and short landscape windows. [Visual design](field-atlas.md) · [The specimen request](media/maras-specimens.webp) · [Wardrobe](media/wardrobe.webp)
