@@ -90,6 +90,7 @@ def run(save_images, source_file=None):
         press('Wear this outfit')
 
         press('Begin the chapter')
+        press('Skip opening')
         expect(page.locator('#play:not([hidden]):not([aria-busy])')).to_be_visible()
         expect(page.locator('.controls-coach, #controls-hint')).to_have_count(0)
         expect(page.locator('#party')).to_be_hidden()

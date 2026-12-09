@@ -1,0 +1,45 @@
+.opening-cinematic{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
+  padding:0;border:0;background:#203330;color:#fff9e8;overflow:hidden;
+}
+.opening-cinematic::backdrop{background:#203330}
+.opening-picture,.opening-picture>img,.opening-picture>video{position:absolute;inset:0;width:100%;height:100%}
+.opening-picture>img,.opening-picture>video{object-fit:cover;object-position:50% 50%}
+.opening-picture>video{visibility:hidden}
+.opening-has-video .opening-picture>video{visibility:visible}
+.opening-cinematic[data-shot=landing] .opening-picture>*{object-position:50% 54%}
+.opening-cinematic[data-shot=recipe] .opening-picture>*{object-position:42% 50%}
+.opening-cinematic::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#101b19a8 0,transparent 24%,transparent 60%,#101b19de 100%);
+}
+.opening-header,.opening-footer{position:absolute;z-index:1;left:0;right:0;padding:20px clamp(18px,3.2vw,54px)}
+.opening-header{
+  top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding-top:max(20px,env(safe-area-inset-top));
+}
+.opening-header span{font:560 clamp(22px,2.8vw,42px)/1.05 var(--md-font);letter-spacing:-.042em;text-shadow:0 2px 12px #101915b3}
+.opening-footer{
+  bottom:0;display:grid;grid-template-columns:1fr minmax(0,38rem) 1fr;align-items:end;gap:20px;
+  padding-bottom:max(26px,env(safe-area-inset-bottom));
+}
+.opening-caption{
+  grid-column:2;margin:0;padding:8px 14px;background:#131d1cdc;border-radius:12px;
+  text-align:center;text-wrap:pretty;font:520 clamp(16px,2vw,22px)/1.4 var(--md-font);
+}
+.opening-cinematic button{
+  min-height:44px;padding:8px 16px;border:1px solid #fff8e7a6;border-radius:24px;
+  background:#172725e0;color:#fff9e8;font:560 14px/1.28 var(--md-font);white-space:nowrap;
+}
+.opening-cinematic button:hover,.opening-cinematic button:focus-visible{background:#f4efdd;color:#203330;border-color:#f4efdd}
+.opening-cinematic button:focus-visible{outline:2px solid #f8ecd2;outline-offset:3px}
+.opening-skip{justify-self:end}
+@media(max-width:720px){
+  .opening-footer{grid-template-columns:1fr;padding-bottom:max(16px,env(safe-area-inset-bottom));gap:14px}
+  .opening-caption{grid-column:1;justify-self:center;max-width:29rem}
+}
+@media(prefers-reduced-motion:reduce){.opening-picture>video{visibility:hidden!important}}
+@media(max-aspect-ratio:3/4){
+  .opening-cinematic[data-shot=landing] .opening-picture>*{object-position:38% 54%}
+  .opening-cinematic[data-shot=recipe] .opening-picture>*{object-position:39% 50%}
+}

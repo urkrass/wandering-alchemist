@@ -9,9 +9,9 @@ const choices={
   wayfarer:['Wayfarer','A former ribbon merchant with a nose for citrus.'],
   archivist:['Archivist','A keeper of ledgers, searching for a missing fragrance.'],
   boatwright:['Boatwright','A river hand who knows each timber by its scent.'],
-  petrol:['Petrol','Deep teal wool with flax embroidery.'],madder:['Madder','Rust-red wool with a pale woven hem.'],lichen:['Lichen','Olive wool edged with warm ochre.'],
-  field:['Field hat','Broad felt brim with a botanical pin.'],cap:['Work cap','Dyed wool and a short leather peak.'],bare:['Bareheaded','Leave your traveller’s hair uncovered.'],
-  vials:['Sample case','Three stoppered vials in a leather satchel.'],folio:['Field book','A brass-clasped notebook worn at the hip.'],roll:['Map roll','A canvas-wrapped survey map carried on the back.']
+  petrol:['Petrol','Deep teal wool with a leather toggle.'],madder:['Madder','Rust-red wool with a rolled edge.'],lichen:['Lichen','Olive wool with a standing collar.'],
+  field:['Field hat','A soft felt brim with a leaf in the band.'],cap:['Work cap','Dyed wool and a short leather peak.'],bare:['Bareheaded','Leave your traveller’s hair uncovered.'],
+  vials:['Sample case','Three stoppered vials in a leather satchel.'],folio:['Field book','A leather-bound notebook worn at the hip.'],roll:['Map roll','A canvas-wrapped survey map carried on the back.']
 };
 const groups={
   character:{label:'Traveller',title:'Choose a traveller'},coat:{label:'Mantle',title:'Mantle dyes'},

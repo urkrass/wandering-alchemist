@@ -1,6 +1,6 @@
 # Offline classroom edition
 
-Save the game as `The-Wandering-Alchemist.html` and open it in desktop Chrome. The wardrobe, illustrated folio, village map, voices and complete solo chapter work from this file. Keep it at the same path to continue a saved journey on the same browser profile. The title’s **Open online edition** button opens multiplayer, and **Classroom** opens the student guide when internet access is available. [Open the offline edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html)
+Save the game as `The-Wandering-Alchemist.html` and open it in desktop Chrome. The opening cinematic, wardrobe, illustrated folio, village map, voices and complete solo chapter work from this file. Keep it at the same path to continue a saved journey on the same browser profile. The title’s **Open online edition** button opens multiplayer, and **Classroom** opens the student guide when internet access is available. [Open the offline edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html)
 
 ## Build and check
 
@@ -21,7 +21,7 @@ The optional URL argument configures the links to the published edition. Omit it
 
 ## Material 3 edition
 
-The release file is 11,268,292 bytes (10.75 MiB). This build embeds the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `faa84d0fb4efee692b97d0ed1f4b02af5032fc9365da130983bdec7aca27a5f4`.
+The release file is 14,174,008 bytes (13.52 MiB). This build embeds the opening cinematic, the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `288654ff6cc7ed82bdb69fa80106140b61495af71e41d0ebf2dd04578447c4a0`.
 
 | Browser check | Result |
 | --- | --- |

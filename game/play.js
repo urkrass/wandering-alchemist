@@ -22,7 +22,7 @@ const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
 function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
 
-export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd}) {
+export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd,openingShown=false}) {
   const canvas=$('#village'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
@@ -378,7 +378,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   let lastPacket='';
   world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
-  if(!chapter.started)caption('intro',voices.intro);
+  if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
   return {folio,player,session,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];

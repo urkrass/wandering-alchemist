@@ -127,6 +127,7 @@ def work(base, code, browsers):
     a.get_by_role('tab',name='Create a room').click()
     a.locator('#code').fill(code)
     tap(a, 'Create a private village')
+    tap(a, 'Skip opening')
     def wait_room(page, wanted):
         try:
             page.wait_for_function(
@@ -142,6 +143,7 @@ def work(base, code, browsers):
     cb, b = new_player(browsers[1])
     b.locator('#code').fill(invite)
     tap(b, 'Join the village')
+    tap(b, 'Skip opening')
     for p in (a,b):
         wait_room(p,'2/4')
     print('Two independent browser profiles joined one private room.',flush=True)

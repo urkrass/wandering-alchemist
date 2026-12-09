@@ -43,6 +43,7 @@ async def verify(file):
         cover = await page.locator('.frontispiece').evaluate("(e)=>getComputedStyle(e).backgroundImage.startsWith('url(\"data:')")
         at_title=time.perf_counter()
         await page.locator('#solo').click()
+        await page.get_by_role('button',name='Skip opening').click()
         await page.wait_for_function("document.querySelector('#play').hidden===false && document.querySelector('#boot-status').textContent===''", timeout=120_000)
         at_chapter=time.perf_counter()
         await expect(page.locator('#objective')).to_contain_text('Mara')

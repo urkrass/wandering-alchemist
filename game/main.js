@@ -152,7 +152,7 @@ let toastTime;
 function toast(message){
   clearTimeout(toastTime);$('#toasts').textContent=message;toastTime=setTimeout(()=>$('#toasts').textContent='',4500);
 }
-async function start(session=null){
+async function start(session=null,{resume=false}={}){
   if(starting)return;starting=true;roomAttempt++;
   const label=$('#solo'),status=$('#boot-status');label.disabled=true;$('#coop').disabled=true;
   status.textContent='Opening the village…';dismiss();
@@ -162,8 +162,25 @@ async function start(session=null){
     if(session&&!session.state){
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{off();reject(Error('The room did not send its village state.'));},14000);const off=session.on('state',()=>{clearTimeout(timeout);resolve();});});
     }
-    title.hidden=true;play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;room=session;
-    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore:session?null:savedJourney()});
+    const restore=session?null:savedJourney();
+    let openingShown=false;
+    if(!resume&&!restore&&!session?.state?.quest?.started){
+      const controller=new AbortController();
+      const unsubscribe=session?.on('status',status=>{
+        if(status==='closed'||status==='disconnected')controller.abort();
+      });
+      try{
+        const {playOpeningCinematic}=await import('./opening-cinematic.js');
+        await playOpeningCinematic({volume:volumes.dialogue,musicVolume:volumes.music,signal:controller.signal});
+        openingShown=true;
+      }catch(error){
+        console.warn('Opening cinematic could not play',error);
+      }finally{unsubscribe?.();}
+      if(controller.signal.aborted)throw Error('The classroom room closed before the chapter began.');
+    }
+    play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
+    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,
+      isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});
     play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';
   }catch(error){
@@ -226,17 +243,17 @@ function showRooms(mode=roomMode){
   if(endpoint) getSchool().then(s=>{
     let seat;try{seat=sessionStorage.getItem(s.seatKey);}catch{}
     if(seat&&openKind==='rooms'&&!body.querySelector('.resume-seat')){
-      const b=addButton(body,'Rejoin previous session',()=>connect(()=>s.resume()));b.classList.add('resume-seat');
+      const b=addButton(body,'Rejoin previous session',()=>connect(()=>s.resume(),{resume:true}));b.classList.add('resume-seat');
     }
   }).catch(()=>{});
-  async function connect(create){
+  async function connect(create,options){
     const token=++roomAttempt;
     $('#room-submit').disabled=true;input.disabled=true;
     feedback.textContent='Contacting the school server. A sleeping server can take a minute.';
     try{const active=await create();
       if(token!==roomAttempt){if(active)await active.leave();return;}
       if(!active)throw Error('The reserved seat has expired. Join with a current invitation.');
-      await start(active);
+      await start(active,options);
     }catch(e){if(token===roomAttempt){feedback.textContent=e.message;$('#room-submit').disabled=false;input.disabled=false;input.focus();}}
   }
   $('#room-form').onsubmit=e=>{e.preventDefault();const code=input.value.trim();connect(async()=>{const s=await getSchool();return joining?s.join(code):s.create(code);});};

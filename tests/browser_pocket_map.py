@@ -19,6 +19,7 @@ def check_map(page, width, height, url):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(url)
     page.locator('#solo').click()
+    page.get_by_role('button',name='Skip opening').click()
     panel = page.locator('.pocket-plan')
     fold = page.locator('.pocket-fold')
     arrow = page.locator('.quest-compass')
@@ -30,14 +31,7 @@ def check_map(page, width, height, url):
         fold.click()
     expect(label).to_have_text('Mara')
     expect(arrow).to_be_hidden()
-    expect(caption).to_be_visible()
-    # Font load can alter the height of the objective and the opening subtitle.
-    page.evaluate('document.fonts.ready')
-    page.wait_for_function("""() => {
-        const a = document.querySelector('.pocket-plan').getBoundingClientRect();
-        const b = document.querySelector('#caption').getBoundingClientRect();
-        return a.bottom <= b.top || a.left >= b.right || a.right <= b.left;
-    }""")
+    expect(caption).to_be_hidden()
     fold.click()
     page.reload()
     page.locator('#solo').click()

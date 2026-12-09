@@ -12,9 +12,9 @@ function clothingPart(mesh){
   return /leg/i.test(mesh.name)?'character':'coat';
 }
 function prepareLights(scene){
-  scene.add(new T.HemisphereLight(0xfff9e8,0xbac6bf,2));
-  const key=new T.DirectionalLight(0xffefd4,2.35);key.position.set(-3,4.3,3.6);scene.add(key);
-  const bounce=new T.DirectionalLight(0xc7e9ff,1.05);bounce.position.set(2,1.9,-2.7);scene.add(bounce);
+  scene.add(new T.HemisphereLight(0xfffbef,0x9daea0,1.58));
+  const key=new T.DirectionalLight(0xfff2da,2.22);key.position.set(-3.6,4,4.8);scene.add(key);
+  const bounce=new T.DirectionalLight(0xd7ebee,.90);bounce.position.set(2.3,2,-3);scene.add(bounce);
 }
 export function createPreview(mount,{onError,onReady}){
   const canvas=document.createElement('canvas');canvas.className='w-figure';canvas.setAttribute('aria-hidden','true');mount.append(canvas);
@@ -23,7 +23,7 @@ export function createPreview(mount,{onError,onReady}){
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
   const renderer=context?new T.WebGLRenderer({canvas,context,alpha:true,antialias:true}):null;
   const brush=renderer?null:canvas.getContext('2d');
-  if(renderer){renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;prepareLights(scene);}
+  if(renderer){renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;prepareLights(scene);}
   const ray=new T.Raycaster(),mouse=new T.Vector2();
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let actor=null,ticket=0,raf=0,disposed=false,dragging=false,angle=.34,target=.34,last=0,walk=false,dirty=true;

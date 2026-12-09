@@ -1,0 +1,56 @@
+"""Exercise a fresh opening, keyboard skip and return to a saved chapter."""
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_coop import classroom
+
+
+def run():
+    with classroom() as (base, _), sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.getenv('CHROMIUM_PATH'),
+            args=['--no-sandbox', '--disable-webgl'],
+        )
+        page = browser.new_page(viewport={'width':390,'height':740}, reduced_motion='reduce')
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(base)
+        page.get_by_role('button', name='Begin the chapter').click()
+        opening = page.locator('.opening-cinematic')
+        skip = opening.get_by_role('button', name='Skip opening')
+        expect(skip).to_be_visible()
+        expect(page.locator('#play')).to_be_hidden()
+        caption = opening.locator('.opening-caption')
+        expect(caption).to_contain_text('First Ferry')
+        opening.get_by_role('button', name='Pause', exact=True).click()
+        expect(caption).to_contain_text('First Ferry')
+        opening.get_by_role('button', name='Resume', exact=True).click()
+        expect(caption).to_contain_text('notes and samples', timeout=12000)
+        expect(caption).to_contain_text('Mara', timeout=12000)
+        expect(opening).to_be_hidden(timeout=12000)
+        expect(page.locator('#play:not([aria-busy])')).to_be_visible()
+        expect(page.locator('#objective')).to_contain_text('Mara')
+        expect(page.locator('#caption')).to_be_hidden()
+
+        page.wait_for_function("localStorage.getItem('first-ferry:solo:v1') !== null")
+        page.reload()
+        page.get_by_role('button', name='Continue the chapter').click()
+        expect(page.locator('#play:not([aria-busy])')).to_be_visible()
+        expect(opening).to_have_count(0)
+
+        fresh = browser.new_page(viewport={'width':960,'height':635})
+        fresh.on('pageerror', lambda error: errors.append(str(error)))
+        fresh.goto(base)
+        fresh.get_by_role('button', name='Begin the chapter').click()
+        expect(fresh.get_by_role('button', name='Skip opening')).to_be_visible()
+        fresh.keyboard.press('Escape')
+        expect(fresh.locator('#play:not([aria-busy])')).to_be_visible()
+        expect(fresh.locator('.opening-cinematic')).to_be_hidden()
+        assert not errors, errors
+        browser.close()
+        print('Opening progresses, skips with Escape, and stays out of saved chapters.')
+
+
+if __name__ == '__main__':
+    run()
