@@ -120,7 +120,7 @@ export function createCompatibilityWorld(canvas){
     // behind trees so movement can be followed at all times.
     const inFront=(x,y,depth)=>depthAt(plate,(x-rect.x)/rect.w,(y-rect.y)/rect.h)<depth-.003;
     if(!inFront(foot.x,foot.y,baseZ)||heroActor){
-      ctx.fillStyle='rgba(65,53,38,.25)';ctx.beginPath();ctx.ellipse(foot.x,foot.y+.015*pxPerMetre,.34*pxPerMetre,.135*pxPerMetre,-.13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(40,67,72,.26)';ctx.beginPath();ctx.ellipse(foot.x,foot.y+.015*pxPerMetre,.34*pxPerMetre,.135*pxPerMetre,-.13,0,Math.PI*2);ctx.fill();
     }
     if(heroActor){ctx.drawImage(atlas,sx,sy,sourceSize,sourceSize,left,top,size,size);return;}
     pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,sourceSize,sourceSize,0,0,tile,tile);
@@ -137,7 +137,7 @@ export function createCompatibilityWorld(canvas){
     const plate=plates[inside?'workshop':'village'];if(!plate)return;
     const pxPerMetre=h/(2*camera.top),at=screen(plate.x,.28,plate.z);
     const rect={x:at.x-plate.halfWidth*pxPerMetre,y:at.y-plate.halfHeight*pxPerMetre,w:2*plate.halfWidth*pxPerMetre,h:2*plate.halfHeight*pxPerMetre};
-    ctx.fillStyle='#c8c0a0';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#c5ded9';ctx.fillRect(0,0,w,h);
     ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);
     const waters=images['scenery-'+(inside?'workshop':chapter.complete?'festival':chapter.tide==='open'?'open':'fresh')];
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
@@ -147,7 +147,7 @@ export function createCompatibilityWorld(canvas){
       const at=screen(r.x,-.238,r.z);if(at.x<0||at.x>w||at.y<0||at.y>h)continue;
       const depth=(pointB.set(r.x,-.238,r.z).project(plate.camera).z+1)*.5;
       if(depthAt(plate,(at.x-rect.x)/rect.w,(at.y-rect.y)/rect.h)<depth-.001)continue;
-      ctx.strokeStyle='rgba(191,208,191,'+(.12*(wave-.61)/.39)+')';ctx.lineWidth=Math.max(1,pxPerMetre*.018);
+      ctx.strokeStyle='rgba(195,238,229,'+(.12*(wave-.61)/.39)+')';ctx.lineWidth=Math.max(1,pxPerMetre*.018);
       ctx.beginPath();ctx.moveTo(at.x,at.y);ctx.lineTo(at.x+pxPerMetre*.15,at.y-pxPerMetre*.02);ctx.stroke();
     }
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);

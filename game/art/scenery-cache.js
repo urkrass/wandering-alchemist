@@ -26,7 +26,7 @@ export function sceneryCache(renderer,scene,camera,heroCenter){
   }));
   const original=new Set(scene.children),shadowed=new WeakSet();
   const disk=document.createElement('canvas');disk.width=disk.height=64;const brush=disk.getContext('2d');
-  const falloff=brush.createRadialGradient(32,32,2,32,32,31);falloff.addColorStop(0,'rgba(49,42,35,.45)');falloff.addColorStop(.58,'rgba(49,42,35,.19)');falloff.addColorStop(1,'rgba(49,42,35,0)');
+  const falloff=brush.createRadialGradient(32,32,2,32,32,31);falloff.addColorStop(0,'rgba(40,67,72,.45)');falloff.addColorStop(.58,'rgba(40,67,72,.19)');falloff.addColorStop(1,'rgba(40,67,72,0)');
   brush.fillStyle=falloff;brush.fillRect(0,0,64,64);
   const contactMap=new T.CanvasTexture(disk);contactMap.colorSpace=T.SRGBColorSpace;
   const contactMaterial=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,toneMapped:false});

@@ -16,24 +16,10 @@ const m = new T.Matrix4(), basis = new T.Matrix3();
 const c = new T.Color();
 const white = 0xffffff;
 
-function grainTexture(renderer) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx=canvas.getContext('2d'), img=ctx.createImageData(128,128), rand=rng(1835);
-  for(let y=0;y<128;y++) for(let x=0;x<128;x++){
-    let k=(y*128+x)*4, v=228 + rand()*22 + Math.sin(x*.098+Math.sin(y*.049)*3)*4+Math.cos(y*.147+x*.098)*2;
-    img.data[k]=v;img.data[k+1]=v;img.data[k+2]=v;img.data[k+3]=255;
-  }
-  ctx.putImageData(img,0,0);
-  const tex = new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;
-  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
-}
-
-export function surfaceMaterials(renderer) {
-  const grain=grainTexture(renderer);
-  const matte=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,map:grain});
-  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.38,roughness:.43,side:T.DoubleSide,map:grain});
-  const leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide});
+export function surfaceMaterials() {
+  const matte=new T.MeshStandardMaterial({vertexColors:true,roughness:.79,side:T.DoubleSide});
+  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.27,roughness:.34,side:T.DoubleSide});
+  const leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:.80,side:T.DoubleSide});
   const leafTime={value:0};
   leaf.onBeforeCompile=s=>{
     s.uniforms.leafTime=leafTime;
@@ -41,49 +27,22 @@ export function surfaceMaterials(renderer) {
       float sway = sin(position.x*1.37+position.z*1.66+leafTime*1.35)*.022+sin(position.z*.53+leafTime*.87)*.025;
       transformed.x += sway; transformed.z += sway*.3;`);
   };
-  // Hand-painted twig stamp: multiple sprays, a tapered rachis, and two-tone blade faces.
-  const paper=document.createElement('canvas');paper.width=paper.height=96;
-  const ink=paper.getContext('2d'),rand=rng(9307);
-  ink.fillStyle='#000';ink.fillRect(0,0,96,96);
-  for(let j=0;j<5;j++){
-    const bx=44+rand()*10,by=80+rand()*11,tx=8+rand()*82,ty=4+rand()*43;
-    ink.lineWidth=1.5;ink.strokeStyle='#969788';ink.beginPath();ink.moveTo(bx,by);ink.quadraticCurveTo((bx+tx)/2-3,(by+ty)/2,tx,ty);ink.stroke();
-    for(let k=0;k<7;k++){
-      const t=.1+k/8,xx=bx+(tx-bx)*t,yy=by+(ty-by)*t,dir=k%2?-1:1;
-      const lx=xx+dir*(8+rand()*11),ly=yy-5-rand()*8,mx=(xx+lx)/2,my=(yy+ly)/2,g=155+Math.round(rand()*85);
-      ink.fillStyle='rgb('+g+','+g+','+g+')';
-      ink.beginPath();ink.moveTo(xx,yy);ink.quadraticCurveTo(mx-dir*2,my-8,lx,ly);
-      ink.quadraticCurveTo(mx+dir*2,my+7,xx,yy);ink.fill();
-      ink.strokeStyle='#e0e0d8';ink.lineWidth=.55;ink.beginPath();ink.moveTo(xx,yy);ink.lineTo(lx,ly);ink.stroke();
-    }
+  // Small herb sprigs use a clean, solid botanical silhouette. The trees are
+  // fully modelled ceramic volumes and share no texture with these fine herbs.
+  const card=document.createElement('canvas');card.width=card.height=80;
+  const pen=card.getContext('2d');pen.fillStyle='#000';pen.fillRect(0,0,80,80);
+  pen.strokeStyle='#fff';pen.fillStyle='#fff';pen.lineCap='round';pen.lineWidth=3;
+  pen.beginPath();pen.moveTo(30,73);pen.quadraticCurveTo(44,44,45,12);pen.stroke();
+  for(let i=0;i<6;i++){
+    const y=64-i*8,x=36+i*1.5,side=i%2?1:-1;
+    pen.beginPath();pen.moveTo(x,y);pen.bezierCurveTo(x+18*side,y-4,x+22*side,y-15,x+22*side,y-20);
+    pen.bezierCurveTo(x+5*side,y-18,x+1*side,y-7,x,y);pen.fill();
   }
-  const stamp=new T.CanvasTexture(paper);stamp.colorSpace=T.NoColorSpace;
-  stamp.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const spray=new T.MeshStandardMaterial({vertexColors:true,alphaMap:stamp,alphaTest:.38,alphaToCoverage:true,roughness:.98,side:T.DoubleSide});
+  const stamp=new T.CanvasTexture(card);stamp.colorSpace=T.NoColorSpace;
+  const spray=new T.MeshStandardMaterial({vertexColors:true,alphaMap:stamp,alphaTest:.48,alphaToCoverage:true,roughness:.83,side:T.DoubleSide});
   spray.onBeforeCompile=leaf.onBeforeCompile;
-  const tile=document.createElement('canvas');tile.width=tile.height=192;
-  const brush=tile.getContext('2d'),brushRand=rng(1409);
-  brush.fillStyle='#a5aa96';brush.fillRect(0,0,192,192);
-  // Seamless grouped brush marks, painted as pairs of leaves on short stems.
-  for(let j=0;j<205;j++){
-    const ox=brushRand()*192,oy=brushRand()*192,a=brushRand()*Math.PI*2,light=brushRand();
-    for(let k=0;k<5;k++){
-      const turn=a+(k%2?-.68:.79),len=5+brushRand()*8;
-      const x=ox+Math.cos(a)*k*2.5,y=oy+Math.sin(a)*k*2.5;
-      const gray=Math.round(141+light*78+brushRand()*24);
-      for(const sx of [-192,0,192])for(const sy of [-192,0,192]){
-        const X=x+sx,Y=y+sy;if(X<-16||X>207||Y<-16||Y>207)continue;
-        brush.save();brush.translate(X,Y);brush.rotate(turn);
-        brush.fillStyle='rgb('+gray+','+gray+','+(gray-5)+')';
-        brush.beginPath();brush.moveTo(0,0);brush.quadraticCurveTo(len*.41,-len*.36,len,0);
-        brush.quadraticCurveTo(len*.54,len*.28,0,0);brush.fill();
-        brush.restore();
-      }
-    }
-  }
-  const crownMap=new T.CanvasTexture(tile);crownMap.wrapS=crownMap.wrapT=T.RepeatWrapping;crownMap.colorSpace=T.SRGBColorSpace;
-  crownMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  const crown=new T.MeshLambertMaterial({vertexColors:true,map:crownMap,side:T.DoubleSide});crown.onBeforeCompile=leaf.onBeforeCompile;
+  const crown=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});
+  crown.onBeforeCompile=leaf.onBeforeCompile;
   // A narrow, feathered cutaway along the view ray keeps the traveller readable behind architecture.
   const heroCenter={value:new T.Vector3(0,1,0)};
   for(const material of [matte,metal,leaf,crown,spray]){
@@ -104,7 +63,7 @@ export function surfaceMaterials(renderer) {
     };
     material.customProgramCacheKey=()=>material.type+'-traveller-v2-'+(material===leaf||material===crown||material===spray?'wind':'fixed');
   }
-  return {matte,metal,leaf,spray,crown,grain,leafTime,heroCenter};
+  return {matte,metal,leaf,spray,crown,leafTime,heroCenter};
 }
 export class Atelier {
   constructor(materials){ this.materials=materials; this.parts=new Map(); this.frame=new T.Matrix4(); }
@@ -146,13 +105,13 @@ export class Atelier {
   thicket(x,y,z,rx,ry,rz,col,index){
     const variant=index%5;
     const g=get('crown'+variant,()=>{
-      const mesh=new T.IcosahedronGeometry(1,1),p=mesh.attributes.position;
+      const mesh=new T.IcosahedronGeometry(1,2),p=mesh.attributes.position;
       for(let i=0;i<p.count;i++){
         const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i);
-        const bump=1+.12*Math.sin(vx*4.5+vy*3.7+variant)*Math.cos(vz*4.1-vx*1.8)+.06*Math.cos(vy*7.5+variant*2);
+        const bump=1+.053*Math.sin(vx*4.5+vy*3.7+variant)*Math.cos(vz*4.1-vx*1.8)+.028*Math.cos(vy*7.5+variant*2);
         p.setXYZ(i,vx*bump,vy*bump,vz*bump);
       }
-      // Preserve broad shading across uneven lobes while the printed leaf texture supplies fine detail.
+      // The original radial normals give each shaped lobe a soft continuous highlight.
       return mesh;
     });
     quaternion.setFromAxisAngle(new T.Vector3(0,1,0),index*.73);

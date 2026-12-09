@@ -1,6 +1,6 @@
 <!doctype html><style>*{margin:0}canvas{width:1024px;height:600px;display:block}</style><canvas></canvas><script type="module">
 import * as T from 'three';import {createWorld} from '../game/world.js';
-const w=createWorld(document.querySelector('canvas'),{bake:true}),ren=w.renderer;w.scene.fog.density=.0022;
+const w=createWorld(document.querySelector('canvas'),{bake:true}),ren=w.renderer;w.scene.fog.density=.0014;
 async function bake(inside){
   const scene=w.scene,cam=w.camera.clone();const x=inside?-9.2:0,z=inside?-1.8:0;
   const sw=inside?22:52,sh=inside?15:35,pxw=inside?1584:3744,pxh=inside?1080:2520;
@@ -12,7 +12,7 @@ async function bake(inside){
   cam.position.addScaledVector(new T.Vector3(10.8,22.8,15.9).normalize(),65);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.layers.set(1);
   // The software compositor normally moves the hero cutaway away during capture.
   w.update(.2,0,{x:inside?-9.2:0,z:inside?-1.8:9},{});
-  const target=new T.WebGLRenderTarget(pxw,pxh,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+  const target=new T.WebGLRenderTarget(pxw,pxh,{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
   target.depthTexture=new T.DepthTexture(pxw,pxh,T.UnsignedIntType);
   ren.shadowMap.needsUpdate=true;ren.setRenderTarget(target);ren.render(scene,cam);
   // Convert the linear colour through the game's display transform, or encode depth in RG to retain 16-bit precision.

@@ -15,14 +15,16 @@ export function createWorld(canvas,{low=false,bake=false}={}){
   const economical=low||software,plates=!!software&&!bake;
   renderer.setPixelRatio(economical?Math.min(window.devicePixelRatio||1,.80):Math.min(window.devicePixelRatio||1,1.6));
   renderer.shadowMap.enabled=!plates;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.01;
-  const scene=new T.Scene();scene.background=new T.Color(0xc8c0a0);scene.fog=new T.FogExp2(0xc9c3a6,.0075);
-  const sun=new T.DirectionalLight(0xffead3,2.00);sun.position.set(-17,28,10);sun.castShadow=true;
-  const sh=sun.shadow;sh.mapSize.set(economical?1024:2048,economical?1024:2048);
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.98;
+  const scene=new T.Scene();scene.background=new T.Color(0xc5ded9);scene.fog=new T.FogExp2(0xd5e6df,.0042);
+  const sun=new T.DirectionalLight(0xfff4e8,2.40);sun.position.set(-15,25,12);sun.castShadow=true;
+  const sh=sun.shadow;const shadowSize=economical&&!bake?1024:2048;sh.mapSize.set(shadowSize,shadowSize);
   Object.assign(sh.camera,{left:-28,right:28,top:27,bottom:-27,near:1,far:78});sh.bias=-.00020;sh.normalBias=.022;
-  scene.add(sun,sun.target,new T.HemisphereLight(0xe4eaf4,0x849e94,1.73));
+  const skylight=new T.HemisphereLight(0xd9edff,0xb3bdb6,1.57);
+  const rim=new T.DirectionalLight(0xd0e9ff,.38);rim.position.set(12,14,-18);
+  scene.add(sun,sun.target,skylight,rim);
   const camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
-  const materials=surfaceMaterials(renderer),land=landscape(scene,renderer,!plates);
+  const materials=surfaceMaterials(),land=landscape(scene,renderer,!plates);
   const built=new T.Group();scene.add(built);const roofs=[];
   if(!plates){
     for(const [i,h] of HOUSES.entries()){
@@ -46,7 +48,7 @@ export function createWorld(canvas,{low=false,bake=false}={}){
   const motes=new T.BufferGeometry(),birds=new T.BufferGeometry(),birdVerts=new Float32Array(12*3),petalVerts=new Float32Array(28*3);
   birds.setAttribute('position',new T.BufferAttribute(birdVerts,3).setUsage(T.DynamicDrawUsage));motes.setAttribute('position',new T.BufferAttribute(petalVerts,3).setUsage(T.DynamicDrawUsage));
   const swifts=new T.LineSegments(birds,new T.LineBasicMaterial({color:0x475449,transparent:true,opacity:.68}));
-  const pollen=new T.Points(motes,new T.PointsMaterial({color:0xe7d6a4,size:.032,sizeAttenuation:true,transparent:true,opacity:.70}));
+  const pollen=new T.Points(motes,new T.PointsMaterial({color:0xe1ecdc,size:.032,sizeAttenuation:true,transparent:true,opacity:.70}));
   swifts.frustumCulled=false;pollen.frustumCulled=false;scene.add(swifts,pollen);
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   let previousShadow=-10,lastShadowX=Infinity,lastShadowZ=Infinity,hadFlowers=false;
@@ -56,7 +58,7 @@ export function createWorld(canvas,{low=false,bake=false}={}){
     for(const obj of [land.water,flowers,basket,flask,cork,swifts,pollen]) obj.traverse(o=>o.layers.set(0));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(0);});camera.layers.enable(1);
   }
-  let insideShop=false;
+  let insideShop=false,previousInterior=false;
   const center=new T.Vector3(),look=new T.Vector3();
   const camOffset=new T.Vector3(10.8,22.8,15.9);
   let ready=false,width=0,height=0;
@@ -97,9 +99,9 @@ export function createWorld(canvas,{low=false,bake=false}={}){
       sign.visible=!insideShop;
     }
     const moved=Math.hypot(focus.x-lastShadowX,focus.z-lastShadowZ)>.65;
-    const changed=flowers.visible!==hadFlowers;
+    const changed=flowers.visible!==hadFlowers||insideShop!==previousInterior;
     if(changed||time<previousShadow||(moved && time-previousShadow>(economical?1.8:.40))){
-      renderer.shadowMap.needsUpdate=true;previousShadow=time;lastShadowX=focus.x;lastShadowZ=focus.z;hadFlowers=flowers.visible;
+      renderer.shadowMap.needsUpdate=true;previousShadow=time;lastShadowX=focus.x;lastShadowZ=focus.z;hadFlowers=flowers.visible;previousInterior=insideShop;
     }
   }
   const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);

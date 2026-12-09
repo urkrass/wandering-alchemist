@@ -1,7 +1,7 @@
 import {rng,mix} from './atelier.js';
 import {colors} from './architecture.js';
 const {stone,timber,litWood,brass}=colors;
-const copper=0xab674b,darkMetal=0x50685d;
+const copper=0xc37554,darkMetal=0x376772;
 export function pot(b,x,z,y,s,col=0xb27356){
   b.cyl(x,y+.23*s,z,.26*s,.155*s,.42*s,col,12);b.cyl(x,y+.455*s,z,.291*s,.261*s,.08*s,mix(col,0xe8ba88,.26),12);
   b.cyl(x,y+.494*s,z,.216*s,.21*s,.011*s,0x594b39,12);
@@ -40,7 +40,7 @@ export function workshop(b){
   const r=rng(715);b.frameAt(-9.32,0,-.05,.07,()=>{
     // Stone threshold, exterior service bench, shelves of retired formulae.
     for(let i=0;i<13;i++)b.box(-2.97+i*.49,.027,1.28,.467,.055,2.3,mix(stone,0xe0c59c,r()*.26));
-    awning(b,.12,2.55,2.02,5.83,1.88,[0xb79562,0xd8c397,0xd8c397]);
+    awning(b,.12,2.55,2.02,5.83,1.88,[0x467f80,0xece8d7,0xece8d7]);
     plankTable(b,.8,1.18,2.10,.77,.87);
     b.cyl(.81,1.15,1.19,.40,.29,.45,copper,17,'metal');
     b.cyl(.81,1.44,1.19,.18,.40,.17,0xc38354,17,'metal');
@@ -62,14 +62,14 @@ export function workshop(b){
 }
 export function fountain(b){
   const x=1.1,z=-1.57;
-  b.cyl(x,.09,z,1.08,1.19,.18,0xb49e7f,13);b.cyl(x,.30,z,1.01,.95,.32,0xc9b89b,13);
-  b.cyl(x,.47,z,1.10,1.0,.1,0xdac6a2,13);b.cyl(x,.526,z,.944,.944,.009,0x588b7d,13,'metal');
-  b.cyl(x,.69,z,.265,.39,.37,stone,10);b.cyl(x,.98,z,.17,.27,.25,0xaa9475,10);
-  b.cyl(x,1.17,z,.50,.18,.16,stone,12);b.cyl(x,1.27,z,.47,.49,.064,0xd9c49c,12);
-  b.cyl(x,1.31,z,.39,.40,.011,0x72998a,12,'metal');b.spindle(x,1.48,z,.135,.23,.135,0xacad7d,1,'metal');
+  b.cyl(x,.09,z,1.08,1.19,.18,0xb1bfb5,13);b.cyl(x,.30,z,1.01,.95,.32,0xd1d6ca,13);
+  b.cyl(x,.47,z,1.10,1.0,.1,0xe6e8d7,13);b.cyl(x,.526,z,.944,.944,.009,0x2d989f,13,'metal');
+  b.cyl(x,.69,z,.265,.39,.37,stone,10);b.cyl(x,.98,z,.17,.27,.25,0xb8c6bd,10);
+  b.cyl(x,1.17,z,.50,.18,.16,stone,12);b.cyl(x,1.27,z,.47,.49,.064,0xe3e3d3,12);
+  b.cyl(x,1.31,z,.39,.40,.011,0x4ab0b1,12,'metal');b.spindle(x,1.48,z,.135,.23,.135,0xdea45e,1,'metal');
   for(let i=0;i<4;i++){const a=i*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<7;j++){let t=j/7,n=(j+1)/7;
     const pt=f=>[x+ca*(.39+.31*f),1.28+.21*f-.92*f*f,z+sa*(.39+.31*f)];
-    b.beam(pt(t),pt(n),.025,.026,0xa8c4aa,true,'metal');
+    b.beam(pt(t),pt(n),.025,.026,0xb7e3de,true,'metal');
   }}
 }
 function wagonWheel(b,x,y,z,rad,rot=0){
@@ -95,7 +95,7 @@ function crate(b,x,y,z,w,d,h,r){
 export function market(b){
   const r=rng(6684);
   b.frameAt(7.1,0,4.58,-.22,()=>{
-    awning(b,0,2.1,.31,3.38,1.69,[0x547e77,0xd8caab,0xd8caab]);
+    awning(b,0,2.1,.31,3.38,1.69,[0x5686a1,0xf4eee0,0xf4eee0]);
     for(const side of [-1,1])wagonWheel(b,side*.99,.41,.16,.41);
     plankTable(b,0,-.2,3.04,.85,.86);
     for(let k=0;k<3;k++){
@@ -103,7 +103,7 @@ export function market(b){
       crate(b,cx,.91,-.17,.87,.71,.20,r);
       for(let j=0;j<21;j++){
         const dx=(j%5-2)*.145+(r()-.5)*.05,dz=(Math.floor(j/5)-1.6)*.133;
-        b.spindle(cx+dx,1.11+Math.sin(j*1.3)*.03,-.17+dz,.086,.087,.084,mix(k===1?0xa14e34:0xc98038,k===1?0xd98855:0xf3b05c,r()*.71),0);
+        b.spindle(cx+dx,1.11+Math.sin(j*1.3)*.03,-.17+dz,.086,.087,.084,mix(k===1?0xa14e34:0xe88637,k===1?0xd98855:0xffbd67,r()*.71),0);
         if(j%6===0)b.sprig(cx+dx,1.21,-.17+dz,.107,r()*5,.5,0x687a4f);
       }
     }
@@ -129,7 +129,7 @@ export function garden(b){
       for(let q=-1;q<2;q++)for(let k=-1;k<2;k++){
         const xx=x+q*.29+(r()-.5)*.10,zz=z+k*.58+(r()-.5)*.18;
         for(let j=0;j<3;j++)b.sprig(xx,.34+r()*.12,zz,.36+r()*.14,r()*6,.53,0x789170);
-        for(let m=0;m<3;m++)b.spindle(xx+(r()-.5)*.19,.48+r()*.14,zz+(r()-.5)*.17,.047,.093,.046,mix(0x75678b,0xb49cb8,r()),0,'leaf');
+        for(let m=0;m<3;m++)b.spindle(xx+(r()-.5)*.19,.48+r()*.14,zz+(r()-.5)*.17,.047,.093,.046,mix(0x7866a1,0xc4a7d5,r()),0,'leaf');
       }
     }
     // Raised glass lid leaning open over a rear bed: internal panes made from thin milky highlights.

@@ -5,12 +5,12 @@ import {createWorld} from '../game/world.js';
 const w=createWorld(document.querySelector('canvas'),{bake:true});await w.ready;
 const cam=w.camera.clone(),ren=w.renderer;
 const shade=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
-w.scene.background=null;w.scene.fog.density=.0022;
+w.scene.background=null;w.scene.fog.density=.0014;
 // Draw only the original moving scenery. Original walls, bridges and banks write depth
 // so that the visible water and underground winch are cut exactly at their real edges.
 w.scene.traverse(o=>{if(o.isMesh&&o.layers.mask===2){o.material=shade;}});
 w.scene.traverse(o=>{if(o.isLineSegments||o.isPoints)o.visible=false;});
-const depth=new T.WebGLRenderTarget(1800,1212,{type:T.UnsignedByteType,depthBuffer:true});
+const depth=new T.WebGLRenderTarget(1800,1212,{type:T.HalfFloatType,depthBuffer:true});
 const screen=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,1);
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  uniforms:{im:{value:depth.texture}},vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',

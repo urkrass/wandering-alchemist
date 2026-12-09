@@ -1,72 +1,95 @@
-// Source of the baked 2,048 px village ground illustration. Run paintGround() in a browser to regenerate.
+// The survey is in metres. A high-resolution colour map keeps the paving joints
+// and planted margins aligned across the live mesh and both orthographic plates.
 import {rng} from './atelier.js';
 import {HOUSES,TREES} from '../../shared/terrain.js';
 import {ROADS} from './street-plan.js';
-const sizes=[1.42,1.24,1.08,.89,1.0,1.31,.91,.90,1.43,.99];
-const bound=38, textureSize=2048, scale=textureSize/(bound*2);
-function coord(v){return (v+bound)*scale;}
-function colorRamp(rand,base,range){const jitter=(rand()-.5)*range;return 'rgb('+base.map(v=>Math.round(v+jitter)).join(',')+')';}
-export function paintGround(){
-  const can=document.createElement('canvas');can.width=can.height=textureSize;
-  const ctx=can.getContext('2d'),random=rng(27012);
-  ctx.fillStyle='#818e6c';ctx.fillRect(0,0,can.width,can.height);
-  for(const [n,sz,opacity] of [[720,75,.10],[4000,18,.13],[16000,4,.14]]){
-    ctx.globalAlpha=opacity;
+
+const widths=[1.42,1.24,1.08,.89,1.0,1.31,.91,.90,1.43,.99];
+const bound=38,resolution=2048,scale=resolution/(bound*2);
+const tau=Math.PI*2;
+
+function paving(context){
+  const tile=document.createElement('canvas');
+  tile.width=96;tile.height=64;
+  const pen=tile.getContext('2d'),tones=['#e1ded0','#dcded1','#e4e2d5','#dfdfcf','#d8dcd0','#e4e0d0'];
+  pen.fillStyle='#c0c6b9';pen.fillRect(0,0,96,64);
+  for(let row=0;row<4;row++)for(let i=-1;i<4;i++){
+    const x=i*32+(row%2)*16,y=row*16;
+    pen.fillStyle=tones[(row*3+i+8)%tones.length];
+    pen.beginPath();pen.roundRect(x+.55,y+.56,31,14.95,1.55);pen.fill();
+    pen.fillStyle='#eeede0';pen.fillRect(x+2.3,y+.55,27.1,.65);
+  }
+  const pattern=context.createPattern(tile,'repeat');
+  pattern.setTransform(new DOMMatrix().scale(1/scale));
+  return pattern;
+}
+
+function streets(g){
+  const stone=paving(g);
+  function lanes(extra,ink){
+    g.lineCap='round';g.lineJoin='round';g.strokeStyle=ink;
+    ROADS.forEach((path,i)=>{
+      g.beginPath();g.moveTo(...path[0]);
+      for(const p of path.slice(1))g.lineTo(...p);
+      g.lineWidth=widths[i]*2.25+extra;g.stroke();
+    });
+  }
+  lanes(.32,'#71ab8c');lanes(.19,'#b7c2ae');lanes(.07,'#eff0df');lanes(0,stone);
+}
+
+function square(g){
+  const x=1.1,z=-1.57;
+  // The limestone rings encircle the fountain, with staggered radial joints.
+  g.save();g.translate(x,z);g.scale(1,.94);
+  g.fillStyle='#94aaa0';g.beginPath();g.arc(0,0,3.42,0,tau);g.fill();
+  const radii=[3.35,3.11,2.45,1.85,1.48,1.17];
+  const courses=['#c1cbbb','#e2e3d6','#daded2','#e5e5d8','#66999a','#e6e7d9'];
+  for(let k=0;k<radii.length;k++){
+    const outer=radii[k],inner=radii[k+1]||0;
+    g.fillStyle=courses[k];g.beginPath();g.arc(0,0,outer,0,tau);g.fill();
+    const n=k===0?40:24;
+    g.strokeStyle=k===4?'#b5d1c2':'#b1bcb0';g.lineWidth=.027;
     for(let i=0;i<n;i++){
-      ctx.fillStyle=random()<.42?'#4e7164':random()<.6?'#93a174':'#b7a278';let x=random()*textureSize,y=random()*textureSize,s=sz*(.22+random());
-      ctx.beginPath();ctx.ellipse(x,y,s*1.5,s*.7,random()*3.2,0,7);ctx.fill();
+      const a=(i+(k%2)*.5)*tau/n,dx=Math.cos(a),dz=Math.sin(a);
+      g.beginPath();g.moveTo(dx*inner,dz*inner);g.lineTo(dx*outer,dz*outer);g.stroke();
     }
   }
-  ctx.globalAlpha=1;
-  // A worn jointed square interrupts the winding mixed-gravel streets.
-  ctx.fillStyle='#a4967a';ctx.beginPath();ctx.ellipse(coord(.7),coord(.5),scale*4.3,scale*3.5,-.35,0,7);ctx.fill();
-  const drawRoad=(pts,width,col)=>{
-    ctx.beginPath();ctx.moveTo(coord(pts[0][0]),coord(pts[0][1]));
-    for(let j=1;j<pts.length;j++)ctx.lineTo(coord(pts[j][0]),coord(pts[j][1]));
-    ctx.strokeStyle=col;ctx.lineWidth=width*scale;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
-  };
-  ROADS.forEach((p,i)=>drawRoad(p,sizes[i]*2.55,'#a7a07d'));
-  ROADS.forEach((p,i)=>drawRoad(p,sizes[i]*2.28,'#b5a383'));
-  ROADS.forEach((p,i)=>drawRoad(p,sizes[i]*2.0,'#bba98b'));
-  function roadDist(x,z){
-    if(((x-.7)/4.05)**2+((z-.5)/3.25)**2<1) return 0;
-    let best=6;
-    for(let i=0;i<ROADS.length;i++)for(let j=1;j<ROADS[i].length;j++){
-      const [ax,az]=ROADS[i][j-1],[bx,bz]=ROADS[i][j],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
-      best=Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t)/sizes[i]);
-    }return best;
-  }
-  for(let i=0;i<ROADS.length;i++)for(let j=1;j<ROADS[i].length;j++){
-    const a=ROADS[i][j-1],b=ROADS[i][j],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
-    for(let k=0;k<len*11;k++){
-      const t=random(),d=(random()<.5?-1:1)*(1.03+random()*.35)*sizes[i],x=a[0]+dx*t-dz/len*d,z=a[1]+dz*t+dx/len*d;
-      ctx.fillStyle=random()<.58?'rgba(121,137,99,.39)':'rgba(165,158,119,.53)';
-      ctx.beginPath();ctx.ellipse(coord(x),coord(z),2+random()*6,1.7+random()*4,random()*3,0,7);ctx.fill();
-    }
-  }
-  // Registered voussoir-like stones, with incomplete courses at road margins and exposed silt.
-  for(let j=0;j<235;j++)for(let i=0;i<185;i++){
-    const x=(i+j%2*.52)*.388-35.6+(random()-.5)*.085,z=j*.29-34+(random()-.5)*.081;
-    const dist=roadDist(x,z);if(dist>.98+random()*.24 || random()<(dist>.8?.47:.115))continue;
-    const cx=coord(x),cz=coord(z),w=(.28+random()*.15)*scale,h=(.16+random()*.12)*scale;
-    const pts=[[-.50,-.25],[-.35,-.53],[.29,-.48],[.50,-.18],[.46,.29],[.25,.51],[-.35,.46],[-.50,.19]].map(([a,b])=>[cx+a*w,cz+b*h]);
-    ctx.fillStyle=colorRamp(random,[160,149,130],25);ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.fill();
-    ctx.fillStyle=colorRamp(random,random()<.3?[174,162,140]:[192,180,155],26);ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b-1.3):ctx.moveTo(a,b-1.3));ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(242,223,188,.35)';ctx.lineWidth=.84;ctx.beginPath();ctx.moveTo(pts[0][0]+.5,pts[0][1]-1);ctx.lineTo(pts[1][0],pts[1][1]-1);ctx.lineTo(pts[2][0],pts[2][1]-1);ctx.stroke();
-  }
-  // Dry-stipple brushwork, leaves and short grass catch light at close range.
-  for(let i=0;i<112000;i++){
-    const x=random()*textureSize,y=random()*textureSize;
-    ctx.fillStyle=random()<.52?'rgba(79,83,61,.16)':'rgba(240,218,169,.23)';
-    ctx.fillRect(x,y,.55+random()*3.4,.5+random()*1.6);
+  g.restore();
+}
+
+export function paintGround(){
+  const can=document.createElement('canvas');can.width=can.height=resolution;
+  const g=can.getContext('2d'),r=rng(2759);
+  g.setTransform(scale,0,0,scale,bound*scale,bound*scale);
+  const field=g.createLinearGradient(-32,-14,29,25);
+  field.addColorStop(0,'#87b498');field.addColorStop(.52,'#9cbf95');field.addColorStop(1,'#89b093');
+  g.fillStyle=field;g.fillRect(-bound,-bound,2*bound,2*bound);
+  // Low-contrast bands give the clipped lawns a mowing direction. Planting beds
+  // are grouped along house foundations and beneath the canopies.
+  g.save();g.rotate(-.39);
+  g.fillStyle='rgba(213,235,202,.075)';
+  for(let x=-60;x<60;x+=2.7)g.fillRect(x,-60,1.32,120);
+  g.restore();
+  for(const h of HOUSES){
+    g.save();g.translate(h.x,h.z);g.rotate(-h.r);g.fillStyle='#82ac89';
+    g.beginPath();g.roundRect(-h.w/2-.65,-h.d/2-.55,h.w+1.3,h.d+1.1,.65);g.fill();
+    g.shadowColor='rgba(42,66,62,.32)';g.shadowBlur=10;g.fillStyle='#aebca9';g.beginPath();g.roundRect(-h.w/2-.21,-h.d/2-.24,h.w+.42,h.d+.48,.28);g.fill();g.restore();
   }
   for(const [x,z,s] of TREES){
-    for(let j=0;j<70;j++){const a=random()*Math.PI*2, r=(.4+random()*2.6)*s;
-      ctx.fillStyle=random()<.6?'rgba(131,108,62,.35)':'rgba(183,157,84,.45)';ctx.fillRect(coord(x+Math.cos(a)*r),coord(z+Math.sin(a)*r),2.6,1.5);}
+    g.fillStyle='#82ab8d';g.beginPath();g.ellipse(x,z,1.38*s,1.24*s,r()*.6,0,tau);g.fill();
+    g.fillStyle='#89b28e';g.beginPath();g.ellipse(x,z,.99*s,.83*s,r()*.5,0,tau);g.fill();
   }
-  for(const h of HOUSES){
-    ctx.save();ctx.translate(coord(h.x),coord(h.z));ctx.rotate(-h.r);
-    ctx.shadowColor='rgba(70,58,46,.45)';ctx.shadowBlur=8;ctx.fillStyle='#85775e';ctx.fillRect(-h.w*scale/2,-h.d*scale/2,h.w*scale,h.d*scale);ctx.restore();
+  streets(g);square(g);
+  // Three lanes surround a little planted island at the south entrance.
+  // The others hold simple stone thresholds. Both are low enough to walk over.
+  const island=[[1.92,3.52],[3.64,5.19],[1.51,5.87]];
+  g.fillStyle='#74977f';g.beginPath();g.moveTo(...island[0]);
+  for(const p of island.slice(1))g.lineTo(...p);
+  g.closePath();g.fill();
+  g.fillStyle='#749b82';g.lineWidth=.07;g.strokeStyle='#aab6a0';g.stroke();
+  for(const [x,z,len] of [[-1.75,1.08,.90],[5.04,2.81,1.05],[-11.56,4.82,1.07]]){
+    g.save();g.translate(x,z);g.rotate(-.4);g.fillStyle='#d0d6c8';
+    g.beginPath();g.roundRect(-len*.5,-.13,len,.26,.10);g.fill();g.restore();
   }
   return can;
 }

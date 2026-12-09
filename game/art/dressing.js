@@ -3,8 +3,8 @@ import {rng,mix,Atelier} from './atelier.js';
 import {tree,tufts,lavender} from './foliage.js';
 import {TREES,RIVER,riverAt,HOUSES,nearBridge} from '../../shared/terrain.js';
 import {pot} from './props.js';
-const wood=0x8c6a4c;
-const flint=0x9b9a88;
+const wood=0xa57759;
+const flint=0x99aba1;
 export const backdrop=[[-22,12,1.2,'cypress'],[-21,16,.99,'olive'],[-23,8,1.15,'olive'],[-23,-1,1.18,'cypress'],[-16,-23,1.25,'olive'],[-12,-23,1.26,'cedar'],[-2,-22,1.1,'cypress'],[11,-23,1.16,'olive'],[23,-11,1.13,'cypress'],[21,-8,1.35,'olive'],[23,11,.94,'cypress'],[20,18,1.2,'olive'],[17,22,.95,'cypress'],[-17,23,1.15,'olive']];
 export function landscapeDressing(b){
   const rand=rng(1468);
@@ -14,8 +14,18 @@ export function landscapeDressing(b){
     for(let k=0;k<len*3.5;k++){
       const t=rand(),side=rand()<.5?-1:1,d=side*(1.22+rand()*.89),x=a[0]+dx*t-dz/len*d,z=a[1]+dz*t+dx/len*d;
       if(nearBridge(x,z))continue;
-      if(rand()<.39){const s=.12+rand()*.30;b.spindle(x,-.12+Math.max(0,Math.abs(d)-1.4)*.19,z,s*1.52,s*.63,s,mix(flint,0xc8b998,rand()*.64),0,'matte',rand()*6);}
+      if(rand()<.39){const s=.12+rand()*.30;b.spindle(x,-.12+Math.max(0,Math.abs(d)-1.4)*.19,z,s*1.52,s*.63,s,mix(flint,0xc6d4bc,rand()*.64),0,'matte',rand()*6);}
       else {for(let j=0;j<3;j++)tufts(b,x+(rand()-.5)*.23,z+(rand()-.5)*.22,1+rand(),rand);}
+    }
+  }
+  // A low triangular flower island finishes the three-way junction at the gate.
+  // The low heads and leaves sit within the walking clearance.
+  for(const [x,z] of [[2,4.05],[1.95,4.47],[2.32,4.58],[1.81,4.92],[2.21,5.05],[2.63,4.98],[1.74,5.43],[2.18,5.41],[2.61,5.29],[3.02,5.17]]){
+    b.thicket(x,.075,z,.23,.13,.23,0x5b917e,Math.floor(rand()*47));
+    for(let j=0;j<3;j++){
+      const a=rand()*6.28,rad=.036+rand()*.09;
+      b.spindle(x+Math.cos(a)*rad,.18+rand()*.05,z+Math.sin(a)*rad,.052,.045,.049,
+        j%3===0?0xe99883:0xf1d69f,1,'leaf');
     }
   }
   // Plants are composed around masonry, window boxes, the cedar and the drying beds.
@@ -84,27 +94,26 @@ export function flowersEnding(b){
   for(let i=0;i<120;i++){
     const a=r()*Math.PI*2,rad=.61+r()*.45,x=1.1+Math.cos(a)*rad,z=-1.57+Math.sin(a)*rad;
     const y=.48+(1.1-rad)*.21+r()*.12;
-    b.sprig(x,y,z,.20+r()*.15,a,.6,0x788c5f);
-    if(i%2===0)b.spindle(x,y+.07,z,.047,.046,.047,[0xe0baab,0xf1dfb4,0xbf8998][i%3],0,'leaf');
+    b.sprig(x,y,z,.20+r()*.15,a,.6,0x438f72);
+    if(i%2===0)b.spindle(x,y+.07,z,.047,.046,.047,[0xec9e91,0xffddbb,0xd185ad][i%3],0,'leaf');
   }
   // Festival pennants are only hoisted when the last fragrance returns.
   for(const [ax,az,bx,bz] of [[-5.4,1.5,4.9,3.3],[4.9,3.3,7.65,-1.2]]){
     const pt=t=>[ax+(bx-ax)*t,3.06-.54*Math.sin(t*Math.PI),az+(bz-az)*t];
     for(let j=0;j<18;j++){
       const t=j/18,n=(j+1)/18;b.beam(pt(t),pt(n),.02,.022,wood,true);
-      if(j%2===0){let a=pt(t+.008),bb=pt(t+.059),cc=pt(t+.035);cc[1]-=.39;b.face([a,bb,cc],[0xaf7771,0xcbaf73,0x708e85][j%3]);}
+      if(j%2===0){let a=pt(t+.008),bb=pt(t+.059),cc=pt(t+.035);cc[1]-=.39;b.face([a,bb,cc],[0xd17a68,0xebc37f,0x5caaa9][j%3]);}
     }
   }
 }
 export function diegeticSign(scene,x,y,z,rot,title,caption,emblem){
   const c=document.createElement('canvas');c.width=768;c.height=208;
-  const g=c.getContext('2d'),rnd=rng(6123);
-  g.fillStyle='#364b43';g.fillRect(0,0,c.width,c.height);
-  for(let j=0;j<8200;j++){g.fillStyle=rnd()<.7?'rgba(223,207,158,.065)':'rgba(12,25,24,.09)';g.fillRect(rnd()*768,rnd()*208,1+rnd()*8,1+rnd()*1.25);}
-  g.strokeStyle='#cbad73';g.lineWidth=3;g.strokeRect(10,11,748,185);g.lineWidth=1;g.strokeRect(17,17,734,171);
-  g.fillStyle='#e2cfa0';g.textAlign='center';g.font='52px Georgia,serif';g.fillText(title.toUpperCase(),411,98);
-  g.font='19px Georgia,serif';g.fillText(caption.toUpperCase().split('').join(' '),411,148);
-  g.save();g.translate(82,102);g.strokeStyle='#ddbd7c';g.lineWidth=3;
+  const g=c.getContext('2d');
+  g.fillStyle='#245d65';g.fillRect(0,0,c.width,c.height);
+  g.strokeStyle='#a2c6be';g.lineWidth=3;g.beginPath();g.roundRect(11,13,746,181,21);g.stroke();
+  g.fillStyle='#fff6e6';g.textAlign='center';g.font='600 54px Arial,sans-serif';g.fillText(title,417,104);
+  g.font='20px Arial,sans-serif';g.fillText(caption.toUpperCase().split('').join(' '),417,151);
+  g.save();g.translate(90,105);g.strokeStyle='#ffca80';g.lineWidth=5;
   if(emblem==='flask'){g.beginPath();g.moveTo(-9,-33);g.lineTo(9,-33);g.lineTo(8,-9);g.bezierCurveTo(40,25,21,38,0,37);g.bezierCurveTo(-27,37,-31,23,-8,-9);g.closePath();g.stroke();g.beginPath();g.ellipse(0,15,14,4,0,0,7);g.stroke();}
   else{for(let j=0;j<3;j++){g.beginPath();g.ellipse(j*5-3,-j*13+7,13,6,-.58,0,7);g.stroke();}g.beginPath();g.moveTo(-7,28);g.lineTo(7,-28);g.stroke();}
   g.restore();const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
@@ -120,9 +129,9 @@ export function villageEdges(b){
     b.frameAt(ax,0,az,a,()=>{
       for(let j=0,n=Math.ceil(len/.57);j<n;j++){
         const z=(j+.5)*len/n,w=.33+r()*.10;
-        b.box(0,.13,z,w,.25,len/n+.015,mix(0x968f77,0xc7b79b,r()*.41),0,(r()-.5)*.09);
-        b.box(0,.34,z+.014,w*.97,.19,len/n-.019,mix(0xaaa18a,0xc6ba9f,r()*.50),0,(r()-.5)*.07);
-        b.box(0,.46,z,w+.10,.095,len/n+.012,mix(0xb0a991,0xcbbf9f,r()*.50));
+        b.box(0,.13,z,w,.25,len/n+.015,mix(0xa4b0a5,0xc4caba,r()*.41),0,(r()-.5)*.09);
+        b.box(0,.34,z+.014,w*.97,.19,len/n-.019,mix(0xb8c5b9,0xd3d8c6,r()*.50),0,(r()-.5)*.07);
+        b.box(0,.46,z,w+.10,.095,len/n+.012,mix(0xcdd4c6,0xdde0d1,r()*.50));
         if(j%2===0)tufts(b,w*.52,z,.87,r);
       }
     });
