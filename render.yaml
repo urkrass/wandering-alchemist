@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: wandering-alchemist-classroom
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    buildCommand: npm --prefix server ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22.21.1"
+      - key: NODE_ENV
+        value: production
+      - key: TEACHER_SECRET
+        generateValue: true
