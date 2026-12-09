@@ -1,6 +1,7 @@
 import * as T from 'three';
 import '@material/web/ripple/ripple.js';
 import './physical-bench.css';
+import {nextBlendSample} from '../shared/chapter.js';
 
 const samples=[
   {id:'orange',name:'Orange peel',mark:'CITRUS',color:0xba6a25,glass:0xefcf8c,x:-2.22,z:.42,height:1.32,radius:.36},
@@ -148,7 +149,7 @@ function makeScene(canvas){
   const receiver=shell(.50,1.34,0xdbdec5,flask,'flask');addPick(receiver,'flask');
   const contents=liquid(.50,.60,0xb67435,flask);addPick(contents,'flask');
   const neckBand=tube(0,1.18,0,.15,.056,brass,flask);addPick(neckBand,'flask');
-  const stopper=lathe([[.079,0],[.12,.15],[.18,.18],[.20,.24],[.14,.31],[.10,.34],[.01,.34]],new T.MeshPhysicalMaterial({color:0xa09e81,metalness:.34,roughness:.21,clearcoat:1}),flask,8);addPick(stopper,'flask');
+  const stopper=lathe([[.079,0],[.12,.15],[.18,.18],[.20,.24],[.14,.31],[.10,.34],[.01,.34]],new T.MeshPhysicalMaterial({color:0xa09e81,metalness:.34,roughness:.21,clearcoat:1}),flask,8);addPick(stopper,'stopper');
   tube(2.85,.77,.75,.044,1.45,brass);tube(2.85,.10,.75,.15,.17,bronze);curve([[2.85,1.44,.75],[2.85,1.58,.75],[2.70,1.61,.75],[2.35,1.61,.79]],.025,brass);
   for(let i=0;i<7;i++)box(2.77,.25+i*.15,.754,i%2?.12:.18,.014,.026,bronze);
   // Blotter fan with progressively fading ink, and a folded swatch woven in the original palette.
@@ -162,7 +163,7 @@ function makeScene(canvas){
   const drops=[];for(let i=0;i<4;i++){const a=mesh(new T.SphereGeometry(.034,8,8),std(0xb98040,.2,.12),0,0,0);a.scale.y=1.5;a.visible=false;drops.push(a);}
   function resize(){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),a=w/h;cam.aspect=a;
-    const dist=Math.max(8.8,11.8/a);cam.position.set(.19,2.74+dist*.11,dist);cam.lookAt(0,.82,.20);cam.updateProjectionMatrix();renderer.setSize(w,h,false);
+    const dist=Math.max(8.8,11.8/a);cam.position.set(.19,2.74+dist*.11,dist);cam.lookAt(0,.82,.20);cam.updateMatrixWorld();cam.updateProjectionMatrix();renderer.setSize(w,h,false);
   }
   function state(c){contents.visible=c.blend.length>0;contents.scale.y=Math.max(.08,c.blend.length/6);if(c.bottled){stopper.position.set(0,1.23,0);stopper.rotation.z=0;}else{stopper.position.copy(stopperHome);stopper.rotation.z=-1.26;}}
   function hit(e,onlyReceiver=false){const rect=canvas.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);ray.setFromCamera(pointer,cam);return ray.intersectObjects(onlyReceiver?parts.filter(p=>p.userData.ingredient==='flask'):parts,false)[0]?.object.userData.ingredient;}
@@ -180,9 +181,18 @@ function makeScene(canvas){
     for(let i=0;i<drops.length;i++){const phase=(k-.31)*7-i*.36;const particle=drops[i];particle.visible=k>.31&&k<.73&&phase>0&&phase<1.8;
       const f=phase%1;particle.position.set(firstFerry.x+.015,1.89-.51*f*f,firstFerry.z);particle.material.color.set(samples.find(s=>s.id===id).color);}
   }
+  const anchor=new T.Vector3();
+  function markerPosition(target){
+    const sample=samples.find(s=>s.id===target);
+    const object=sample?bottleMap[target]:target==='stopper'?stopper:flask;
+    object.updateWorldMatrix(true,false);
+    anchor.set(0,sample?sample.height*.54:target==='stopper'?.15:.68,0)
+      .applyMatrix4(object.matrixWorld).project(cam);
+    return {x:(anchor.x+1)*canvas.clientWidth/2,y:(1-anchor.y)*canvas.clientHeight/2};
+  }
   function render(){renderer.render(scene,cam);}
   function dispose(){const geos=new Set(),mats=new Set(),textures=new Set([env]);scene.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material){for(const m of [].concat(o.material)){mats.add(m);if(m.map)textures.add(m.map);}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();}
-  return {resize,state,hit,lift,drag,pose,render,dispose};
+  return {resize,state,hit,lift,drag,pose,markerPosition,render,dispose};
 }
 
 const benchIcons={
@@ -191,18 +201,32 @@ const benchIcons={
   lavender:'<path d="M9 3h6m-5 0v6l-2 2v8a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-8l-2-2V3M8 15h8"/>',
   vanilla:'<path d="M9 4h6m-5 0v4l-4 3-1 7 2 3h10l2-3-1-7-4-3V4M6 14h12"/>',
   pour:'<path d="m4 13 8-8 6 6-8 8a3 3 0 0 1-4 0l-2-2a3 3 0 0 1 0-4zm7-7 6 6m1-6 2 2m-2 5c0 0-2 3-2 4a2 2 0 1 0 4 0c0-1-2-4-2-4z"/>',
+  find:'<circle cx="12" cy="10" r="2.5"/><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>',
   stopper:'<path d="m9 3 6 0 2 3-3 3h-4L7 6zM9 12h6m-5 0v2l-4 4v3h12v-3l-4-4v-2"/>'
 };
 const symbol=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+benchIcons[id]+'</svg>';
-export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{}}){
+export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{},onFindTreadle=()=>{},isSolo=()=>true,airReady=()=>false}){
   const el=document.createElement('section');el.hidden=true;el.className='physical-bench';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Mara’s blending bench');
   el.innerHTML='<canvas aria-label="Three sample bottles and the receiving flacon"></canvas>'+
+    '<div class="pb-marker" aria-hidden="true" hidden><span></span></div>'+
     '<div class="pb-header"><button type="button" class="pb-close md-icon" aria-label="Return to the village" title="Return to the village">'+symbol('back')+'<md-ripple></md-ripple></button><h2>Mara’s blending bench</h2></div>'+
-    '<div class="pb-desk"><div class="pb-reading"><div class="pb-meter" role="progressbar" aria-label="Flacon measures" aria-valuemin="0" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="pb-caption"><b></b><span></span></p></div>'+
+    '<div class="pb-desk"><div class="pb-guide" aria-live="polite" aria-atomic="true"><strong></strong><span></span></div><div class="pb-reading"><div class="pb-meter" role="progressbar" aria-label="Flacon measures" aria-valuemin="0" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="pb-caption"><b></b><span></span></p></div>'+
     '<div class="pb-controls"><div class="pb-keys" role="group" aria-label="Sample bottles"></div><button type="button" class="pb-pour md-action filled"><i></i><span></span><md-ripple></md-ripple></button></div>'+
     '<p class="pb-status" role="status"></p></div>';
   mount.append(el);const $=s=>el.querySelector(s),canvas=$('canvas'),actions=$('.pb-keys'),info=$('.pb-status');
   let table,chapter,selected=null,busy=false,anim=0,pointer=null,previous=null,gen=0;
+  let airTimer=0, lastTreadleState='';
+  const marker=$('.pb-marker'),guideTitle=$('.pb-guide strong'),guideDetail=$('.pb-guide span');
+  function setText(element,text){if(element.textContent!==text)element.textContent=text;}
+  function pointAt(target,label=''){
+    marker.hidden=!target;
+    if(!target)return;
+    const {x,y}=table.markerPosition(target);
+    marker.dataset.target=target;
+    marker.style.left=x+'px';
+    marker.style.top=y+'px';
+    setText(marker.firstElementChild,label);
+  }
   const controls={};
   for(const sample of samples){
     const button=document.createElement('button');button.type='button';button.className='pb-sample';
@@ -214,25 +238,70 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{}}){
   const disposeListen=new AbortController();
   function sync(){
     if(!chapter)return;const n=chapter.blend.length,full=n===6;
-    const noun=selected?samples.find(sample=>sample.id===selected).name:'';
-    const guidance=chapter.bottled?'First Ferry is ready for the square.':full?'Press the air treadle, then fit the stopper.':busy?'Pouring '+noun.toLowerCase()+'…':selected?'Tap the flacon to pour '+noun.toLowerCase()+'.':'Choose a bottle, or drag it to the flacon.';
+    const target=nextBlendSample(chapter),sample=samples.find(s=>s.id===target);
+    const noun=samples.find(s=>s.id===selected)?.name;
+    const solo=isSolo(), ready=full&&airReady(chapter);
+    lastTreadleState=String(solo)+String(ready);
+    let title,detail,focus,markerLabel,primary;
+    if(chapter.bottled){
+      title='First Ferry is ready';
+      detail='Take the finished perfume to the fountain in the square.';
+      primary='Take perfume to the village';
+    }else if(busy){
+      title=noun?'Pouring '+noun+'…':'Fitting the stopper…';
+      detail=noun?'Each pour adds one measure.':'Keep the flacon steady.';
+      primary=noun?'Pour into flacon':'Fit the glass stopper';
+    }else if(full&&ready){
+      title='Fit the stopper now';
+      detail='Tap the highlighted stopper or use the button below while the treadle is held.';
+      focus='stopper';markerLabel='Fit stopper';primary='Fit the glass stopper';
+    }else if(full){
+      title='The blend is ready. Use the air treadle.';
+      detail=solo?'Go to the treadle, hang the workshop weight, then return here.':'Ask another player to press the treadle and stay beside it. The stopper becomes available while they hold it.';
+      primary=solo?'Go to the air treadle':'Waiting for a partner';
+    }else if(selected===target){
+      title='Pour one measure of '+noun.toLowerCase();
+      detail='Tap the flacon or use the pour button. You can also drag the bottle onto it.';
+      focus='flask';markerLabel=pointer?.dragged?'Drop here':'Pour here';
+      primary='Pour into flacon';
+    }else{
+      title=(selected?'Switch to ':'Pick up ')+sample.name.toLowerCase();
+      detail=selected?'That bottle is for a different step. Choose the highlighted sample.':'Tap the highlighted bottle, or drag it directly onto the flacon.';
+      focus=target;markerLabel=sample.name;primary='Pour into flacon';
+    }
+    setText(guideTitle,title);
+    setText(guideDetail,detail);
     $('.pb-caption b').textContent=n+'/6';
-    $('.pb-caption span').textContent=guidance;
+    $('.pb-caption span').textContent='measures';
     const meter=$('.pb-meter');meter.setAttribute('aria-valuenow',String(n));
     for(let i=0;i<6;i++)meter.children[i].dataset.sample=chapter.blend[i]||'';
-    for(const id in controls){controls[id].setAttribute('aria-pressed',String(selected===id));controls[id].disabled=busy||full;}
-    action.querySelector('i').innerHTML=symbol(full?'stopper':'pour');
-    action.querySelector('span').textContent=full?'Fit the glass stopper':'Pour into flacon';
-    action.disabled=chapter.bottled||(!selected&&!full);
+    actions.hidden=full;
+    for(const id in controls){
+      controls[id].setAttribute('aria-pressed',String(selected===id));
+      controls[id].disabled=busy||full;
+      controls[id].classList.toggle('pb-next',focus===id);
+    }
+    action.querySelector('i').innerHTML=symbol(full?(chapter.bottled?'back':ready?'stopper':'find'):'pour');
+    setText(action.querySelector('span'),primary);
+    action.disabled=(!full&&selected!==target)||(full&&!chapter.bottled&&!ready&&!solo);
     action.setAttribute('aria-disabled',String(busy||action.disabled));
-    if(!el.hidden&&table){table.state(chapter);table.render();}
+    if(!el.hidden&&table){
+      table.state(chapter);
+      pointAt(focus,markerLabel);
+      table.render();
+    }
   }
   function select(id){if(busy||chapter.blend.length===6)return;selected=id;table.lift(id);info.textContent='';sync();}
-  function hide(){gen++;el.hidden=true;busy=false;selected=null;pointer=null;cancelAnimationFrame(anim);anim=0;if(previous?.isConnected)previous.focus({preventScroll:true});}
+  function focusNext(){(el.querySelector('.pb-next')||(!action.disabled?action:$('.pb-close'))).focus({preventScroll:true});}
+  function hide(){clearInterval(airTimer);gen++;el.hidden=true;busy=false;selected=null;pointer=null;cancelAnimationFrame(anim);anim=0;if(previous?.isConnected)previous.focus({preventScroll:true});}
   function leave(){hide();close();}
   async function pour(){
     if(busy||chapter.bottled||(!selected&&chapter.blend.length<6))return;
-    const full=chapter.blend.length===6,id=selected,token=gen;busy=true;info.textContent='';sync();
+    const full=chapter.blend.length===6,id=selected,token=gen;
+    if(full&&!airReady(chapter)){sync();return;}
+    if(!full&&id!==nextBlendSample(chapter)){sync();return;}
+    const focusAfterPour=el.contains(document.activeElement)&&document.activeElement!==$('.pb-close');
+    busy=true;info.textContent='';sync();
     let result;try{result=await send(full?{type:'stopper',target:'still'}:{type:'dose',target:'still',value:id});}
     catch{result={ok:false,reason:'The room has not acknowledged this measure.'};}
     if(token!==gen)return;
@@ -240,17 +309,58 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{}}){
     if(result.chapter)chapter=result.chapter;
     if(full){busy=false;effect('glass');info.textContent='The stopper fits.';sync();return;}
     effect('pour');const started=performance.now(),total=matchMedia('(prefers-reduced-motion: reduce)').matches?200:1000;
-    function draw(t){if(token!==gen)return;const k=Math.min(1,(t-started)/total);table.pose(id,k);table.render();if(k<1)anim=requestAnimationFrame(draw);else{table.lift(selected);busy=false;sync();}}
+    function draw(t){
+      if(token!==gen)return;
+      const k=Math.min(1,(t-started)/total);
+      table.pose(id,k);
+      table.render();
+      if(k<1){anim=requestAnimationFrame(draw);return;}
+      selected=null;
+      table.lift(null);
+      busy=false;
+      sync();
+      if(focusAfterPour&&(document.activeElement===document.body||document.activeElement===action))focusNext();
+    }
     anim=requestAnimationFrame(draw);
   }
-  action.onclick=pour;$('.pb-close').onclick=leave;
+  action.onclick=()=>{
+    if(busy)return;
+    if(chapter.bottled){leave();return;}
+    if(chapter.blend.length===6&&!airReady(chapter)){
+      if(isSolo()){hide();onFindTreadle();}
+      else sync();
+      return;
+    }
+    pour();
+  };
+  $('.pb-close').onclick=leave;
   canvas.addEventListener('pointerdown',e=>{if(busy||e.button!==0)return;const id=table.hit(e);pointer={id,x:e.clientX,y:e.clientY};if(controls[id])select(id);canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{if(!pointer||!controls[pointer.id]||busy)return;if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>5){pointer.dragged=true;table.drag(pointer.id,e);}});
-  canvas.addEventListener('pointerup',e=>{if(!pointer)return;const from=pointer.id,to=table.hit(e,pointer.dragged===true);pointer=null;if(to==='flask'&&(from==='flask'||controls[from])){table.lift(selected);pour();}else{table.lift(selected);table.render();}});
-  canvas.addEventListener('pointercancel',()=>{pointer=null;table.lift(selected);table.render();});
+  canvas.addEventListener('pointermove',e=>{
+    if(!pointer||!controls[pointer.id]||busy)return;
+    if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)<=5)return;
+    if(!pointer.dragged&&selected===nextBlendSample(chapter))setText(marker.firstElementChild,'Drop here');
+    pointer.dragged=true;
+    table.drag(pointer.id,e);
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!pointer)return;
+    const from=pointer.id,to=table.hit(e,pointer.dragged===true);
+    pointer=null;
+    table.lift(selected);
+    const fitting=from==='stopper'&&to==='stopper'&&chapter.blend.length===6;
+    const pouring=to==='flask'&&(from==='flask'||controls[from])&&chapter.blend.length<6;
+    if(fitting||pouring)pour();
+    else sync();
+  });
+  canvas.addEventListener('pointercancel',()=>{pointer=null;table.lift(selected);sync();});
   el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();leave();}else if(e.key==='Tab'){const buttons=[...el.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&e.target===buttons[0]){e.preventDefault();buttons.at(-1).focus();}else if(!e.shiftKey&&e.target===buttons.at(-1)){e.preventDefault();buttons[0].focus();}}});
-  window.addEventListener('resize',()=>{if(table&&!el.hidden){table.resize();table.render();}},{signal:disposeListen.signal});
-  return {show(c){previous=document.activeElement;chapter=c;el.hidden=false;info.textContent='';if(!table)table=makeScene(canvas);table.resize();table.lift(null);sync();$('.pb-close').focus({preventScroll:true});},
+  window.addEventListener('resize',()=>{if(table&&!el.hidden){table.resize();sync();}},{signal:disposeListen.signal});
+  return {show(c){previous=document.activeElement;chapter=c;el.hidden=false;info.textContent='';if(!table)table=makeScene(canvas);table.resize();table.lift(null);sync();
+      clearInterval(airTimer);
+      airTimer=setInterval(()=>{
+        if(chapter.blend.length===6&&!chapter.bottled&&lastTreadleState!==String(isSolo())+String(airReady(chapter)))sync();
+      },250);
+      focusNext();},
     update(c){if(!c||!c.blend)return;const changed=c.bottled!==chapter?.bottled||c.blend.length!==chapter?.blend.length;chapter=c;if(changed&&!el.hidden)sync();},
     hide,dispose(){hide();disposeListen.abort();table?.dispose();el.remove();},get isOpen(){return !el.hidden;}};
 }

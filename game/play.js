@@ -4,11 +4,12 @@ import {createPocketMap} from './pocket-map.js';
 import {newActor,openSound} from './presentation.js';
 import {readOutfit,outfitKey} from './wardrobe-state.js';
 import {createChapter} from './chapter.js';
-import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices} from '../shared/chapter.js';
+import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices,gearActive} from '../shared/chapter.js';
 import {pathTo,clearSegment} from './navigation.js';
 import {saveJourney} from './persistence.js';
 
 const $=selector=>document.querySelector(selector);
+const treadle=sites.find(site=>site.id==='bellows');
 const npcIds=['perfumer','gardener','ferryman'];
 const idsForSite={perfumer:'perfumer',garden:'gardener',sluice:'ferryman'};
 const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -20,7 +21,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
   let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,stepTime=0,hudTime=0;
-  let route=[],approach=null,disconnected=false,dead=false,requestId=0,subTimer=0;
+  let route=[],approach=null,openGlasswareOnArrival=false,disconnected=false,dead=false,requestId=0,subTimer=0;
   let lowFrames=0,frameWindow=0;
   const frameTimes=[];
   let clockOffset=snapshot?snapshot.time-Date.now():0;
@@ -61,7 +62,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
   const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
-  function stopWalking(){route=[];approach=null;keys.clear();player.animation='idle';}
+  function stopWalking(){route=[];approach=null;openGlasswareOnArrival=false;keys.clear();player.animation='idle';}
   function caption(id,words){
     if(dead)return;
     clearTimeout(subTimer);const box=$('#caption');box.textContent=words||'';box.hidden=!words;
@@ -69,6 +70,16 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     subTimer=setTimeout(()=>{box.hidden=true;},Math.max(3200,voiceSeconds*1000+350, Math.min(12000,(words||'').length*62+800)));
   }
   function activePlayers(){return session?contacts(snapshot?.players):[{id:'solo',...player}];}
+  function airReady(current){
+    if(!gearActive(current,'air',Date.now()+clockOffset))return false;
+    if(current.air.wedged)return true;
+    const partner=activePlayers().find(p=>p.id===current.air.id&&p.id!==session?.id);
+    return Boolean(partner&&Math.hypot(partner.x-treadle.x,partner.z-treadle.z)<=2.1);
+  }
+  function walkToSite(id,openGlassware=false){
+    const site=sites.find(s=>s.id===id);
+    if(site)walkTo(site.x,site.z,site.id,openGlassware);
+  }
   function folderState(){
     if(physical?.isOpen){if(!chapter.started||chapter.complete)physical.hide();else physical.update(chapter);}
     folio.update({chapter,player,players:activePlayers(),clock:(Date.now()+clockOffset)/1000,hostId:snapshot?.host||'solo'});
@@ -94,13 +105,22 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     try{
       const {createPhysicalBench}=await import('./physical-bench.js');
       if(dead)return;
-      if(!physical)physical=createPhysicalBench({mount:$('#play'),send,effect:id=>sound.effect(id),close:()=>{physical.hide();canvas.focus();}});
+      if(!physical)physical=createPhysicalBench({
+        mount:$('#play'),send,airReady,isSolo:()=>activePlayers().length<2,
+        effect:id=>sound.effect(id),
+        close:()=>{physical.hide();canvas.focus();},
+        onFindTreadle:()=>{canvas.focus();walkToSite('bellows');}
+      });
       stopWalking();folio.close();physical.show(chapter);
     }catch{physical?.hide();folio.openSite('still');toast('The close-up could not open. You can still blend using the folio.');}
     finally{benchLoading=false;}
   }
   const pocket=createPocketMap({hud:$('#hud'),onFullMap:onMap});
-  const folio=createChapter({onTrack:pocket.track,mount:$('#chapter-root'),send,voice:caption,onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)});
+  const folio=createChapter({
+    onTrack:pocket.track,onWalk:id=>walkToSite(id,id==='still'&&!world.compatibility),
+    mount:$('#chapter-root'),send,voice:caption,
+    onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
+  });
   function interact(siteId){
     stopWalking();
     if(disconnected || isModal())return;
@@ -110,10 +130,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     else toast('Step closer to a person or object. The map shows the village stops.');
     refreshHud();
   }
-  function walkTo(x,z,siteId=null){
+  function walkTo(x,z,siteId=null,openGlassware=false){
     stopWalking();if(disconnected)return;
     if(siteId)pocket.track(siteId);
-    route=pathTo(player.x,player.z,x,z);approach=siteId;
+    route=pathTo(player.x,player.z,x,z);approach=siteId;openGlasswareOnArrival=openGlassware;
     if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
   }
   function refreshHud(){
@@ -122,7 +142,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     $('#play').classList.toggle('folio-open',folio.isOpen);
     $('#objective').textContent=objective(chapter);
     const site=nearestSite(player),prompt=$('#interact');
-    prompt.hidden=!site||folio.isOpen||isModal()||disconnected;
+    prompt.hidden=!site||folio.isOpen||physical?.isOpen||isModal()||disconnected;
     if(site)prompt.querySelector('span').textContent=site.name;
     $('#party').textContent=session?(disconnected?'Connection interrupted':'Room '+session.code+' · '+activePlayers().length+'/4'):'Solo journey';
   }
@@ -211,7 +231,14 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       dx=vertical*facingForward.x-horizontal*facingForward.z;dz=vertical*facingForward.z+horizontal*facingForward.x;
     }else if(route.length){
       while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
-      if(approach){const site=sites.find(s=>s.id===approach);if(Math.hypot(site.x-player.x,site.z-player.z)<.7){interact(approach);return;}}
+      if(approach){
+        const site=sites.find(s=>s.id===approach);
+        if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
+          if(openGlasswareOnArrival){stopWalking();openBench();}
+          else interact(approach);
+          return;
+        }
+      }
       if(route.length){dx=route[0].x-player.x;dz=route[0].z-player.z;}
     }
     const length=Math.hypot(dx,dz),run=pressed('ShiftLeft','ShiftRight');

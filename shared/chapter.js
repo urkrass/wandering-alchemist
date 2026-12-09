@@ -47,6 +47,7 @@ export function initialChapter() {
   return {version:1,started:false,tide:'closed',items:[],seals:[],inscriptions:[],cedar:false,observed:[],blend:[],bottled:false,complete:false,wheel:null,air:null};
 }
 const route = ['vanilla','lavender','lavender','orange','orange','orange'];
+export const nextBlendSample = chapter => route[chapter.blend.length];
 export const holds = {wheel:16000,air:20000};
 export function gearActive(chapter,key,now=Date.now()) {
   return (chapter[key]?.until || 0)>now;
@@ -134,7 +135,7 @@ export function applyChapterAction(c, action, ctx) {
   }
   if(type==='dose'&&target==='still') {
     if(c.observed.length!==3) return no('Read all three leaves from the drying cabinet first.');
-    if(route[c.blend.length]!==value || !ingredientIds.includes(value)) return no('Mara catches the drop on a blotter. Read the fading strips for order and the coloured stitches for count.');
+    if(nextBlendSample(c)!==value || !ingredientIds.includes(value)) return no('Mara catches the drop on a blotter. Read the fading strips for order and the coloured stitches for count.');
     return ok({blend:[...c.blend,value]});
   }
   if(type==='engage'&&target==='bellows') return c.blend.length===6&&!c.bottled?engage('air'):no('Fill the flacon before pressing the air treadle.');

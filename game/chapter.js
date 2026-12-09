@@ -50,7 +50,7 @@ const say=(who,id)=>`<blockquote class="wa-speech"><b>${who}</b><span>“${voice
 const pin=str=>`<p class="wa-pencilled">${str}</p>`;
 const line=str=>`<p class="wa-instruction">${str}</p>`;
 const ticket=(text,kind='')=>`<div class="wa-ticket ${kind}">${icon(kind==='wa-success'?'check':'info')}<span>${text}</span></div>`;
-export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null}) {
+export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null}) {
   const frame=document.createElement('section');
   frame.className='wa-chapter';
   frame.setAttribute('aria-label','Perfumer’s field folio');
@@ -155,16 +155,21 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     const west=opened==='wheel',key=west?'wheel':'air',ready=west?c.tide==='open':c.bottled;
     const label=west?'River landing':'Mara’s workshop',name=west?'The sluice wheel':'The air treadle';
     const active=gearActive(c,key,serverNow()), first=west?'sluice':'treadle',second=west?'chest':'flask';
-    const destination=west?'sluice':'still';
-    const control=!ready&&(west||c.blend.length===6)?{id:first,type:'engage',target:opened,label:west?'Turn the illustrated wheel':'Work the illustrated treadle'}:null;
+    const returning=Boolean(!west&&active&&solo()&&c.air?.wedged&&onWalk);
+    const control=!returning&&!ready&&(west||c.blend.length===6)?{id:first,type:'engage',target:opened,label:west?'Turn the illustrated wheel':'Work the illustrated treadle'}:null;
     const picture=mechanism(first,second,active||ready,west?['Wheel','Hold the rope','Chest latch','Lift at the landing']:['Treadle','Keep air flowing','Flacon','Fit the stopper'],control);
     if(ready)return frontMatter(label,name,picture+ticket(west?'The catch is up. The ferry chest is open.':'The stopper is fitted. First Ferry can travel.','wa-success'),(west?route('sluice','Trace the landing'):route('fountain','Trace the fountain'))+local('Step back','close'));
     if(!west && c.blend.length<6)return frontMatter(label,name,picture+ticket('Fill the flacon with all six measures before working the treadle.'),route('still','Trace the workbench')+local('Step back','close'));
     const instruction=west?(solo()?'Set the iron pawl. While it holds, go east to lift the chest latch.':'Stay beside the wheel. A companion at the landing lifts the latch.'):(solo()?'Hang the weight from the treadle, then return to the bench to fit the stopper.':'Stay on the treadle. A companion at the bench fits the stopper.');
     const holding=c[key]?.id===state?.player?.id;
-    const activeStatus=solo()?'The weight is holding. Reach the other end.':holding?'You are holding the mechanism. Your companion can finish.':'Your companion is holding the mechanism. Work the other end.';
+    const activeStatus=solo()
+      ?(west?'The weight is holding. Reach the other end.':'The weight is holding the treadle. Return to the bench and fit the stopper.')
+      :holding?'You are holding the mechanism. Your companion can finish.':'Your companion is holding the mechanism. Work the other end.';
     const status=active?ticket(activeStatus,'wa-success'):line(instruction);
-    return frontMatter(label,name,picture+status,action(west?'Wind the wheel':'Press the treadle','engage',opened)+(active&&solo()?route(destination,'Trace the other end'):'')+local('Step back','close'));
+    const main=returning
+      ?local('Walk back to the blending bench','walk','still')
+      :action(west?'Wind the wheel':'Press the treadle','engage',opened);
+    return frontMatter(label,name,picture+status,main+(west&&active&&solo()?route('sluice','Trace the other end'):'')+local('Step back','close'));
   }
   function chest(c) {
     if(c.items.includes('vanilla'))return filed(c,'vanilla','A parcel from upriver','River landing','Close the chest');
@@ -230,7 +235,8 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       lastContent=page;
       if(hadFocus){
         const buttons=[...inner.querySelectorAll('button')];
-        const next=buttons.find(b=>JSON.stringify(b.dataset)===previous)||buttons[0]||inner.querySelector('h2');
+        const next=buttons.find(b=>JSON.stringify(b.dataset)===previous)
+          ||buttons.find(b=>b.dataset.kind==='walk')||buttons[0]||inner.querySelector('h2');
         next?.focus({preventScroll:true});
       }
     }
@@ -245,7 +251,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const next=['fresh','noon','dusk'].find(p=>p!==value && !state?.chapter?.observed.includes(p));
       if(next)selected=next;
     }
-    if(type==='engage')notify(solo()?'The weight holds. Step back and reach the other end.':'Hold your place while your companion acts.');
+    if(type==='engage'&&(target!=='bellows'||!solo()))notify(solo()?'The weight holds. Step back and reach the other end.':'Hold your place while your companion acts.');
     else if(type==='accept')notify('The village plan and sample case are in your field folio.');
     else if(type==='collect')notify('Added to the shared sample case.');
     draw();
@@ -258,6 +264,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(kind==='action'){act(type,target,value).catch(()=>notify('The action did not reach the room. Try again.','error'));return;}
     if(kind==='close'){close();return;}
     if(kind==='track'){close();onTrack?.(value);return;}
+    if(kind==='walk'){close();onWalk?.(value);return;}
     if(kind==='inspect-sample'){inspected=inspected===value?'':value;onEffect('paper');}
     if(kind==='glassware'){onBench?.();return;}
     if(kind==='turn') {sealTurn+=Number(value);onEffect('grind');}
