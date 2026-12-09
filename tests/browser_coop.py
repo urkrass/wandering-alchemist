@@ -21,7 +21,7 @@ import threading
 import time
 from urllib.request import Request, urlopen
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -197,8 +197,9 @@ def work(base, code, browsers):
     go(b,'fountain','At the fountain')
     tap(b,'Unstopper First Ferry')
     for p in (a,b):
-        p.get_by_text('First Ferry has crossed the water.',exact=True).wait_for()
+        expect(p.locator('#objective')).to_have_text('First Ferry has crossed the water.')
         p.get_by_role('heading',name='The first ferry',exact=True).wait_for()
+    a.get_by_role('button',name='Close folio',exact=True).click()
     b.reload(wait_until='domcontentloaded',timeout=90_000)
     tap(b,'Play with friends')
     tap(b,'Rejoin previous session')
