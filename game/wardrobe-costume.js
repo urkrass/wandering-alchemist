@@ -99,14 +99,14 @@ export function dressTraveller(model,outfit,extras){
     part(lathe([[.317,.046],[.32,.017],[.305,-.004]]),'#765e47',cap);peg(.033,cap,0,.286,0);
   }
   if(outfit.kit==='roll'){
-    const back=new T.Group();frame.add(back);back.position.set(.13,-.075,-.329);back.rotation.z=-.77;
+    const back=new T.Group();back.userData.wardrobePart='kit';frame.add(back);back.position.set(.13,-.075,-.329);back.rotation.z=-.77;
     const roll=part(lathe([[.001,.358],[.109,.358],[.125,.327],[.12,-.32],[.103,-.345],[.001,-.345]],14),'#e4cfa2',back);
     for(const y of [-.198,.185])place(part(lathe([[.127,.032],[.127,-.032]],14),'#80573a',roll),0,y,0);
     place(part(lathe([[.001,.03],[.077,.027],[.08,0],[.001,-.005]],16),'#967c54',roll),0,.347,0);
     part(ribbon([[.225,.218,-.12],[.267,.207,.096],[.09,.045,.31],[-.235,-.22,.23],[-.3,-.246,-.147]],.026),'#795439',frame);
   }else{
     part(ribbon([[.255,.203,-.16],[.255,.232,.05],[.149,.15,.235],[-.035,-.007,.334],[-.291,-.22,.237],[-.347,-.245,.02]],.03),'#6c4937',frame);
-    const bag=new T.Group();frame.add(bag);bag.position.set(-.28,-.223,.234);bag.rotation.z=-.13;
+    const bag=new T.Group();bag.userData.wardrobePart='kit';frame.add(bag);bag.position.set(-.28,-.223,.234);bag.rotation.z=-.13;
     if(outfit.kit==='folio'){
       part(volumeShape([[-.17,.19],[.152,.19],[.171,.151],[.17,-.169],[-.17,-.157]],.105),'#794a35',bag);
       place(part(new T.BoxGeometry(.269,.303,.025),'#ddc798',bag),0,.01,.108);

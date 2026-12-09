@@ -38,8 +38,33 @@ def run(save_images, source_file=None):
         capture('title.webp')
         press('Choose your traveller')
         page.locator('.w-room[data-ready=true]').wait_for()
-        for label in ('Archivist', 'Madder', 'Work cap', 'Field book'):
-            page.locator('label').filter(has=page.get_by_role('radio', name=label, exact=True)).click()
+        def pick(category, label):
+            page.get_by_role('tab', name=category, exact=True).click()
+            radio = page.get_by_role('radio', name=label, exact=True)
+            radio.locator('..').click()
+            expect(radio).to_be_checked()
+
+        pick('Traveller', 'Archivist')
+        pick('Mantle', 'Madder')
+        figure = page.locator('.w-figure').bounding_box()
+        head_x = figure['x'] + figure['width'] * .5
+        head_y = figure['y'] + figure['height'] * .28
+        start = float(page.locator('.w-set').get_attribute('data-angle'))
+        page.mouse.move(head_x, head_y)
+        page.mouse.down()
+        page.mouse.move(head_x + 90, head_y + 2, steps=9)
+        page.mouse.up()
+        page.wait_for_function("a => Math.abs(Number(document.querySelector('.w-set').dataset.angle)-a) > .35", arg=start)
+        page.mouse.click(head_x, head_y)
+        expect(page.get_by_role('tab', name='Headwear')).to_have_attribute('aria-selected', 'true')
+        cap = page.locator('.w-item[data-value=cap] .w-item-art').bounding_box()
+        page.mouse.move(cap['x'] + cap['width'] / 2, cap['y'] + cap['height'] / 2)
+        page.mouse.down()
+        page.mouse.move(head_x, head_y, steps=10)
+        expect(page.locator('.w-drop-label')).to_be_visible()
+        page.mouse.up()
+        expect(page.get_by_role('radio', name='Work cap')).to_be_checked()
+        pick('Kit', 'Field book')
         expect(page.get_by_role('img', name='Archivist wearing Madder wool, work cap and field book.')).to_be_visible()
         press('Turn character right')
         press('Walk')
@@ -81,7 +106,8 @@ def run(save_images, source_file=None):
         expect(page.locator('.controls-coach')).to_be_hidden()
         press('Sound and session')
         press('Dress your traveller')
-        for label in ('Archivist', 'Madder', 'Work cap', 'Field book'):
+        for category, label in [('Traveller', 'Archivist'), ('Mantle', 'Madder'), ('Headwear', 'Work cap'), ('Kit', 'Field book')]:
+            page.get_by_role('tab', name=category, exact=True).click()
             expect(page.get_by_role('radio', name=label, exact=True)).to_be_checked()
         press('Close wardrobe')
         assert not errors, errors
