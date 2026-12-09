@@ -97,10 +97,10 @@
 .wa-specimen-button small { color: var(--wa-muted); font-size: 12px; line-height: 17px; }
 .wa-specimen-button:hover { border-color: var(--wa-outline); }
 .wa-chapter .wa-specimen-button.is-selected { border-color: var(--wa-primary); background: var(--wa-selected); box-shadow: inset 0 0 0 1px var(--wa-primary); }
-.wa-mount { position: relative; display: grid; place-items: center; width: 100%; height: clamp(64px,10.6vh,94px); background: var(--md-sys-color-surface-container-low, #eff4ee); }
+.wa-mount { position: relative; display: block; width: 100%; height: clamp(64px,10.6vh,94px); background: var(--md-sys-color-surface-container-low, #eff4ee); }
 .wa-specimen-button.is-selected .wa-mount { background: var(--wa-selected); }
 .wa-art { display: block; width: 100%; object-fit: contain; user-select: none; pointer-events: none; }
-.wa-mount .wa-art { height: 100%; padding: 3px 4px; }
+.wa-mount .wa-art { position: absolute; inset: 0; width: 100%; height: 100%; padding: 3px 4px; }
 .wa-taken { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--wa-on-primary); background: var(--wa-primary); }
 .wa-taken .wa-icon { width: 14px; height: 14px; }
 .wa-field-note { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0 0; }
