@@ -1,4 +1,9 @@
 import './style.css';
+import '@material/web/slider/slider.js';
+import '@material/web/tabs/tabs.js';
+import '@material/web/tabs/primary-tab.js';
+import {readOutfit} from './wardrobe-state.js';
+import {getWardrobeItem} from './wardrobe-items.js';
 import './cover.css';
 import './field-interface.css';
 import {createControlsCoach} from './onboarding.js';
@@ -17,8 +22,20 @@ try { const stored=JSON.parse(localStorage.getItem('first-ferry:sound'));
 const endpoint=window.ALCHEMIST_CONFIG?.endpoint || import.meta.env.VITE_MULTIPLAYER_URL || (['localhost','127.0.0.1'].includes(location.hostname)?'http://127.0.0.1:2567':'');
 function titleMode(){
   const save=savedJourney();
+  const complete=Boolean(save?.chapter.complete);
+  title.dataset.completed=String(complete);
+  title.querySelector('.frontispiece').setAttribute('aria-label',complete
+    ? 'First Ferry, the finished perfume, in a fluted glass bottle beside lavender and orange peel.'
+    : 'The traveller and Mara at the village perfumery.');
   $('#solo').firstChild.textContent=save&&!save.chapter.complete?'Continue the chapter ':save?.chapter.complete?'Revisit the village ':'Begin the chapter ';
 }
+function updateTraveller(){
+  const {character} = readOutfit();
+  $('#equipped-portrait').src = getWardrobeItem(character);
+  $('#equipped-name').textContent = character.charAt(0).toUpperCase() + character.slice(1);
+}
+window.addEventListener('alchemist:outfit', updateTraveller);
+updateTraveller();
 let coach=null;
 async function showWardrobe(){
   const origin=live?$('#settings-btn'):$('#title-wardrobe');
@@ -33,10 +50,10 @@ async function showWardrobe(){
     console.error(error);
   }
 }
-function openSheet(kind,kicker,name){
+function openSheet(kind,name){
   live?.stopWalking();
   openKind=kind;sheet.dataset.kind=kind;
-  $('#sheet-kicker').textContent=kicker;$('#sheet-title').textContent=name;body.replaceChildren();
+  $('#sheet-title').textContent=name;body.replaceChildren();
   if(!sheet.open)sheet.showModal();
 }
 function dismiss(){if(sheet.open)sheet.close();}
@@ -45,35 +62,87 @@ $('#dismiss').onclick=dismiss;
 sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
 function showSettings(){
   if(live?.folio.isOpen)live.folio.close();
-  openSheet('settings','Field settings',live?.session?'Sound & session':'Sound & controls');
-  const labels={music:'Music',ambience:'Village',sfx:'Effects',dialogue:'Voices'};
-  for(const [key,label] of Object.entries(labels)){
-    const row=document.createElement('label'); row.className='slider-row';
-    row.innerHTML='<span>'+label+'</span><input type="range" min="0" max="100" step="1"><output></output>';
-    const input=row.querySelector('input'),out=row.querySelector('output');
-    input.value=Math.round(volumes[key]*100);out.value=input.value+'%';
-    input.oninput=()=>{volumes[key]=Number(input.value)/100;out.value=input.value+'%';live?.setVolumes(volumes);try{localStorage.setItem('first-ferry:sound',JSON.stringify(volumes));}catch{}};
-    body.append(row);
-  }
-  const copy=document.createElement('p');copy.className='controls-info';
-  copy.textContent='Walk with WASD or the arrow keys. Hold Shift to run. Click the ground to walk there. Use E to interact, M for the village map, and J for your folio. Escape closes an open page.';body.append(copy);
-  if(live){
-    const extras=document.createElement('div');extras.className='session-actions controls-tools';body.append(extras);
-    addButton(extras,'Replay controls guide',()=>{dismiss();coach?.replay();});
-    addButton(extras,'Dress your traveller',showWardrobe);
-    const m=live.performanceStats();
-    if(m.fps){const diagnostic=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Graphics on this device';diagnostic.append(summary);
-      const sample=document.createElement('p');sample.textContent=m.fps+' frames/s over recent play · '+m.width+' × '+m.height+' render pixels'+(m.heap?' · '+m.heap+' MiB JS heap':'');diagnostic.append(sample);body.append(diagnostic);}
-    const line=document.createElement('p');line.textContent=room?'Invitation '+room.code+' · '+Object.values(room.state?.players||{}).filter(p=>p.connected).length+' in the village.':'Solo progress is saved on this browser.';body.append(line);
-    const actions=document.createElement('div');actions.className='session-actions';body.append(actions);
-    addButton(actions,'Return to title',()=>leaveGame());
-    if(!room||room.state?.host===room.id)addButton(actions,'Restart chapter',()=>{
-      openSheet('reset','A fresh folio','Restart this chapter?');
-      body.innerHTML='<p>This clears the collected samples and begins the chapter again'+(room?' for everyone in this room':' in this browser')+'.</p><div class="session-actions"></div>';
-      addButton(body.lastChild,'Keep playing',dismiss);
-      addButton(body.lastChild,'Restart chapter',()=>{if(room){room.reset();dismiss();}else{clearJourney();live.reset();dismiss();}});
+  openSheet('settings', live?.session ? 'Sound & session' : 'Sound & controls');
+  body.innerHTML = `<md-tabs role="tablist" class="settings-tabs" aria-label="Settings">
+      <md-primary-tab role="tab" aria-label="Sound" id="audio-tab" aria-controls="audio-panel">Sound</md-primary-tab>
+      <md-primary-tab role="tab" aria-label="Controls" id="controls-tab" aria-controls="controls-panel">Controls</md-primary-tab>
+    </md-tabs>
+    <div class="settings-tabpanel" id="audio-panel" role="tabpanel" aria-labelledby="audio-tab"></div>
+    <div class="settings-tabpanel" id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
+      <ul class="key-list">
+        <li>Walk <kbd>W A S D / ↑ ← ↓ →</kbd></li>
+        <li>Run <kbd>Shift + walk</kbd></li>
+        <li>Walk to a point <kbd>Click or tap ground</kbd></li>
+        <li>Interact <kbd>E</kbd></li><li>Village map <kbd>M</kbd></li>
+        <li>Field folio <kbd>J</kbd></li><li>Close a panel <kbd>Esc</kbd></li>
+      </ul>
+    </div>`;
+  const audio=body.querySelector('#audio-panel'), controls=body.querySelector('#controls-panel');
+  const tabs=body.querySelector('md-tabs');
+  tabs.addEventListener('change',()=>{
+    audio.hidden=tabs.activeTabIndex!==0;
+    controls.hidden=tabs.activeTabIndex!==1;
+  });
+  const channels=[
+    ['music','Music','music'],['ambience','Village ambience','ambience'],
+    ['sfx','Sound effects','effects'],['dialogue','Voices','voice']
+  ];
+  for(const [key,label,icon] of channels){
+    const row=document.createElement('div');
+    row.className='slider-row';
+    row.innerHTML=`<i data-icon="${icon}"></i><label for="volume-${key}">${label}</label>
+      <output></output><md-slider id="volume-${key}" aria-label="${label}" min="0" max="100" step="1"></md-slider>`;
+    const slider=row.querySelector('md-slider'),out=row.querySelector('output');
+    slider.value=Math.round(volumes[key]*100);
+    out.value=slider.value+'%';
+    slider.addEventListener('input',()=>{
+      volumes[key]=Number(slider.value)/100;
+      out.value=slider.value+'%';
+      live?.setVolumes(volumes);
+      try{localStorage.setItem('first-ferry:sound',JSON.stringify(volumes));}catch{}
     });
+    audio.append(row);
   }
+  if(live){
+    const tools=document.createElement('div');
+    const guide=addButton(tools,'Replay controls guide',()=>{dismiss();coach?.replay();});
+    const dress=addButton(tools,'Dress your traveller',showWardrobe);
+    for(const [button,icon] of [[guide,'help'],[dress,'hanger']]){
+      button.className='settings-row';
+      button.innerHTML=`<i data-icon="${icon}"></i><span>${button.textContent}</span><i data-icon="chevron"></i>`;
+    }
+    body.append(tools);
+    const m=live.performanceStats();
+    if(m.fps){
+      const diagnostic=document.createElement('details');
+      const summary=document.createElement('summary');
+      summary.textContent='Graphics on this device';
+      const sample=document.createElement('p');
+      sample.textContent=m.fps+' frames/s · '+m.width+' × '+m.height+' render pixels'+(m.heap?' · '+m.heap+' MiB JS heap':'');
+      diagnostic.append(summary,sample);controls.append(diagnostic);
+    }
+    const line=document.createElement('p');
+    line.textContent=room?'Invitation '+room.code+' · '+Object.values(room.state?.players||{}).filter(p=>p.connected).length+' in the village.':'Solo progress saves on this device.';
+    body.append(line);
+    const actions=document.createElement('div');
+    actions.className='session-actions';
+    body.append(actions);
+    addButton(actions,'Return to title',leaveGame);
+    if(!room||room.state?.host===room.id){
+      const restart=addButton(actions,'Restart chapter',()=>{
+        openSheet('reset','Restart this chapter?');
+        body.innerHTML='<p>This clears the collected samples and starts the chapter again'+(room?' for everyone in this room':' in this browser')+'.</p><div class="session-actions"></div>';
+        addButton(body.lastChild,'Keep playing',dismiss);
+        const confirm=addButton(body.lastChild,'Restart chapter',()=>{
+          if(room)room.reset();else{clearJourney();live.reset();}
+          dismiss();
+        });
+        confirm.className='md-action destructive';
+      });
+      restart.className='md-action';
+    }
+  }
+  installIcons(body);
 }
 function addButton(parent,label,handler){
   const b=document.createElement('button'); b.className='soft-btn';b.textContent=label;b.onclick=handler;parent.append(b);return b;
@@ -81,8 +150,8 @@ function addButton(parent,label,handler){
 function showMap(){
   if(!live)return;
   if(live.folio.isOpen)live.folio.close();
-  openSheet('map','The perfumer’s atlas','Village plan');
-  drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);});
+  openSheet('map','Village plan');
+  drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);},live.trackedDestination?.());
 }
 let toastTime;
 function toast(message){
@@ -109,7 +178,7 @@ async function start(session=null){
   }finally{starting=false;label.disabled=false;$('#coop').disabled=false;}
 }
 function ended(message){
-  openSheet('ended','Shared journey','The room has closed');
+  openSheet('ended','The room has closed');
   const p=document.createElement('p');p.textContent=message||'Your party has left the village.';body.append(p);
   addButton(body,'Return to title',leaveGame);
   addButton(body,'Continue this journey solo',()=>{
@@ -129,11 +198,26 @@ async function getSchool(){
 }
 function showRooms(mode=roomMode){
   roomMode=mode;roomAttempt++;
-  openSheet('rooms','Cooperative play','Travel together');
-  body.innerHTML='<p>Up to four travellers share one folio, one sample case and one village.</p><div class="switcher" role="tablist" aria-label="Room access"><button role="tab" id="join-tab">Join a room</button><button role="tab" id="create-tab">Create a room</button></div><form id="room-form"><label for="code" class="form-label"></label><input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><p class="feedback" id="room-state" role="status"></p><button class="red-btn" id="room-submit"></button></form>';
+  openSheet('rooms','Play with friends');
+  body.innerHTML='<div class="room-intro"><i data-icon="people"></i><span>Up to four players share the village and collect ingredients together.</span></div><div class="switcher" role="tablist" aria-label="Room access"><button role="tab" id="join-tab">Join a room</button><button role="tab" id="create-tab">Create a room</button></div><form id="room-form"><label for="code" class="form-label"></label><input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><p class="feedback" id="room-state" role="status"></p><button class="red-btn" id="room-submit"></button></form>';
   const joining=mode==='join',input=$('#code'),feedback=$('#room-state');
   $('#join-tab').setAttribute('aria-selected',String(joining));$('#create-tab').setAttribute('aria-selected',String(!joining));
-  $('#join-tab').onclick=()=>showRooms('join');$('#create-tab').onclick=()=>showRooms('create');
+  const roomTabs=[$('#join-tab'),$('#create-tab')];
+  for(const [index,tab] of roomTabs.entries()){
+    tab.tabIndex=(index===0)===joining?0:-1;
+    tab.setAttribute('aria-controls','room-form');
+    tab.onclick=()=>showRooms(index===0?'join':'create');
+    tab.onkeydown=event=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?1:1-index;
+      showRooms(next===0?'join':'create');
+      $(next===0?'#join-tab':'#create-tab').focus();
+    };
+  }
+  input.setAttribute('aria-describedby','room-state');
+  input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';};
+
   $('.form-label').textContent=joining?'Invitation from a classmate':'Access code from your teacher';
   input.type=joining?'text':'password';input.maxLength=joining?6:40;
   $('#room-submit').textContent=joining?'Join the village':'Create a private village';
@@ -152,9 +236,10 @@ function showRooms(mode=roomMode){
       if(token!==roomAttempt){if(active)await active.leave();return;}
       if(!active)throw Error('The reserved seat has expired. Join with a current invitation.');
       await start(active);
-    }catch(e){if(token===roomAttempt){feedback.textContent=e.message;$('#room-submit').disabled=false;input.disabled=false;}}
+    }catch(e){if(token===roomAttempt){feedback.textContent=e.message;$('#room-submit').disabled=false;input.disabled=false;input.focus();}}
   }
   $('#room-form').onsubmit=e=>{e.preventDefault();const code=input.value.trim();connect(async()=>{const s=await getSchool();return joining?s.join(code):s.create(code);});};
+  installIcons(body);
   input.focus();
 }
 $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();

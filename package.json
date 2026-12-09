@@ -10,7 +10,8 @@
     "test": "node --test shared/*.test.js tests/*.test.js"
   },
   "dependencies": {
-    "@fontsource/alegreya": "5.3.1",
+    "@fontsource-variable/roboto": "5.3.1",
+    "@material/web": "2.5.0",
     "three": "0.180.0"
   },
   "devDependencies": {

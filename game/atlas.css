@@ -30,7 +30,7 @@
 .atlas-route-summary{font-weight:600;color:var(--md-sys-color-primary,#25675f)}
 .atlas-index h3{font:600 16px/1.3 var(--md-font,system-ui,sans-serif);margin:0 0 8px}
 #sheet .atlas-index .map-list{display:grid;grid-template-columns:1fr;gap:2px;padding:0;max-height:none;overflow:auto;overscroll-behavior:contain}
-#sheet .atlas-index .map-list button{display:flex;min-height:46px;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:6px 9px;text-align:start;background:transparent;color:var(--md-sys-color-on-surface,#202b26);font:500 13px/1.25 var(--md-font,system-ui,sans-serif)}
+#sheet .atlas-index .map-list button{display:flex;min-height:46px;align-items:center;gap:10px;width:100%;border:0;border-radius:12px;padding:6px 9px;text-align:start;background:transparent;color:var(--md-sys-color-on-surface,#202b26);font:500 13px/1.25 var(--md-font,system-ui,sans-serif)}
 #sheet .atlas-index .map-list button:hover,#sheet .atlas-index .map-list .route-selected{background:var(--md-sys-color-secondary-container,#d8e9df);color:var(--md-sys-color-on-secondary-container,#18382b)}
 .atlas-symbol{display:grid;place-items:center;color:var(--md-sys-color-primary,#25675f);flex:none}
 .atlas-landmark{display:grid;gap:2px}.atlas-landmark strong{font-weight:600}.atlas-landmark small,.atlas-metre{color:var(--md-sys-color-on-surface-variant,#46534c);font-size:11px}.atlas-metre{margin-inline-start:auto;white-space:nowrap}

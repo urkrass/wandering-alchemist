@@ -1,4 +1,11 @@
 const paths = {
+  chevron:'<path d="m9 6 6 6-6 6"/>',
+  route:'<circle cx="6" cy="17" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.5 17H15a3 3 0 0 0 0-6H9a2.5 2.5 0 0 1 0-5h6"/>',
+  music:'<path d="M9 16V6l11-2v10M9 10l11-2"/><ellipse cx="6.2" cy="17" rx="2.8" ry="2.3"/><ellipse cx="17.2" cy="15" rx="2.8" ry="2.3"/>',
+  ambience:'<path d="m8 3-5 7h3l-4 5h12l-4-5h3zM8 15v5m9-16 4 6h-2l3 5h-6m1 0v5"/>',
+  effects:'<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>',
+  voice:'<path d="M3 4h18v13h-9l-5 4v-4H3zM7 9h10m-10 4h6"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.8c-1.4 1-1.8 1.3-1.8 3m0 2v.25"/>',
   imprint:'<path d="M9 2h6m-5 1v5.3L4.8 16c-1.5 2.3.1 5 2.7 5h9c2.6 0 4.2-2.7 2.7-5L14 8.3V3M7.3 15c2.7-1 5.7 2 9.4 0M12 11.4v7M9 13l3 2 2.7-3"/>',
   external:'<path d="M5.5 18.5 18 6M6 6h12v12"/>',
   next:'<path d="M3 12h17m-6-6 6 6-6 6"/>',
@@ -12,6 +19,6 @@ const paths = {
 };
 export function installIcons(root=document) {
   root.querySelectorAll('[data-icon]').forEach(el=>{
-    el.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[el.dataset.icon]||'')+'</svg>';
+    el.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[el.dataset.icon]||'')+'</svg>';
   });
 }

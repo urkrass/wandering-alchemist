@@ -1,142 +1,67 @@
 #title-screen {
-  position: relative;
-  isolation: isolate;
-  height: 100%;
-  min-height: 0;
-  overflow: auto;
-  display: grid;
-  grid-template-rows: auto minmax(min-content,1fr) auto;
-  background: #132d29;
-  color: #f8edd4;
-  --cover-pad: clamp(28px, 5.1vw, 94px);
-}
-.frontispiece {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: #142f29 url('./plates/night-passage.webp') 53% center / cover no-repeat;
+  min-height:100%;height:100dvh;overflow:auto;
+  display:flex;flex-direction:column;align-items:center;
+  color:var(--md-sys-color-on-surface);background:var(--md-sys-color-surface);
 }
 .cover-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: clamp(20px,4.2vh,45px) var(--cover-pad) 0;
-  gap: 20px;
+  width:100%;max-width:1760px;min-height:76px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px clamp(20px,4vw,68px);
 }
-.cover-imprint, .cover-header nav, .cover-utility, .cover-actions, .cover-wardrobe, .cover-edition {
-  display: flex;
-  align-items: center;
+.game-brand,.cover-header nav,.cover-tool,.chapter-meta,.chapter-meta>span,.cover-actions,.cover-wardrobe{display:flex;align-items:center}
+.game-brand{gap:12px;font-weight:650;letter-spacing:-.035em;font-size:clamp(16px,1.4vw,23px)}
+.game-brand>i{color:var(--md-sys-color-on-primary-container);background:var(--md-sys-color-primary-container);width:38px;height:38px;border-radius:12px}
+.game-brand>i svg{width:24px;height:24px}
+.cover-header nav{gap:4px}
+.cover-tool{justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:0;border-radius:24px;background:transparent;font:550 14px/1.2 var(--md-font);color:var(--md-sys-color-on-surface-variant);text-decoration:none}
+.cover-tool:hover,.cover-wardrobe:hover{background:var(--md-sys-color-surface-container-high)}
+.cover-tool svg{width:16px;height:16px}
+.chapter-select {
+  flex:1;min-height:530px;width:100%;max-width:1760px;display:grid;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:stretch;
+  padding:8px clamp(16px,2vw,36px) clamp(16px,2vw,36px);
 }
-.cover-imprint { gap: 12px; }
-.cover-imprint > i { width: 38px;height: 45px;display: grid;place-items: center;border: 1px solid #cab88988;border-radius: 50% 50% 42% 42%;color: #e7ce93; }
-.cover-imprint svg { width: 24px;height: 27px; }
-.cover-imprint span { display: block;font: bold 9px/1.5 var(--sans);letter-spacing: .18em;text-transform: uppercase;color: #dec8a1; }
-.cover-imprint strong { font: 400 22px/1.12 var(--serif); }
-.cover-utility {
-  gap: 7px;
-  background: #172e29dd;
-  border: 1px solid #d6c5926e;
-  color: #f8ecd6;
-  font: 550 12px/1 var(--sans);
-  border-radius: 2px;
-  text-decoration: none;
-  padding: 9px 12px;
-  min-height: 34px;
+.cover-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(18px,5.5vw,104px);padding-right:clamp(12px,2vw,36px)}
+.chapter-meta{gap:15px;margin:0 0 clamp(20px,2.5vh,32px);font:550 14px/20px var(--md-font);color:var(--md-sys-color-on-surface-variant)}
+.chapter-meta>span{gap:6px}
+.chapter-meta>span+span{border-left:1px solid var(--md-sys-color-outline-variant);padding-left:14px}
+.chapter-meta i svg{width:17px;height:17px}
+.cover-copy h1{font:560 clamp(68px,7.8vw,140px)/.94 var(--md-font);letter-spacing:-.067em;margin:0;color:var(--md-sys-color-on-primary-container)}
+.cover-intro{font:400 clamp(16px,1.25vw,22px)/1.53 var(--md-font);letter-spacing:-.012em;max-width:35ch;margin:clamp(19px,3vh,32px) 0 0;color:var(--md-sys-color-on-surface-variant)}
+.cover-actions{gap:8px;flex-wrap:wrap;margin-top:clamp(18px,3.8vh,42px)}
+.cover-actions .md-action{min-height:48px}
+.cover-actions svg{width:18px;height:18px}
+#boot-status{margin:6px 0;font:500 14px/1.4 var(--md-font);color:var(--md-sys-color-on-surface-variant)}
+#boot-status:empty{display:none}
+.cover-wardrobe {margin-top:clamp(20px,4.8vh,60px);gap:11px;padding:5px 10px 5px 5px;background:transparent;border:0;border-radius:12px;text-align:left}
+.traveller-portrait{display:grid;place-items:center;background:var(--md-sys-color-surface-container-high);width:46px;height:46px;overflow:hidden;border-radius:12px}
+.traveller-portrait img{width:100%;height:100%;object-fit:contain}
+.wardrobe-entry {display:grid;line-height:1.4}
+.wardrobe-entry strong{font-size:14px;font-weight:600}
+#equipped-name{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
+.cover-wardrobe>i{margin:0 4px 0 8px;color:var(--md-sys-color-primary)}
+.frontispiece{min-width:0;border-radius:28px;background:var(--md-sys-color-secondary-container) url('./art/chapter-village.webp') center/cover no-repeat}
+@media(min-width:1600px){.chapter-select{max-height:1020px;margin:auto 0}}
+@media(max-width:740px) and (min-height:520px) {
+ .cover-header{min-height:64px;padding:8px 15px}
+ .cover-tool{padding:0 8px;font-size:13px}.cover-tool span{display:none}
+ .game-brand{gap:7px}.game-brand>i{width:32px;height:32px;border-radius:8px}
+ .chapter-select{min-height:auto;display:flex;flex-direction:column;padding:0 12px 20px}
+ .frontispiece{order:-1;min-height:190px;height:clamp(195px,32dvh,365px);background-position:50% 55%;border-radius:24px}
+ .cover-copy{padding:20px 9px 2px}.chapter-meta{margin-bottom:9px;font-size:13px;gap:10px}
+ .cover-copy h1{font-size:clamp(37px,9.3vw,66px);line-height:1.02;letter-spacing:-.055em}.cover-copy h1 br{display:none}.cover-copy h1 br::after{content:' '}
+ .cover-intro{max-width:41ch;font-size:15px;line-height:1.45;margin-top:13px}
+ .cover-actions{margin-top:18px}.cover-actions .md-action{padding:0 15px;min-height:44px}
+ .cover-wardrobe{margin-top:14px}
 }
-.cover-utility:hover { border-color: #f3dfa8; }
-.cover-header nav { gap: 8px; }
-.cover-copy { align-self: center;padding: 30px 0 22px var(--cover-pad); width: min(58%,800px); }
-.cover-copy h1 { font: 400 clamp(68px,min(7.55vw,12.5vh),150px)/.82 var(--serif);letter-spacing: -.056em; margin: 0; color: #fff1d6; }
-.cover-copy h1 em { display: block; font-size: .40em;line-height: 1.12;font-weight: 400;letter-spacing:-.04em;margin:0 0 9px 3px;color:#e3ca96; }
-.cover-copy h1 span { display: block; }
-.cover-copy h1 span:last-child { font-style: italic; letter-spacing: -.064em; }
-.cover-intro { max-width: 23em; width: 91%; margin: clamp(20px,3.9vh,40px) 0 clamp(20px,3.6vh,38px); font-size: clamp(17px,1.45vw,23px); line-height: 1.38; color: #f0e6ce; text-wrap: pretty; }
-.cover-actions { gap: 9px; flex-wrap: wrap; }
-.cover-actions button {
-  min-height: 48px;
-  border: 1px solid #dac58e;
-  display: inline-flex;align-items: center;justify-content: space-between;gap: clamp(12px,2vw,32px);
-  padding: 9px 16px;
-  font: 600 clamp(16px,1.35vw,21px)/1.15 var(--serif);
-  border-radius: 1px;
-}
-.cover-primary {background:#f2e3bb;color:#193b32;box-shadow:0 3px 0 #a58b58;}
-.cover-primary:hover {background:#fff1ce;}
-.cover-secondary {background:#19382fd9;color:#f3e5c4;}
-.cover-secondary:hover {background:#294c3e;}
-.cover-wardrobe {
-  width: fit-content;
-  min-height: 39px;
-  gap: 9px;
-  margin-top: 13px;
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: #f3e4c6;
-  font: 400 16px var(--serif);
-}
-.cover-wardrobe span:first-of-type {text-decoration: underline;text-decoration-color: #c3ac765c;text-underline-offset: 4px;}
-.cover-wardrobe:hover span:first-of-type {text-decoration-color:#efd9a8;}
-.cover-wardrobe i {color:#d8be87;}
-.cover-edition { align-self: end; gap: 10px;padding: 0 var(--cover-pad) 24px;color: #e6dbbd;font: 500 11px var(--sans); }
-.cover-edition svg {width: 15px;height: 15px;vertical-align: middle;}
-#boot-status {font: 13px/1.35 var(--sans);color:#f2d5ad;max-width: 33ch;}
-#boot-status:empty {display:none;}
-@media(max-width:780px) and (min-width:601px) {
- .cover-copy {width:65%;}
- .cover-actions button {padding:9px 12px;gap:12px;}
-}
-@media(max-width:600px) and (orientation:portrait) {
-  #title-screen {
-    --cover-pad: 24px;
-    display: flex; flex-direction: column;
-    padding-top: clamp(200px,36dvh,40vh);
-    background: #132e2a;
-  }
-  .frontispiece {inset: 0 0 auto; height: clamp(200px,36dvh,40vh);background-position: 77% 56%; border-bottom: 1px solid #cab78275;}
-  .cover-header {position:absolute;top:0;left:0;right:0;padding:14px 14px 0;align-items:flex-start;}
-  .cover-imprint {padding:5px 9px 6px 7px;background:#132e2ae8;border:1px solid #c2b18555;gap:7px;}
-  .cover-imprint > i {width:24px;height:28px;border:none;}
-  .cover-imprint svg {width:21px;height:24px;}
-  .cover-imprint strong {font-size:16px;}
-  .cover-imprint span {font-size:8px;}
-  .cover-utility {font-size:11px;padding:7px 8px;}
-  #title-settings span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-  .cover-copy {width:100%;align-self:stretch;margin:auto 0;padding:22px var(--cover-pad) 12px;}
-  .cover-copy h1 {font-size:clamp(48px,13.5vw,77px);line-height:.85;}
-  .cover-copy h1 em {font-size:.45em;display:inline;margin:0 .12em 0 0;}
-  .cover-copy h1 span:first-of-type {display:inline;}
-  .cover-intro {margin:14px 0 17px;width:100%;font-size:17px;max-width:28em;}
-  .cover-actions {flex-wrap:wrap;}
-  .cover-actions button {min-height:43px;padding:8px 11px;gap:12px;font-size:16px;}
-  .cover-wardrobe {margin-top:6px;}
-  .cover-edition {align-self:stretch;padding-bottom:15px;}
-}
-@media(max-height:570px) and (orientation:landscape) {
-  #title-screen {--cover-pad: 28px;}
-  .cover-header {padding-top:12px;}
-  .cover-imprint > i {width:26px;height:32px;}
-  .cover-imprint strong {font-size:17px;}
-  .cover-copy {padding-top:12px;padding-bottom:5px;}
-  .cover-copy h1 {font-size:clamp(48px,11vh,65px);}
-  .cover-copy h1 em {margin-bottom:3px;}
-  .cover-intro {font-size:16px;line-height:1.17;margin:10px 0 12px;}
-  .cover-actions button {min-height:36px;padding:6px 10px;font-size:15px;gap:9px;}
-  .cover-wardrobe {margin-top:4px;min-height:30px;font-size:14px;}
-  .cover-edition {padding-bottom:9px;}
+@media(max-width:370px){.cover-header .cover-tool{padding:0 5px}.cover-actions{gap:6px}.cover-actions .md-action{font-size:13px;padding:0 11px}.game-brand{font-size:14px}}
+@media(max-height:540px) and (min-width:500px) {
+ .cover-header{min-height:48px;padding:3px 18px}.chapter-select{min-height:0;padding:0 12px 10px;grid-template-columns:1.08fr 1fr}
+ .cover-copy{padding:7px 12px}.chapter-meta{margin:0 0 5px}.cover-copy h1{font-size:clamp(32px,6.6vw,66px);line-height:1}.cover-copy h1 br{display:none}
+ .cover-intro{font-size:14px;line-height:1.38;margin:7px 0;max-width:42ch}.cover-actions{gap:5px;margin:4px 0}.cover-actions .md-action{min-height:38px;padding:0 12px;font-size:13px}
+ .cover-wardrobe{margin-top:3px;padding:3px}.traveller-portrait{width:31px;height:31px}.frontispiece{border-radius:16px}
 }
 
-@media (min-width:601px) and (max-aspect-ratio: 31/20) {
-  .frontispiece {background-position:18% center;}
-  .cover-intro {max-width:min(23em,37vw);}
-}
-@media(max-width:600px) and (orientation:portrait) {
-  .cover-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px;gap:8px;}
-  .cover-actions button {font-size:15px;gap:4px;}
-  .cover-actions svg {width:15px;height:15px;}
-}
-@media(max-width:335px) and (orientation:portrait) {
-  .cover-actions {grid-template-columns:1fr;}
-}
+#title-screen[data-completed=true] .frontispiece{background-image:url('./art/chapter-still.webp')}
 
-.cover-utility i[data-icon=external] svg,.cover-wardrobe i[data-icon=external] svg {width:12px;height:12px;}
+@media(min-width:371px){.game-brand{white-space:nowrap}}
