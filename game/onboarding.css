@@ -1,0 +1,45 @@
+.controls-coach{
+  position:absolute;left:20px;top:92px;width:min(295px,calc(100% - 199px));
+  color:#263f39;background-color:#f4e9cd;background-image:url('./plates/paper.webp');
+  border:1px solid #766b50;box-shadow:1px 3px 8px #30281950;
+  font-family:var(--serif,Georgia,serif);pointer-events:none;
+}
+.controls-coach[hidden]{display:none!important}
+.controls-coach.cc-covered{visibility:hidden}
+.controls-coach header{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  padding:5px 10px 4px;color:#f8edcd;background:#284e47;
+  font:600 9px/1.15 var(--sans,Arial,sans-serif);letter-spacing:.11em;text-transform:uppercase
+}
+.cc-count{font-variant-numeric:tabular-nums;font-weight:400}
+.cc-lesson{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:9px;padding:8px 10px 5px}
+.cc-figure{align-self:center;border:1px solid #b3a382;background:#e7daba69;line-height:0}
+.cc-figure svg{display:block;width:100%;height:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cc-line,.cc-teal,.cc-cut,.cc-rust,.cc-paper{stroke-width:1.35}
+.cc-line{fill:none;stroke:#695f48}.cc-teal{fill:#58796a;stroke:#324e42}.cc-rust{fill:#ab633b;stroke:#75432c}
+.cc-paper{fill:#f4e4bc;stroke:#6c624d}.cc-cut{fill:none;stroke:#f7e5bb;stroke-width:1.2}
+.cc-instructions h3{margin:0 0 3px;font:600 23px/1 var(--serif,Georgia,serif);letter-spacing:-.025em}
+.cc-instructions p{margin:0;font:400 15px/1.19 var(--serif,Georgia,serif);color:#3f4234}
+.cc-instructions kbd{padding:0 3px;border:1px solid #a69a7b;border-bottom:2px solid #9a8b6e;border-radius:2px;background:#fbf4e0;color:#384d40;font:600 .72em/1.2 var(--sans,Arial,sans-serif);white-space:nowrap}
+.controls-coach footer{margin:0 10px 3px;padding-top:1px;border-top:1px solid #b8a98c;display:flex;justify-content:space-between;align-items:center}
+.controls-coach button{pointer-events:auto;min-height:29px;background:transparent;border:0;padding:1px 3px;color:#49523f;font:600 13px/1 var(--serif,Georgia,serif)}
+.controls-coach button:focus-visible{outline:2px solid #a65f28;outline-offset:-1px}
+.controls-coach button:hover{text-decoration:underline;text-underline-offset:2px}
+.controls-coach .cc-next{color:#783e28;padding-right:2px}
+.cc-next::after{content:' →';font-family:Georgia,serif}
+@media(max-width:700px){
+  .controls-coach{width:min(250px,calc(100% - 159px))}
+  .cc-lesson{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:6px 7px}
+  .cc-instructions h3{font-size:19px}.cc-instructions p{font-size:13.5px;line-height:1.16}
+  .controls-coach header{padding:4px 7px;font-size:8px}.controls-coach footer{margin:0 7px 2px}
+  .controls-coach button{min-height:28px}
+}
+@media(max-width:355px){
+  .cc-lesson{grid-template-columns:30px minmax(0,1fr);gap:4px;padding:5px}
+  .cc-instructions h3{font-size:17px}.cc-instructions p{font-size:13px}
+}
+@media(max-height:440px) and (min-width:550px){
+  .cc-lesson{grid-template-columns:38px minmax(0,1fr);padding:4px 7px}
+  .cc-instructions h3{font-size:17px}.cc-instructions p{font-size:13px}
+  .controls-coach footer{margin-bottom:1px}.controls-coach button{min-height:24px}
+}
