@@ -14,7 +14,7 @@ Tested on 9 December 2026 with Chromium 143.0.7499.0, the pinned Colyseus server
 | Score game | A correctly timed host input incremented the host's score in the peer's tally. |
 | Sandbox | Setting a high tide on one screen raised the other screen's basin. |
 | Client errors | The final run recorded no uncaught page errors. |
-| Clean SDK build | A fresh install from the SDK lockfile rebuilt the module. The JS bundle measured 133,097 bytes, or 42,702 bytes compressed with gzip. |
+| Clean SDK build | A fresh install from the SDK lockfile rebuilt the module. The JS bundle measured 133,222 bytes, or 42,740 bytes compressed with gzip. |
 
 The first browser run exposed an interoperability issue during cross-origin reconnection. The distributed SDK now restores a reserved seat via a credential-free request containing the short-lived seat token. The repeated browser test covered the correction.
 

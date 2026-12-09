@@ -5,10 +5,10 @@ The ES module at `sdk/v1/classroom.js` contains the browser client and its pinne
 ## First room
 
 ```js
-import { Classroom } from "./classroom.js";
+import { Classroom } from "https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js";
 
 const school = new Classroom({
-  endpoint: schoolServerOrigin, // Public HTTPS origin, with no path.
+  endpoint: "https://wandering-alchemist-classroom-33wa.onrender.com",
   game: "ink-garden",
   template: "puzzle"
 });
@@ -84,7 +84,7 @@ The server authorizes the caller, allowed message type, bounds, claim ownership,
 
 Use the template gallery for short, readable working clients. Use Tide House for an example with two roles, reconnect, three shared goals and local practice. The frontend can live on any school-approved HTTPS host. Ask the service operator to add the exact preview or published origin to ALLOWED_ORIGINS if your room form reports an origin error. A different origin cannot recover another site's seat. Test in two different browser profiles or devices.
 
-Public module: `<school Pages base>/sdk/v1/classroom.js`. Public examples: `<school Pages base>/examples/`. The full example distribution references `runtime-config.js` at the Pages root. A standalone game instead passes the service origin when creating Classroom.
+[Public SDK module v1.0.0](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js) · [Playable examples](https://urkrass.github.io/wandering-alchemist/examples/) · [Service health](https://wandering-alchemist-classroom-33wa.onrender.com/health). The full example distribution references `runtime-config.js` at the Pages root. A standalone game instead passes the service origin when creating Classroom.
 
 ## Rebuild the distribution
 

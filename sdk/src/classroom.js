@@ -62,12 +62,12 @@ export class Classroom {
     const room = await this.client.consumeSeatReservation(result.reservation);
     return new Session(this, room, result.code);
   }
-  async restore(token) {
+  async restore(token, timeout = 12000) {
     const [roomId, reconnectionToken] = token.split(":");
     const route = "/matchmake/reconnect/" + encodeURIComponent(roomId);
     // The transport's default XHR reconnect includes cookies. Private classroom
     // sessions use only their seat token, including across separate site origins.
-    const reservation = await this.request(route, { reconnectionToken }, 3500);
+    const reservation = await this.request(route, { reconnectionToken }, timeout);
     return this.client.consumeSeatReservation({ ...reservation, reconnectionToken });
   }
   create(accessCode) { return this.reserve("/api/rooms", { template: this.template, accessCode }); }
@@ -76,14 +76,23 @@ export class Classroom {
     if (!ROOM_CODE.test(code)) return Promise.reject(Error("Enter the six characters on your classmate's screen."));
     return this.reserve("/api/join", { code });
   }
+  async recoverSeat(token, cancelled = () => false) {
+    // A just-reloaded tab can reach the server before its old socket closes.
+    // Keep trying inside the 30-second seat grace, with time for WAN requests.
+    const deadline = performance.now() + 28500;
+    for (const delay of [0, 500, 1200, 2400, 4000, 5000, 6000]) {
+      if (delay) await wait(delay);
+      const remaining = deadline - performance.now();
+      if (remaining <= 0 || cancelled()) break;
+      try { return await this.restore(token, Math.min(12000, remaining)); } catch {}
+    }
+    return null;
+  }
   async resume() {
     const seat = readSeat(this.seatKey);
     if (!seat?.token || !ROOM_CODE.test(seat.code)) return null;
-    // Give the old socket a moment to close following a tab reload.
-    for (const delay of [0, 400, 1000]) {
-      if (delay) await wait(delay);
-      try { return new Session(this, await this.restore(seat.token), seat.code); } catch {}
-    }
+    const room = await this.recoverSeat(seat.token);
+    if (room) return new Session(this, room, seat.code);
     if (readSeat(this.seatKey)?.token === seat.token) storeSeat(this.seatKey, null);
     return null;
   }
@@ -153,12 +162,12 @@ class Session {
   }
   async recover(reason) {
     this.change("reconnecting", reason || "Rejoining your room…");
-    for (const delay of [250, 650, 1300, 2300, 3600, 4700]) {
-      await wait(delay);
-      if (this.ended) return;
-      let room;
-      try { room = await this.school.restore(this.token); } catch { continue; }
-      if (this.ended) { await room.leave().catch(() => {}); return; }
+    const room = await this.school.recoverSeat(this.token, () => this.ended);
+    if (this.ended) {
+      if (room) await room.leave().catch(() => {});
+      return;
+    }
+    if (room) {
       this.attach(room);
       return;
     }
