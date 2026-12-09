@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="148" viewBox="0 0 220 148" fill="none">
+  <title>Sluice wheel mounted on its threaded spindle</title>
+  <g stroke="#405B54" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M106 56h9v68h-9z" fill="#94A69B"/>
+    <path d="m106 92 9-3m-9 11 9-3m-9 11 9-3m-9 11 9-3" stroke-width="1.7"/>
+    <path d="M82 117h58l5 8H76z" fill="#B3C1B4"/>
+    <circle cx="110" cy="55" r="36" fill="#A8B8AD"/>
+    <circle cx="110" cy="55" r="29" fill="#EFF3EE"/>
+    <g stroke-width="4.5">
+      <path d="M110 28v19m0 16v19m-8-28-16-11m32 16 17 10m-33-11L86 69m32-18 16-10"/>
+    </g>
+    <circle cx="110" cy="55" r="7.5" fill="#CFD8CE"/>
+    <circle cx="110" cy="55" r="2" fill="#405B54" stroke="none"/>
+    <path d="m128 38 7-7" stroke-width="4.5"/>
+    <circle cx="135" cy="31" r="4.5" fill="#698476"/>
+  </g>
+</svg>

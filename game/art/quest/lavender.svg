@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="148" viewBox="0 0 220 148" fill="none">
+  <title>A head of lavender with a violet thread tied around the stalk</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M68 128c16-15 30-33 41-55l17-36" stroke="#416B53" stroke-width="3"/>
+    <g fill="#8CAC86" stroke="#416B53" stroke-width="2">
+      <path d="M89 104c-2-10-5-19-12-25-1 10 2 19 12 25Z"/>
+      <path d="M92 100c9-9 16-12 27-14-7 8-16 13-27 14Z"/>
+    </g>
+    <g stroke="#66547E" stroke-width="2">
+      <path d="M109 77c-9-3-13-10-11-18 7 2 13 9 11 18Z" fill="#A296B8"/>
+      <path d="M109 77c2-10 9-16 19-16-1 9-8 15-19 16Z" fill="#AB9DC4"/>
+      <path d="M115 64c-8-4-11-10-9-18 7 2 11 9 9 18Z" fill="#978AAD"/>
+      <path d="M115 64c3-10 9-14 18-15-1 8-8 15-18 15Z" fill="#BAACD1"/>
+      <path d="M121 50c-7-3-9-9-7-16 6 2 10 9 7 16Z" fill="#A497BA"/>
+      <path d="M121 50c2-8 8-12 16-13-2 8-8 13-16 13Z" fill="#B7A8CE"/>
+      <path d="M126 38c-4-8-1-15 5-20 4 7 2 15-5 20Z" fill="#A99ABD"/>
+    </g>
+    <path d="m80 109 8 5m-10-2 8 5m-3-3c10 0 13 3 16 7m-15-7c5 6 5 10 5 14" stroke="#735494" stroke-width="2.4"/>
+  </g>
+</svg>

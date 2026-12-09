@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="148" viewBox="0 0 220 148" fill="none">
+  <title>Ferry chest with a lifting latch on its front panel</title>
+  <g stroke="#40594D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m50 66 95 13 25-17v40l-25 19-95-15z" fill="#87A894"/>
+    <path d="m145 79 25-17v40l-25 19z" fill="#668E76"/>
+    <path d="M49 66v-9c1-12 7-20 20-23l85 12c9 2 15 9 17 17l-26 18z" fill="#A1B6A1"/>
+    <path d="m69 34 85 12c-12 3-20 14-20 24L49 57c1-12 7-20 20-23Z" fill="#B9C7B2"/>
+    <path d="m134 70 11 11 26-18c-2-8-8-15-17-17-12 4-20 15-20 24Z" fill="#829D87"/>
+    <path d="m50 66 95 15v40" fill="none"/>
+    <path d="m87 70 11 2v15l-5 3-6-5z" fill="#D7C69B"/>
+    <path d="m90 77 5 1v5l-5-1z" fill="#8B805E" stroke-width="1.5"/>
+  </g>
+</svg>

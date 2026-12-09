@@ -1,12 +1,13 @@
 # Specimens and instruments
 
-The quest journal uses six original illustrations generated with OpenAI ImageGen for *The Wandering Alchemist*. The brief called for a single hand-coloured copperplate-style sheet depicting village plants, workshop glassware and ferry equipment. Each specimen was cropped from that sheet, isolated from its ivory ground and centred in a transparent 480 × 480 WebP. The faint engraved shadows belong to the illustration.
+Seven original SVG diagrams depict the objects used in the field folio. Each drawing has a transparent 220 × 148 viewBox, a descriptive title and editable outlines.
 
 | File | Subject |
 | --- | --- |
-| orange.webp | An orange with leaves and a curl of peel |
-| lavender.webp | Three flowering lavender spikes |
-| vanilla.webp | Split vanilla pods and a pale orchid flower |
-| sluice.webp | Brass handwheel on a threaded sluice screw |
-| flask.webp | Stoppered glass flask containing amber perfume |
-| chest.webp | Ferry chest with teal and cream stripes |
+| orange.svg | Orange section and oil-bearing peel |
+| lavender.svg | Lavender spike tied with violet thread |
+| vanilla.svg | Two cured pods bound with a single thread |
+| sluice.svg | Sluice wheel and threaded spindle |
+| chest.svg | Ferry chest and lifting latch |
+| flask.svg | Stoppered perfume flacon |
+| treadle.svg | Hinged air treadle and outlet |

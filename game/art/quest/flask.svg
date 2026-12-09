@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="148" viewBox="0 0 220 148" fill="none">
+  <title>Stoppered flacon containing the finished fragrance</title>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M99 34h22v14c0 6 3 9 9 12l13 7c7 3 11 9 11 16v32c0 7-5 12-12 12H78c-7 0-12-5-12-12V83c0-7 4-13 11-16l13-7c6-3 9-6 9-12z" fill="#DCECE7" stroke="#45675F" stroke-width="2.3"/>
+    <path d="M71 88c12-3 25-3 38 0 14 3 27 3 40 0v26c0 5-3 8-8 8H79c-5 0-8-3-8-8z" fill="#DEB66E"/>
+    <path d="M71 88c12-3 25-3 38 0 14 3 27 3 40 0" stroke="#B79156" stroke-width="1.5"/>
+    <path d="m77 78 13-8m-14 24v12" stroke="#FEFFFC" stroke-width="3.4"/>
+    <path d="m96 18 28 0 3 7-7 10h-20l-7-10z" fill="#A5C5B9" stroke="#45675F" stroke-width="2.3"/>
+    <path d="M95 25h30m-22 0 2 8m9-8-1 8" stroke="#719488" stroke-width="1.4"/>
+    <rect x="96" y="34" width="28" height="7" rx="2" fill="#BBCFC5" stroke="#45675F" stroke-width="2"/>
+  </g>
+</svg>

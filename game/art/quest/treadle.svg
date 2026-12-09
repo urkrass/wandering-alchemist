@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="148" viewBox="0 0 220 148" fill="none">
+  <title>Air treadle with a hinged pedal, bellows and outlet tube</title>
+  <g stroke="#40594F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m55 108 28-18 78 8-25 18z" fill="#99AFA4"/>
+    <path d="m55 108 81 8v6l-81-8zm81 8 25-18v6l-25 18z" fill="#769384"/>
+    <path d="m64 102 19-13 63-5-15 25z" fill="#7F9184"/>
+    <path d="m67 99 66 4 12-15m-75 7 66 2 11-13" fill="none" stroke="#BFC9B9" stroke-width="2"/>
+    <path d="m139 90 21-16 8 2-24 19z" fill="#CCC49D"/>
+    <path d="m60 96 61-44 29 5-20 30-62 14z" fill="#B7C8B5"/>
+    <path d="m60 96 8 5 62-14 20-30-22 26z" fill="#8FA894"/>
+    <path d="m111 65 17 4m-23 1 19 4m-25 1 20 4" fill="none" stroke-width="1.7"/>
+    <circle cx="67" cy="103" r="3.5" fill="#CED6C7"/>
+  </g>
+</svg>
