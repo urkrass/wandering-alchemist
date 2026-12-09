@@ -116,3 +116,6 @@ kbd{font:550 12px/18px var(--md-font);border:1px solid var(--md-sys-color-outlin
 @media(max-width:600px){#sheet{padding:15px 18px 20px;max-height:95dvh}#sheet-title{font-size:24px}.settings-tabpanel{min-height:180px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 .md-action.destructive{color:var(--md-sys-color-on-error);background:var(--md-sys-color-error)}
+
+#code[aria-invalid=true]{border-color:var(--md-sys-color-error)}
+#room-form:has(#code[aria-invalid=true]) .feedback{color:var(--md-sys-color-error)}

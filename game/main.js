@@ -219,7 +219,15 @@ function showRooms(mode=roomMode){
   input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';};
 
   $('.form-label').textContent=joining?'Invitation from a classmate':'Access code from your teacher';
-  input.type=joining?'text':'password';input.maxLength=joining?6:40;
+  input.type=joining?'text':'password';
+  input.maxLength=joining?6:40;
+  if(joining)input.pattern='[A-HJ-NP-Za-hj-np-z2-9]{6}';
+  input.oninvalid=event=>{
+    event.preventDefault();
+    feedback.textContent=joining?'Enter the six characters from your classmate’s invitation.':'Enter the access code from your teacher.';
+    input.setAttribute('aria-invalid','true');
+    input.focus();
+  };
   $('#room-submit').textContent=joining?'Join the village':'Create a private village';
   if(!endpoint)feedback.textContent='The school server is awaiting activation. The solo chapter is available.';
   if(endpoint) getSchool().then(s=>{
