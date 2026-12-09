@@ -1,9 +1,10 @@
 // Fixed-camera edition for a browser without WebGL. Every plate and sprite is
 // rendered from the chapter's original geometry and animation clips.
 import * as T from 'three';
+import {characterFrame} from './wardrobe-raster.js';
 import {HOUSES,RIVER} from '../shared/terrain.js';
 
-const assets=import.meta.glob('./art/cast-atlas/*.webp',{eager:true,query:'?url',import:'default'});
+const assets=import.meta.glob(['./art/cast-atlas/*.webp','!./art/cast-atlas/traveller*.webp'],{eager:true,query:'?url',import:'default'});
 const offset=new T.Vector3(10.8,22.8,15.9);
 const heading=offset.clone().normalize();
 const captureDistance=65;
@@ -83,7 +84,7 @@ export function createCompatibilityWorld(canvas){
     up.setFromMatrixColumn(camera.matrixWorld,1);camera.getWorldDirection(forward);
     const shop=HOUSES[0],dx=focus.x-shop.x,dz=focus.z-shop.z,cs=Math.cos(shop.r),sn=Math.sin(shop.r);
     inside=Math.abs(dx*cs-dz*sn)<shop.w*.5+.32&&Math.abs(dx*sn+dz*cs)<shop.d*.5+.42;
-    elapsed=time;chapter=state?.chapter||state||{};hero=scene.children[0];
+    elapsed=time;chapter=state?.chapter||state||{};hero=scene.children.find(o=>o.userData.isLocal)||scene.children[0];
   }
   function screen(x,y,z){
     point.set(x,y,z).project(camera);
@@ -91,8 +92,8 @@ export function createCompatibilityWorld(canvas){
   }
   function drawActor(entry,plate,rect,pxPerMetre){
     const a=entry.obj,{role,slot=0}=a.userData;
-    const atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
-    if(!atlas)return;
+    let atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
+    if(!atlas&&!a.userData.appearance)return;
     const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=span*pxPerMetre;
     const left=foot.x-size*.5,top=foot.y-(span*.5+1.05*up.y)*pxPerMetre;
     if(left>w||left+size<0||top>h||top+size<0)return;
@@ -104,7 +105,15 @@ export function createCompatibilityWorld(canvas){
     }
     const frame=Math.floor((elapsed-phase.start)/periods[motion]*8)%8;
     const angle=(Math.round(a.rotation.y*4/Math.PI)%8+8)%8;
-    const sx=tile*angle,sy=tile*(motion*8+frame);
+    let sx=tile*angle,sy=tile*(motion*8+frame),sourceSize=tile;
+    if(a.userData.appearance){
+      sourceSize=104;sx=0;sy=0;
+      const azimuth=Math.atan2(offset.x,offset.z)-a.rotation.y;
+      const headingBucket=Math.round(azimuth*8/Math.PI);
+      atlas=characterFrame(a,{size:sourceSize,angle:headingBucket*Math.PI/8,
+        pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span,center:1.05,
+        key:[motion,frame,headingBucket].join('/')});
+    }
     const baseZ=(pointB.copy(pos).project(plate.camera).z+1)*.5;
     const heroActor=a===hero;
     // Near scenery occludes remote figures; keep the local traveller visible
@@ -113,8 +122,8 @@ export function createCompatibilityWorld(canvas){
     if(!inFront(foot.x,foot.y,baseZ)||heroActor){
       ctx.fillStyle='rgba(65,53,38,.25)';ctx.beginPath();ctx.ellipse(foot.x,foot.y+.015*pxPerMetre,.34*pxPerMetre,.135*pxPerMetre,-.13,0,Math.PI*2);ctx.fill();
     }
-    if(heroActor){ctx.drawImage(atlas,sx,sy,tile,tile,left,top,size,size);return;}
-    pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,tile,tile,0,0,tile,tile);
+    if(heroActor){ctx.drawImage(atlas,sx,sy,sourceSize,sourceSize,left,top,size,size);return;}
+    pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,sourceSize,sourceSize,0,0,tile,tile);
     const cells=22,block=tile/cells;
     for(let y=0;y<cells;y++){
       const cy=top+(y+.5)*size/cells;

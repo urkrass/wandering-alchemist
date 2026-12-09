@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {createWorld} from './world.js';
 import {createPocketMap} from './pocket-map.js';
 import {newActor,openSound} from './presentation.js';
+import {readOutfit,outfitKey} from './wardrobe-state.js';
 import {createChapter} from './chapter.js';
 import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices} from '../shared/chapter.js';
 import {pathTo,clearSegment} from './navigation.js';
@@ -30,18 +31,33 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!/WebGL|context/i.test(String(error)))throw error;
     const {createCompatibilityWorld}=await import('./compatibility.js');
     world=createCompatibilityWorld(canvas);
-    actorFactory=async(role,slot)=>{
+    actorFactory=async(role,slot,outfit)=>{
+      if(role==='traveller')return newActor(role,slot,outfit);
       const root=new THREE.Group();Object.assign(root.userData,{role,slot,animation:'idle'});
       return {root,update(dt,state){root.userData.animation=state;}};
     };
   }
   let hero,sound,physical=null,benchLoading=false,folk=[];
+  const slot=snapshot?.players[session?.id]?.slot||0;
+  const initialOutfit=readOutfit();
   try{
-    const variants=['traveller','traveller','traveller','traveller'];
-    const slot=snapshot?.players[session?.id]?.slot||0;
-    [hero,folk,sound]=await Promise.all([actorFactory(variants[slot],slot),Promise.all(npcIds.map((id,i)=>actorFactory(id,i+4))),openSound(volumes),world.ready]);
+    [hero,folk,sound]=await Promise.all([actorFactory('traveller',slot,initialOutfit),Promise.all(npcIds.map((id,i)=>actorFactory(id,i+4))),openSound(volumes),world.ready]);
   }catch(error){world.dispose();throw error;}
+  hero.root.userData.isLocal=true;
   world.scene.add(hero.root,...folk.map(n=>n.root));
+  let outfitting=0;
+  async function changeOutfit(e){
+    const version=++outfitting,look=e.detail;
+    session?.setAppearance?.(look);
+    try{
+      const next=await actorFactory('traveller',slot,look);
+      if(dead||version!==outfitting){next.dispose?.();return;}
+      next.root.userData.isLocal=true;next.root.position.copy(hero.root.position);next.root.rotation.copy(hero.root.rotation);
+      world.scene.remove(hero.root);hero.dispose?.();hero=next;world.scene.add(hero.root);
+    }catch{if(!dead)toast('The traveller’s outfit could not load.');}
+  }
+  window.addEventListener('alchemist:outfit',changeOutfit,wiring);
+  session?.setAppearance?.(initialOutfit);
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
   const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
@@ -111,12 +127,17 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     $('#party').textContent=session?(disconnected?'Connection interrupted':'Room '+session.code+' · '+activePlayers().length+'/4'):'Solo journey';
   }
   async function setRemote(id,p){
-    if(remotes.has(id))return;
-    const entry={actor:null,x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);
-    try{const actor=await actorFactory('traveller',p.slot);
-      if(dead||remotes.get(id)!==entry){actor.dispose?.();return;}
-      entry.actor=actor;world.scene.add(actor.root);
-    }catch{remotes.delete(id);}
+    const key=outfitKey(p.appearance);
+    let entry=remotes.get(id);
+    if(entry?.outfit===key)return;
+    if(!entry){entry={actor:null,x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);}
+    entry.outfit=key;
+    try{
+      const actor=await actorFactory('traveller',p.slot,p.appearance);
+      if(dead||remotes.get(id)!==entry||entry.outfit!==key){actor.dispose?.();return;}
+      if(entry.actor){world.scene.remove(entry.actor.root);entry.actor.dispose?.();}
+      entry.actor=actor;actor.root.position.set(p.x,world.groundAt(p.x,p.z),p.z);actor.root.rotation.y=p.facing;world.scene.add(actor.root);
+    }catch{if(remotes.get(id)===entry&&entry.outfit===key)entry.outfit=null;}
   }
   function reconcile(next) {
     if(dead)return;
@@ -132,6 +153,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     folderState();refreshHud();
   }
   if(session){
+    for(const [id,p] of Object.entries(snapshot?.players||{}))if(id!==session.id&&p.connected)setRemote(id,p);
     unsub.push(session.on('state',reconcile),session.on('event',e=>{
       if(e.type==='chapter-result'&&requests.has(e.requestId)){requests.get(e.requestId)(e);requests.delete(e.requestId);}
     }),session.on('correction',a=>{const goal=route.at(-1);player.x=a.x;player.z=a.z;route=goal?pathTo(a.x,a.z,goal.x,goal.z):[];if(!route.length)approach=null;}),
@@ -140,6 +162,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(dead)return;
       disconnected=s!=='connected';
       if(disconnected)stopWalking();
+      if(s==='connected')session.setAppearance?.(readOutfit());
       if(s==='reconnecting')toast('Connection interrupted. Reserving your place in the village…');
       if(s==='closed'||s==='disconnected'){physical?.hide();folio.close();onRoomEnd(why);}
       refreshHud();
