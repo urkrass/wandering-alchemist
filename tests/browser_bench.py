@@ -54,9 +54,11 @@ def run(source_file=None):
         page.locator('#interact').wait_for()
         page.keyboard.press('KeyE')
         tap('Handle the glassware')
-        for material in ('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel'):
+        for count, material in enumerate(('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel'), 1):
             tap('Select ' + material)
+            assert page.get_by_role('button', name='Select ' + material, exact=True).get_attribute('aria-pressed') == 'true'
             tap('Pour into flacon')
+            page.locator('.pb-meter[aria-valuenow="' + str(count) + '"]').wait_for()
         expected = ['vanilla', 'lavender', 'lavender', 'orange', 'orange', 'orange']
         page.wait_for_function('key => JSON.parse(localStorage.getItem(key)).chapter.blend.length === 6', arg=save_key)
         assert page.evaluate('key => JSON.parse(localStorage.getItem(key)).chapter.blend', save_key) == expected
