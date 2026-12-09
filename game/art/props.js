@@ -100,23 +100,40 @@ function airBellows(b,x,y,z){
   });
 }
 
+function blendingBench(b,r){
+  plankTable(b,.8,1.18,2.10,.77,.87);
+  b.box(.80,.841,1.588,1.93,.159,.089,0x3e6863);
+  b.box(.80,.847,1.638,1.38,.014,.017,0x73a19a);
+  alembic(b,.81,.932,1.20);
+  bottle(b,1.49,.931,1.17,1.15,0x647d69);
+  b.box(1.33,.940,1.445,.57,.031,.205,0x6d5747);
+  for(let i=0;i<4;i++){
+    bottle(b,.04+i*.18,.932,1.43,.60+r()*.20,[0xb38e55,0x68877e,0x8e6759][i%3]);
+    b.box(.14+i*.081,.947,1.1,.052,.012,.253,0xebd7ac,0,(-1+i)*.17);
+  }
+}
+function airTreadle(b){
+  plankTable(b,-1.63,1.46,1.57,.75,.65);
+  airBellows(b,-1.65,.71,1.45);
+}
+export function workshopInteraction(b,id){
+  b.frameAt(-9.32,0,-.05,.07,()=>{
+    if(id==='still'){
+      const r=rng(715);
+      for(let i=0;i<13;i++)r(); // Match the stone threshold draws in workshop().
+      blendingBench(b,r);
+    }
+    else airTreadle(b);
+  });
+}
+
 export function workshop(b){
   const r=rng(715);b.frameAt(-9.32,0,-.05,.07,()=>{
     // Stone threshold, exterior service bench, shelves of retired formulae.
     for(let i=0;i<13;i++)b.box(-2.97+i*.49,.027,1.28,.467,.055,2.3,mix(stone,0xe0c59c,r()*.26));
     awning(b,.12,2.55,2.02,5.83,1.88,[0x467f80,0xece8d7,0xece8d7]);
-    plankTable(b,.8,1.18,2.10,.77,.87);
-    b.box(.80,.841,1.588,1.93,.159,.089,0x3e6863);
-    b.box(.80,.847,1.638,1.38,.014,.017,0x73a19a);
-    alembic(b,.81,.932,1.20);
-    bottle(b,1.49,.931,1.17,1.15,0x647d69);
-    b.box(1.33,.940,1.445,.57,.031,.205,0x6d5747);
-    for(let i=0;i<4;i++){
-      bottle(b,.04+i*.18,.932,1.43,.60+r()*.20,[0xb38e55,0x68877e,0x8e6759][i%3]);
-      b.box(.14+i*.081,.947,1.1,.052,.012,.253,0xebd7ac,0,(-1+i)*.17);
-    }
-    plankTable(b,-1.63,1.46,1.57,.75,.65);
-    airBellows(b,-1.65,.71,1.45);
+    blendingBench(b,r);
+    airTreadle(b);
     for(let j=0;j<2;j++){
       b.box(.06,1.28+j*.5,.08,2.92,.095,.29,timber);
       for(let i=0;i<7;i++)bottle(b,-1.20+i*.38,1.33+j*.5,.08,.61+r()*.51,[0x687b66,0x9d7658,0x586f72][i%3]);
@@ -334,6 +351,23 @@ export function garden(b){
   });
 }
 
+function wheelAssembly(b){
+  sluiceWheel(b,-1.54,.99,.30);
+  b.box(-1.54,.48,.19,.26,.70,.25,0x75604d);
+  b.box(-1.54,.41,.323,.144,.535,.027,0x93927a);
+  b.box(-1.54,.159,.20,.65,.16,.49,0x54635c);
+  b.box(-1.54,.494,.22,.437,.093,.444,0xa29d7b);
+  b.box(-1.54,.895,.177,.35,.345,.32,0x4a665d);
+  b.beam([-1.54,.99,.28],[-1.54,.99,-1.02],.13,.14,0x777361,true,'metal');
+  tube(b,[[-1.91,.26,.34],[-1.87,.47,.315],[-1.64,.69,.273],[-1.55,.93,.215]],.049,0x8e775a);
+}
+export function landingInteraction(b,id){
+  b.frameAt(-10.4,0,-8.12,.06,()=>{
+    if(id==='wheel')wheelAssembly(b);
+    else ferryChest(b,1.96,.15,.10);
+  });
+}
+
 export function sluice(b){
   b.frameAt(-10.4,0,-8.12,.06,()=>{
     for(let j=0;j<11;j++)b.box(-2.57+j*.50,.075,-.36,.472,.14,1.41,mix(litWood,0xac8a60,(j%4)*.12));
@@ -341,14 +375,7 @@ export function sluice(b){
       b.beam([x,-.24,-1.00],[x,.99,-1.0],.13,.14,timber,true);
     }
     b.beam([-2.75,.81,-1],[2.72,.81,-1],.048,.046,0x958564,true);
-    sluiceWheel(b,-1.54,.99,.30);
-    b.box(-1.54,.48,.19,.26,.70,.25,0x75604d);
-    b.box(-1.54,.41,.323,.144,.535,.027,0x93927a);
-    b.box(-1.54,.159,.20,.65,.16,.49,0x54635c);
-    b.box(-1.54,.494,.22,.437,.093,.444,0xa29d7b);
-    b.box(-1.54,.895,.177,.35,.345,.32,0x4a665d);
-    b.beam([-1.54,.99,.28],[-1.54,.99,-1.02],.13,.14,0x777361,true,'metal');
-    tube(b,[[-1.91,.26,.34],[-1.87,.47,.315],[-1.64,.69,.273],[-1.55,.93,.215]],.049,0x8e775a);
+    wheelAssembly(b);
     ferryChest(b,1.96,.15,.10);
     b.box(1.97,.68,-.55,.12,1.19,.13,timber);b.box(1.97,1.27,-.82,.13,.12,.69,timber);
   });

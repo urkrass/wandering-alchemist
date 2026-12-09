@@ -5,10 +5,33 @@
   <meta name="theme-color" content="#f7faf6">
   <meta name="description" content="Explore a perfumer’s village alone or with friends in a 3D adventure. Find the forgotten fragrance of First Ferry.">
   <title>The Wandering Alchemist · The Last Perfumer</title>
-  <script src="./runtime-config.js"></script>
+  <style>
+    #journey-loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#203330;color:#f7f4e9;opacity:1;transition:opacity .24s ease-out;font-family:system-ui,sans-serif}
+    #journey-loading[hidden]{display:none}
+    #journey-loading[data-leaving]{opacity:0;pointer-events:none}
+    .journey-loading-content{display:grid;justify-items:center;gap:14px;width:min(80vw,340px);text-align:center}
+    .journey-loading-content svg{width:54px;height:54px;color:#c4d9ca}
+    .journey-loading-content strong{font-size:clamp(24px,5.6vw,34px);letter-spacing:-.04em;font-weight:580}
+    .journey-loading-content p{margin:0;color:#c4d9ca;font-size:14px}
+    .journey-loading-track{width:100px;height:3px;overflow:hidden;border-radius:4px;background:#3d564b;margin-top:9px}
+    .journey-loading-track::after{content:"";display:block;width:43%;height:100%;border-radius:4px;background:#bdd4bf;animation:journey-progress 1.45s ease-in-out infinite alternate}
+    @keyframes journey-progress{from{transform:translateX(0)}to{transform:translateX(132%)}}
+    @media(prefers-reduced-motion:reduce){#journey-loading{transition:none}.journey-loading-track::after{animation:none;transform:translateX(66%)}}
+  </style>
 </head>
 <body>
-<main id="title-screen">
+<div id="journey-loading">
+  <div class="journey-loading-content">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 7h8m-7 0v11l-8 8v10a4 4 0 0 0 4 4h14a4 4 0 0 0 4-4V26l-8-8V7M14 29c7-4 13 4 20 0"/>
+      <path d="M28 3h-8a2 2 0 0 0 0 4h8a2 2 0 0 0 0-4Z"/>
+    </svg>
+    <strong>The Last Perfumer</strong>
+    <p id="journey-loading-status" role="status">Preparing the chapter…</p>
+    <div class="journey-loading-track" aria-hidden="true"></div>
+  </div>
+</div>
+<main id="title-screen" inert>
   <header class="cover-header">
     <div class="game-brand"><i data-icon="imprint"></i><span>The Wandering Alchemist</span></div>
     <nav aria-label="Game resources">
@@ -43,7 +66,6 @@
       <button id="journal-btn" title="Field folio (J)" aria-label="Field folio"><i data-icon="book"></i><span>Folio</span></button>
       <button id="settings-btn" title="Sound and session" aria-label="Sound and session"><i data-icon="settings"></i></button>
     </div>
-    <div id="interaction-beam" aria-hidden="true" hidden><span></span></div>
     <button id="interact" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd></button>
     <div id="party" hidden></div>
     <div id="caption" aria-live="polite" hidden></div>
@@ -52,5 +74,6 @@
   <div id="chapter-root"></div>
 </section>
 <dialog id="sheet" aria-labelledby="sheet-title"><div class="dialog-top"><h2 id="sheet-title"></h2><button id="dismiss" aria-label="Close" class="icon-btn"><i data-icon="close"></i></button></div><div id="sheet-body"></div></dialog>
+<script src="./runtime-config.js"></script>
 <script type="module" src="./game/main.js"></script>
 </body></html>

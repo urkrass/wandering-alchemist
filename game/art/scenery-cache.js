@@ -24,13 +24,6 @@ export function sceneryCache(renderer,scene,camera,heroCenter){
     depth.colorSpace=T.NoColorSpace;depth.minFilter=depth.magFilter=T.NearestFilter;depth.generateMipmaps=false;
     loaded[name]={...map,image,depth};
   }));
-  const original=new Set(scene.children),shadowed=new WeakSet();
-  const disk=document.createElement('canvas');disk.width=disk.height=64;const brush=disk.getContext('2d');
-  const falloff=brush.createRadialGradient(32,32,2,32,32,31);falloff.addColorStop(0,'rgba(40,67,72,.45)');falloff.addColorStop(.58,'rgba(40,67,72,.19)');falloff.addColorStop(1,'rgba(40,67,72,0)');
-  brush.fillStyle=falloff;brush.fillRect(0,0,64,64);
-  const contactMap=new T.CanvasTexture(disk);contactMap.colorSpace=T.SRGBColorSpace;
-  const contactMaterial=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,toneMapped:false});
-  const contactGeometry=new T.PlaneGeometry(1.08,.76);contactGeometry.rotateX(-Math.PI/2);
   const plain=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const vars={image:{value:null},depth:{value:null},slide:{value:new T.Vector2()},scale:{value:new T.Vector2()},
     depthOffset:{value:0},hero:{value:new T.Vector3()},focusExtent:{value:new T.Vector2()}};
@@ -53,11 +46,6 @@ export function sceneryCache(renderer,scene,camera,heroCenter){
   return {
     ready,
     render(inside){
-      for(const entity of scene.children){
-        if(entity.isGroup&&!original.has(entity)&&!shadowed.has(entity)){
-          const shadow=new T.Mesh(contactGeometry,contactMaterial);shadow.position.set(.055,.025,.037);entity.add(shadow);shadowed.add(entity);
-        }
-      }
       const plate=loaded[inside?'workshop':'village'];
       if(!plate){renderer.clear();return;}
       d.set(plate.x,.28,plate.z).add(back).multiplyScalar(-1).add(camera.position);
@@ -72,6 +60,6 @@ export function sceneryCache(renderer,scene,camera,heroCenter){
       const bg=scene.background;scene.background=null;renderer.autoClear=false;
       renderer.render(scene,camera);renderer.autoClear=true;scene.background=bg;
     },
-    dispose(){for(const p of Object.values(loaded)){p.image.dispose();p.depth.dispose();}material.dispose();mesh.geometry.dispose();contactMap.dispose();contactMaterial.dispose();contactGeometry.dispose();}
+    dispose(){for(const p of Object.values(loaded)){p.image.dispose();p.depth.dispose();}material.dispose();mesh.geometry.dispose();}
   };
 }

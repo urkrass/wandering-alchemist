@@ -7,13 +7,14 @@ import {landscapeDressing,flowersEnding,diegeticSign,villageEdges,backdrop} from
 import {tree} from './art/foliage.js';
 import {landscape} from './art/landscape.js';
 import {makeFountainWater} from './art/fountain.js';
+import {attachContactShadows} from './art/contact-shadows.js';
 import {HOUSES,TREES} from '../shared/terrain.js';
 
-export function createWorld(canvas,{low=false,bake=false}={}){
+export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   const gl=renderer.getContext(),details=gl.getExtension('WEBGL_debug_renderer_info');
   const software=details&&/SwiftShader|llvmpipe|software rasterizer/i.test(gl.getParameter(details.UNMASKED_RENDERER_WEBGL));
-  const economical=low||software,plates=!!software&&!bake;
+  const economical=low||software,plates=!!software&&!bake&&!cinematic;
   renderer.setPixelRatio(economical?Math.min(window.devicePixelRatio||1,.80):Math.min(window.devicePixelRatio||1,1.6));
   renderer.shadowMap.enabled=!plates;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.98;
@@ -53,9 +54,11 @@ export function createWorld(canvas,{low=false,bake=false}={}){
   const swifts=new T.LineSegments(birds,new T.LineBasicMaterial({color:0x475449,transparent:true,opacity:.68}));
   const pollen=new T.Points(motes,new T.PointsMaterial({color:0xe1ecdc,size:.032,sizeAttenuation:true,transparent:true,opacity:.70}));
   swifts.frustumCulled=false;pollen.frustumCulled=false;scene.add(swifts,pollen);
-  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-  let previousShadow=-10,lastShadowX=Infinity,lastShadowZ=Infinity,hadFlowers=false;
+  renderer.shadowMap.autoUpdate=cinematic;
+  renderer.shadowMap.needsUpdate=true;
+  let hadFlowers=false;
   const cached=plates?sceneryCache(renderer,scene,camera,materials.heroCenter):null;
+  const contacts=!bake&&!cinematic?attachContactShadows(scene):null;
   if(bake){
     scene.traverse(o=>o.layers.set(1));
     for(const obj of [land.water,flowers,basket,flask,cork,swifts,pollen]) obj.traverse(o=>o.layers.set(0));
@@ -85,7 +88,8 @@ export function createWorld(canvas,{low=false,bake=false}={}){
     basket.position.y+= (goal-basket.position.y)*(1-Math.exp(-Math.min(dt,.2)*2.6));
     flowers.visible=!!chapter.complete;
     flask.visible=!!chapter.blend?.length;flask.scale.y=.027+(chapter.blend?.length||0)*.035;cork.visible=!!chapter.bottled;
-    materials.heroCenter.value.set(focus.x||0,1.0,focus.z||0);
+    if(bake||cinematic)materials.heroCenter.value.set(-100,-100,-100);
+    else materials.heroCenter.value.set(focus.x||0,1.0,focus.z||0);
     for(let i=0;i<28;i++){
       const a=time*(.11+i%4*.023)+i*8.34;
       petalVerts[i*3]=Math.sin(a*.79)*(3+i%3)+Math.sin(i*18.37)*11;
@@ -103,17 +107,16 @@ export function createWorld(canvas,{low=false,bake=false}={}){
       roofs[0].shell.visible=roofs[0].roof.visible=!insideShop;
       sign.visible=!insideShop;
     }
-    const moved=Math.hypot(focus.x-lastShadowX,focus.z-lastShadowZ)>.65;
-    const changed=flowers.visible!==hadFlowers||insideShop!==previousInterior;
-    if(changed||time<previousShadow||(moved && time-previousShadow>(economical?1.8:.40))){
-      renderer.shadowMap.needsUpdate=true;previousShadow=time;lastShadowX=focus.x;lastShadowZ=focus.z;hadFlowers=flowers.visible;previousInterior=insideShop;
+    if(!plates&&(flowers.visible!==hadFlowers||insideShop!==previousInterior)){
+      renderer.shadowMap.needsUpdate=true;
     }
+    hadFlowers=flowers.visible;previousInterior=insideShop;
   }
   const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
   function screenToGround(clientX,clientY){
     const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,1-(clientY-r.top)/r.height*2),camera);
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
-  return {scene,camera,renderer,ready:Promise.all([cached?.ready,land.ready]),resize,update,render:()=>cached?cached.render(insideShop):renderer.render(scene,camera),groundAt:()=>0,screenToGround,
-    dispose(){cached?.dispose();const meshes=new Set(),mats=new Set(),tex=new Set();scene.traverse(o=>{if(o.geometry)meshes.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){mats.add(m);if(m.map)tex.add(m.map);if(m.alphaMap)tex.add(m.alphaMap);}});meshes.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());renderer.dispose();}};
+  return {scene,camera,renderer,software:!!software,ready:Promise.all([cached?.ready,land.ready]),resize,update,render(){contacts?.update();if(cached)cached.render(insideShop);else renderer.render(scene,camera);},groundAt:()=>0,screenToGround,
+    dispose(){contacts?.dispose();cached?.dispose();const meshes=new Set(),mats=new Set(),tex=new Set();scene.traverse(o=>{if(o.geometry)meshes.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){mats.add(m);if(m.map)tex.add(m.map);if(m.alphaMap)tex.add(m.alphaMap);}});meshes.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());renderer.dispose();}};
 }

@@ -150,7 +150,7 @@ export function dressTraveller(model,outfit,extras){
   // The posed GLTF heads reach y=.945–.961 in head-bone space.
   const brow=outfit.character==='archivist'?.685:.67;
   if(outfit.hat==='field'){
-    const hat=place(part(lathe([[.005,.303],[.204,.324],[.309,.281],[.406,.146],[.440,.066],[.512,.037],[.550,.025],[.589,.007],[.613,-.013],[.608,-.032],[.56,-.044],[.46,-.035],[.32,-.011]]),'#796243',head,.95),0,brow,0);
+    const hat=place(part(lathe([[.005,.303],[.204,.324],[.309,.281],[.406,.146],[.440,.066],[.512,.037],[.550,.025],[.589,.007],[.613,-.013],[.608,-.032],[.56,-.044],[.46,-.035],[.32,-.011]]),'#93764f',head,.95),0,brow,0);
     hat.rotation.z=.063;hat.scale.set(1.24,1.04,1.17);
     const band=part(lathe([[.424,.094],[.437,.068],[.447,.054],[.445,.047]]),dark,hat,.95);
     band.material.map=wool();

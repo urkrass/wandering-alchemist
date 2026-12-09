@@ -35,7 +35,7 @@ export function createPocketMap({hud,onFullMap}){
   const guide=routeGuide(),filter=bearingFilter(),position=new Vector3(),aim=new Vector3();
   const media=matchMedia('(prefers-reduced-motion:reduce)');
   let folded=readFolded(),options=[],selected='',manual=null,target=null,blocked=true;
-  let signature='',width=0,height=0,linger=0;
+  let signature='',width=0,height=0,linger=0,side=1,sideFade=1;
   function showFold(){
     paper.hidden=folded;panel.classList.toggle('pocket-folded',folded);
     fold.setAttribute('aria-expanded',String(!folded));fold.title=folded?'Unfold pocket map':'Fold pocket map';
@@ -103,14 +103,26 @@ export function createPocketMap({hud,onFullMap}){
     const reduced=media.matches;
     linger=moving ? .35 : reduced ? 0 : Math.max(0,linger-dt);
     arrow.hidden=!linger;
-    arrow.style.opacity=moving?'1':String(linger/.35);
     position.set(player.x,.14,player.z).project(camera);aim.set(next.x,.14,next.z).project(camera);
     const dx=(aim.x-position.x)*width,dy=(position.y-aim.y)*height;
     if(Math.hypot(dx,dy)<.01)return;
     const angle=filter(Math.atan2(dy,dx),dt,reduced);
+    const horizontal=Math.cos(angle);
+    // Use two stable slots outside the silhouette. Near vertical, retain
+    // the previous slot so the chevron does not shuttle around the traveller.
+    const nextSide=Math.abs(horizontal)>.24?Math.sign(horizontal):side;
+    if(side!==nextSide){
+      side=nextSide;
+      sideFade=reduced||arrow.hidden?1:0;
+    }
     if(arrow.hidden)return;
-    const x=reduced?width/2:(position.x+1)*width/2;
-    const y=(reduced?height/2:(1-position.y)*height/2)+21;
+    arrow.style.opacity=String(sideFade*(moving?1:linger/.35));
+    sideFade=Math.min(1,sideFade+dt*7.5);
+    const crown=aim.set(player.x,1.86,player.z).project(camera);
+    const figureHeight=Math.max(1,(crown.y-position.y)*height/2);
+    const gap=Math.max(29,figureHeight*.60+12);
+    const x=(reduced?width/2:(position.x+1)*width/2)+side*gap;
+    const y=(reduced?height/2:(1-position.y)*height/2)-figureHeight*.46;
     arrow.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%) rotate('+angle.toFixed(5)+'rad)';
   }
   return {update,frame,track,current:()=>target,dispose(){observer.disconnect();panel.remove();arrow.remove();}};

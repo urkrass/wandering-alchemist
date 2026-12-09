@@ -1,19 +1,19 @@
 {
-  "duration": 21.4435,
+  "duration": 22.048,
   "shots": [
     {
       "id": "landing",
-      "start": 0,
+      "start": 0.0,
       "text": "Each spring, the ferry brought the village the scent of Elise’s perfume. She called it First Ferry."
     },
     {
       "id": "recipe",
-      "start": 7.8537,
+      "start": 8.1187,
       "text": "This year, the perfume is gone. All that remains are clues in her notes and samples."
     },
     {
       "id": "mara",
-      "start": 14.894,
+      "start": 15.3947,
       "text": "Find her sister Mara at the perfumery. Help her bring First Ferry back."
     }
   ]

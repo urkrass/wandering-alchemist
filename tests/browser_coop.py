@@ -120,6 +120,7 @@ def work(base, code, browsers):
         p.set_default_timeout(60_000)
         p.on('pageerror', lambda err: errors.append(str(err)))
         p.goto(base)
+        p.locator('#title-screen:not([inert])').wait_for()
         tap(p, 'Play with friends')
         return context, p
 

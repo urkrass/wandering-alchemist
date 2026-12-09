@@ -21,16 +21,17 @@ class QuietFiles(SimpleHTTPRequestHandler):
 
 def measure(frames):
     angles, steps, rates = [], [], []
-    for (t, x, y, heading), (tt, xx, yy, new_heading) in zip(frames, frames[1:]):
+    for (t, x, y, heading, side), (tt, xx, yy, new_heading, next_side) in zip(frames, frames[1:]):
         if tt - t > 100:
             continue
         delta = abs(math.remainder(new_heading-heading, math.tau))
         angles.append(delta)
         rates.append(delta / max(.001, (tt-t)/1000))
-        steps.append(math.hypot(xx-x, yy-y))
+        if side == next_side:
+            steps.append(math.hypot(xx-x, yy-y))
     return dict(frames=len(frames), movingFrames=sum(a>.001 for a in angles),
                 maxDegrees=round(math.degrees(max(angles)), 2),
-                maxTurnRadPerSec=round(max(rates), 2), maxStepPx=round(max(steps), 2))
+                maxTurnRadPerSec=round(max(rates), 2), maxStepPx=round(max(steps, default=0), 2))
 
 
 def run(browser, url, reduced, compare):
@@ -59,8 +60,9 @@ def run(browser, url, reduced, compare):
       const arrow=document.querySelector('.quest-compass');
       function sample(t){
         if (!arrow.hidden && getComputedStyle(arrow).visibility==='visible'){
-          const r=arrow.getBoundingClientRect(),m=new DOMMatrixReadOnly(getComputedStyle(arrow).transform);
-          pointerFrames.push([t,r.x+r.width/2,r.y+r.height/2,Math.atan2(m.b,m.a)]);
+          const matrix=new DOMMatrixReadOnly(getComputedStyle(arrow).transform);
+          const x=matrix.e+arrow.clientWidth/2,y=matrix.f+arrow.clientHeight/2;
+          pointerFrames.push([t,x,y,Math.atan2(matrix.b,matrix.a),x<innerWidth/2?'left':'right']);
         }
         requestAnimationFrame(sample);
       }
@@ -79,7 +81,11 @@ def run(browser, url, reduced, compare):
         page.wait_for_timeout(700)
         page.locator('.pocket-next').click()
         page.wait_for_timeout(700)
-        reselection = measure(page.evaluate('pointerFrames.splice(0)'))
+        frames = page.evaluate('pointerFrames.splice(0)')
+        if not compare:
+            assert all(math.cos(heading) <= .25 if side == 'left' else math.cos(heading) >= -.25
+                       for _, _, _, heading, side in frames), 'guidance turned inward'
+        reselection = measure(frames)
     finally:
         if not compare:
             page.keyboard.up('ArrowUp')

@@ -1,14 +1,18 @@
 .opening-cinematic{
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
-  padding:0;border:0;background:#203330;color:#fff9e8;overflow:hidden;
+  padding:0;border:0;background:#203330;color:#f7f4e9;overflow:hidden;
 }
 .opening-cinematic::backdrop{background:#203330}
-.opening-picture,.opening-picture>img,.opening-picture>video{position:absolute;inset:0;width:100%;height:100%}
-.opening-picture>img,.opening-picture>video{object-fit:cover;object-position:50% 50%}
-.opening-picture>video{visibility:hidden}
-.opening-has-video .opening-picture>video{visibility:visible}
-.opening-cinematic[data-shot=landing] .opening-picture>*{object-position:50% 54%}
-.opening-cinematic[data-shot=recipe] .opening-picture>*{object-position:42% 50%}
+.opening-picture,.opening-picture canvas{position:absolute;inset:0;width:100%;height:100%}
+.opening-picture{opacity:0;transition:opacity .24s ease}
+.opening-ready .opening-picture{opacity:1}
+.opening-loading{
+  position:absolute;inset:0;z-index:1;display:grid;align-content:center;justify-items:center;gap:14px;
+  color:#f7f4e9;font:550 15px/1.4 var(--md-font);pointer-events:none
+}
+.opening-loading progress{width:min(180px,40vw);height:5px;accent-color:#c4d9ca}
+.opening-loading[hidden],.opening-cinematic button[hidden]{display:none}
+.opening-controls{display:flex;align-items:center;gap:8px}
 .opening-cinematic::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,#101b19a8 0,transparent 24%,transparent 60%,#101b19de 100%);
@@ -29,7 +33,7 @@
 }
 .opening-cinematic button{
   min-height:44px;padding:8px 16px;border:1px solid #fff8e7a6;border-radius:24px;
-  background:#172725e0;color:#fff9e8;font:560 14px/1.28 var(--md-font);white-space:nowrap;
+  background:#172725e0;color:#f7f4e9;font:560 14px/1.28 var(--md-font);white-space:nowrap;
 }
 .opening-cinematic button:hover,.opening-cinematic button:focus-visible{background:#f4efdd;color:#203330;border-color:#f4efdd}
 .opening-cinematic button:focus-visible{outline:2px solid #f8ecd2;outline-offset:3px}
@@ -38,8 +42,4 @@
   .opening-footer{grid-template-columns:1fr;padding-bottom:max(16px,env(safe-area-inset-bottom));gap:14px}
   .opening-caption{grid-column:1;justify-self:center;max-width:29rem}
 }
-@media(prefers-reduced-motion:reduce){.opening-picture>video{visibility:hidden!important}}
-@media(max-aspect-ratio:3/4){
-  .opening-cinematic[data-shot=landing] .opening-picture>*{object-position:38% 54%}
-  .opening-cinematic[data-shot=recipe] .opening-picture>*{object-position:39% 50%}
-}
+@media(prefers-reduced-motion:reduce){.opening-picture{transition:none}}

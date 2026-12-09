@@ -144,7 +144,11 @@ export function villageEdges(b){
       tufts(b,px,pz,.41+r()*.57,r,k%7===0?0xd7c7a0:false);
       if(k%9===0)b.spindle(px,.051,pz,.115+r()*.075,.06,.12,0xa3a08b,0);}
   }
-  // Tide board under the cedar: hand-cut tally marks, pinned notice and old ferry oar.
+  tideBoard(b);
+}
+
+// Hand-cut tally marks, pinned notice and old ferry oar.
+export function tideBoard(b){
   b.frameAt(-3.82,0,-13.00,.28,()=>{
     for(const x of [-.69,.69])b.box(x,.73,0,.126,1.46,.135,wood);
     for(let j=0;j<4;j++)b.box(0,.72+j*.19,0,1.62,.172,.104,mix(wood,0xa99068,(j%3)*.14));

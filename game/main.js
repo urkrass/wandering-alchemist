@@ -12,6 +12,37 @@ import {drawAtlas} from './atlas.js';
 
 const $=selector=>document.querySelector(selector);
 const sheet=$('#sheet'), body=$('#sheet-body'), title=$('#title-screen'), play=$('#play');
+const loader=$('#journey-loading'), loadingStatus=$('#journey-loading-status');
+function showLoading(message){
+  loader.removeAttribute('data-leaving');
+  loadingStatus.textContent=message;
+  loader.hidden=false;
+}
+async function hideLoading(){
+  if(loader.hidden)return;
+  loader.dataset.leaving='';
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    await new Promise(resolve=>{
+      const finish=()=>{clearTimeout(timeout);loader.removeEventListener('transitionend',finish);resolve();};
+      const timeout=setTimeout(finish,300);
+      loader.addEventListener('transitionend',finish);
+    });
+  }
+  loader.hidden=true;
+}
+async function revealTitle(){
+  const background=getComputedStyle(title.querySelector('.frontispiece')).backgroundImage;
+  const url=background.match(/^url\("(.*)"\)$/)?.[1];
+  if(url){
+    const cover=new Image();
+    cover.src=url;
+    let timeout;
+    await Promise.race([cover.decode().catch(()=>{}),new Promise(resolve=>{timeout=setTimeout(resolve,2600);})]);
+    clearTimeout(timeout);
+  }
+  await hideLoading();
+  title.inert=false;
+}
 let live=null,room=null,roomAttempt=0,starting=false,roomMode='join',school,openKind='';
 const defaults={music:.48,ambience:.65,sfx:.7,dialogue:.88};
 let volumes={...defaults};
@@ -155,14 +186,16 @@ function toast(message){
 async function start(session=null,{resume=false}={}){
   if(starting)return;starting=true;roomAttempt++;
   const label=$('#solo'),status=$('#boot-status');label.disabled=true;$('#coop').disabled=true;
-  status.textContent='Opening the village…';dismiss();
+  const restore=session?null:savedJourney();
+  title.inert=true;
+  showLoading(resume||restore||session?.state?.quest?.started?'Entering the village…':'Preparing the opening…');
+  status.textContent='';dismiss();
   let engine;
   try{
     engine=await import('./play.js');
     if(session&&!session.state){
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{off();reject(Error('The room did not send its village state.'));},14000);const off=session.on('state',()=>{clearTimeout(timeout);resolve();});});
     }
-    const restore=session?null:savedJourney();
     let openingShown=false;
     if(!resume&&!restore&&!session?.state?.quest?.started){
       const controller=new AbortController();
@@ -171,21 +204,32 @@ async function start(session=null,{resume=false}={}){
       });
       try{
         const {playOpeningCinematic}=await import('./opening-cinematic.js');
-        await playOpeningCinematic({volume:volumes.dialogue,musicVolume:volumes.music,signal:controller.signal});
+        await playOpeningCinematic({
+          volume:volumes.dialogue,musicVolume:volumes.music,signal:controller.signal,
+          onExit:()=>showLoading('Entering the village…')
+        });
         openingShown=true;
       }catch(error){
         console.warn('Opening cinematic could not play',error);
       }finally{unsubscribe?.();}
       if(controller.signal.aborted)throw Error('The classroom room closed before the chapter began.');
     }
+    showLoading('Entering the village…');
     play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
     live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,
       isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});
+    await hideLoading();
     play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';
   }catch(error){
-    if(session)await session.leave();live=null;room=null;title.hidden=false;play.hidden=true;play.inert=false;play.removeAttribute('aria-busy');status.textContent='The village could not open. '+(error?.message||'Try a browser with WebGL 2.');
+    if(session)await session.leave().catch(()=>{});
+    live=null;room=null;title.hidden=false;play.hidden=true;
+    play.inert=false;play.removeAttribute('aria-busy');
+    status.textContent='The village could not open. '+(error?.message||'Please try again.');
+
     console.error(error);
+    await hideLoading();
+    title.inert=false;
   }finally{starting=false;label.disabled=false;$('#coop').disabled=false;}
 }
 function ended(message){
@@ -198,7 +242,7 @@ function ended(message){
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }
 async function leaveGame(){
-  const old=live,oldRoom=room;live=null;room=null;old?.dispose();dismiss();play.hidden=true;title.hidden=false;titleMode();
+  const old=live,oldRoom=room;live=null;room=null;old?.dispose();dismiss();play.hidden=true;title.hidden=false;title.inert=false;titleMode();
   if(oldRoom)await oldRoom.leave();
 }
 async function getSchool(){
@@ -269,3 +313,4 @@ $('#interact').onclick=event=>{
   live?.interact(event.currentTarget.dataset.site);
 };
 installIcons();titleMode();
+revealTitle();

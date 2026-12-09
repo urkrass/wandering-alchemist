@@ -2,9 +2,12 @@
 // rendered from the chapter's original geometry and animation clips.
 import * as T from 'three';
 import {characterFrame} from './wardrobe-raster.js';
+import {canvasContactShadow} from './art/contact-shadows.js';
 import {HOUSES} from '../shared/terrain.js';
 import {riverLength,riverLevel,riverPoint,surfaceStreaks} from './art/river.js';
 import {fountainCenter,fountainImpacts,fountainStreams,streamPoint} from './art/fountain.js';
+import {projectedHighlight} from './art/projected-highlight.js';
+import {highlightTint} from './art/interaction-highlight.js';
 
 const assets=import.meta.glob(['./art/cast-atlas/*.webp','!./art/cast-atlas/traveller*.webp'],{eager:true,query:'?url',import:'default'});
 const offset=new T.Vector3(10.8,22.8,15.9);
@@ -57,7 +60,9 @@ export function createCompatibilityWorld(canvas){
   let chapter={},hero=null;
   const renderer={getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;resize();}};
   const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
-  const phases=new WeakMap();
+  const phases=new WeakMap(),propHighlights=new WeakMap();
+  const drawShadow=canvasContactShadow(ctx);
+  let interaction=null,lightStrength=0;
   const sortByDepth=(a,b)=>b.distance-a.distance;
   function resize(){
     const cw=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*ratio));
@@ -113,9 +118,7 @@ export function createCompatibilityWorld(canvas){
     // Near scenery occludes remote figures; keep the local traveller visible
     // behind trees so movement can be followed at all times.
     const inFront=(x,y,depth)=>depthAt(plate,(x-rect.x)/rect.w,(y-rect.y)/rect.h)<depth-.003;
-    if(!inFront(foot.x,foot.y,baseZ)||heroActor){
-      ctx.fillStyle='rgba(40,67,72,.26)';ctx.beginPath();ctx.ellipse(foot.x,foot.y+.015*pxPerMetre,.34*pxPerMetre,.135*pxPerMetre,-.13,0,Math.PI*2);ctx.fill();
-    }
+    if(!inFront(foot.x,foot.y,baseZ))drawShadow(pos,screen);
     if(heroActor){ctx.drawImage(atlas,sx,sy,sourceSize,sourceSize,left,top,size,size);return;}
     pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,sourceSize,sourceSize,0,0,tile,tile);
     const cells=22,block=tile/cells;
@@ -126,6 +129,29 @@ export function createCompatibilityWorld(canvas){
       for(let x=0;x<cells;x++){if(inFront(left+(x+.5)*size/cells,cy,z))pixels.clearRect(x*block,y*block,block,block);}
     }
     ctx.drawImage(scratch,left,top,size,size);
+    if(interaction?.actor===a){
+      pixels.globalCompositeOperation='source-in';
+      pixels.fillStyle=highlightTint;
+      pixels.fillRect(0,0,tile,tile);
+      pixels.globalCompositeOperation='source-over';
+      drawGlow(scratch,left,top,size,size);
+    }
+  }
+  function drawGlow(mask,x,y,width,height){
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=lightStrength;
+    ctx.drawImage(mask,x,y,width,height);
+    ctx.restore();
+  }
+  function drawPropGlow(plate,rect){
+    const model=interaction?.prop;
+    if(!model)return;
+    if(!propHighlights.has(model))propHighlights.set(model,new WeakMap());
+    const masks=propHighlights.get(model);
+    if(!masks.has(plate))masks.set(plate,projectedHighlight(model,plate,depthAt));
+    const {mask,u,v,uw,vh}=masks.get(plate);
+    drawGlow(mask,rect.x+u*rect.w,rect.y+v*rect.h,uw*rect.w,vh*rect.h);
   }
   const riverSample=new T.Vector3();
   function drawRiver(plate,rect,pixelsPerMetre){
@@ -215,6 +241,7 @@ export function createCompatibilityWorld(canvas){
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
     drawRiver(plate,rect,pxPerMetre);
     drawFountain(plate,rect,pxPerMetre);
+    drawPropGlow(plate,rect);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
     for(const actor of actors)drawActor(actor,plate,rect,pxPerMetre);
   }
@@ -224,6 +251,7 @@ export function createCompatibilityWorld(canvas){
     return ray.ray.intersectPlane(ground,new T.Vector3());
   }
   return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
+    setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
     dispose(){scene.clear();for(const k of Object.keys(images))delete images[k];for(const k of Object.keys(plates))delete plates[k];scratch.width=scratch.height=0;}
   };
 }

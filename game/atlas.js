@@ -1,6 +1,6 @@
 import {sites} from '../shared/chapter.js';
 import {pathTo} from './navigation.js';
-import {baseChart,chartBox,chartX,chartY,glyph,landmarks,line,playerPin,shift} from './village-map.js';
+import {baseChart,chartBox,chartX,chartY,landmarks,line,playerPin,shift} from './village-map.js';
 import './atlas.css';
 
 export function drawAtlas(body,player,travel,tracked){
@@ -11,20 +11,27 @@ export function drawAtlas(body,player,travel,tracked){
     routes.set(site.id,{points,metres:Math.round(metres)});
   }
   function pin(site){
-    const spot=landmarks[site.id],x=chartX(site.x),y=chartY(site.z);
-    return '<g class="map-point" data-place="'+site.id+'" role="button" tabindex="0" aria-label="Walk to '+spot.name+'"><title>'+site.name+'</title>'+
-      '<circle class="chart-hit" cx="'+x+'" cy="'+y+'" r="10"/><circle class="chart-dot" cx="'+x+'" cy="'+y+'" r="4.3"/>'+
-      '<text class="chart-site-label" text-anchor="'+(spot.dx>0?'start':'end')+'" x="'+(x+spot.dx)+'" y="'+(y+spot.dy)+'">'+spot.name+'</text></g>';
+    const mark=landmarks[site.id],x=chartX(site.x),y=chartY(site.z);
+    return `<g class="map-point" data-place="${site.id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="Walk to ${mark.name}">
+      <title>${mark.name}</title><circle class="chart-hit" r="10"/><circle class="chart-dot" r="6.3"/>
+      <text class="chart-site-label" y=".15" aria-hidden="true">${mark.number}</text></g>`;
   }
   function row(site){
-    const mark=landmarks[site.id];
-    return '<button type="button" data-place="'+site.id+'" aria-label="Walk to '+mark.name+', '+routes.get(site.id).metres+' metres"><span class="atlas-symbol">'+glyph(mark.icon)+'</span><span class="atlas-landmark"><strong>'+mark.name+'</strong><small>'+mark.zone+'</small></span><span class="atlas-metre">'+routes.get(site.id).metres+' m</span></button>';
+    const mark=landmarks[site.id],{metres}=routes.get(site.id);
+    return `<button type="button" data-place="${site.id}" aria-label="Walk to ${mark.name}, ${metres} metres">
+      <span class="atlas-number" aria-hidden="true">${mark.number}</span>
+      <span class="atlas-landmark">${mark.name}</span><span class="atlas-metre">${metres} m</span></button>`;
   }
-  body.innerHTML='<div class="atlas-content"><div class="atlas-map-column"><div class="atlas-map map-wrap"><svg class="village-chart" viewBox="'+chartBox+'" role="group" aria-label="Village map, north at top. Choose a landmark to walk there.">'+
-    baseChart()+'<path class="chart-itinerary route-underlay"/><path class="chart-itinerary route-overlay"/>'+sites.map(pin).join('')+
-    '<g transform="'+shift(player.x,player.z)+' rotate('+(180-(player.facing||0)*180/Math.PI)+')"><title>Your location</title>'+playerPin+'</g></svg>'+
-    '<span class="chart-north" aria-label="North is up">N <span aria-hidden="true">↑</span></span><span class="chart-scale">5 m</span></div>'+
-    '<div class="atlas-preview"><span class="atlas-user-key"><i></i>You</span><span class="atlas-route-summary"></span></div></div><section class="atlas-index" aria-label="Destinations"><h3>Walk to a destination</h3><div class="map-list">'+sites.map(row).join('')+'</div></section></div>';
+  body.innerHTML=`<div class="atlas-content"><div class="atlas-map-column">
+    <div class="atlas-map map-wrap"><svg class="village-chart" viewBox="${chartBox}" role="group" aria-label="Village map, north at top. Choose a numbered landmark to walk there.">
+      ${baseChart()}<path class="chart-itinerary route-underlay"/><path class="chart-itinerary route-overlay"/>${sites.map(pin).join('')}
+      <g transform="${shift(player.x,player.z)} rotate(${180-(player.facing||0)*180/Math.PI})"><title>Your location</title>${playerPin}</g>
+    </svg>
+    <span class="chart-north" aria-label="North is up">N <span aria-hidden="true">↑</span></span><span class="chart-scale">5 m</span></div>
+    <div class="atlas-preview"><span class="atlas-user-key"><i aria-hidden="true"></i>You</span><span class="atlas-route-summary"></span></div>
+    </div><section class="atlas-index" aria-label="Destinations">
+      <h3>Walk to a destination</h3><div class="map-list">${sites.map(row).join('')}</div>
+    </section></div>`;
   const summary=body.querySelector('.atlas-route-summary');
   let shown='';
   function preview(id){

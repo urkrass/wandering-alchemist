@@ -8,6 +8,7 @@ import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spaw
 import {pathTo,clearSegment} from './navigation.js';
 import {saveJourney} from './persistence.js';
 import {advanceGait,gaits,pace} from './gait.js';
+import {createInteractionHighlight} from './art/interaction-highlight.js';
 
 const $=selector=>document.querySelector(selector);
 const treadle=sites.find(site=>site.id==='bellows');
@@ -18,6 +19,7 @@ const propAnchors={
   market:[7.1,1.62,4.58],sluice:[-8.44,1.06,-8.14],wheel:[-11.92,1.65,-7.73],
   cedar:[-3.82,1.66,-13],fountain:[1.1,1.86,-1.57]
 };
+const propRadius={still:1.20,bellows:.90,market:2.0,sluice:.60,wheel:.64,cedar:.85,fountain:1.13};
 const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
 function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
@@ -72,9 +74,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   session?.setAppearance?.(initialOutfit);
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
   const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
-  const interactionButton=$('#interact'),interactionBeam=$('#interaction-beam'),partyLabel=$('#party');
+  const interactionButton=$('#interact'),partyLabel=$('#party');
+  const interactionHighlight=createInteractionHighlight(world);
   const reduceInteractionMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let interactionPulse;
+  let highlightStart=0;
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
   function stopWalking(){route=[];approach=null;openGlasswareOnArrival=false;keys.clear();player.animation='idle';}
   function caption(id,words){
@@ -148,9 +151,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   function hideInteraction(){
     interactionButton.hidden=true;
-    interactionBeam.hidden=true;
-    interactionPulse?.cancel();
-    interactionPulse=null;
+    interactionHighlight.set(null);
+    delete canvas.dataset.actionTarget;
   }
   function updateInteractionPrompt(){
     const site=nearestSite(player);
@@ -166,23 +168,18 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       return;
     }
     const centerY=(1-projectInteraction(site).y)*height/2;
-    const beamHeight=Math.max(28,(centerY-top)*2);
-    const wasHidden=interactionBeam.hidden;
     const targetChanged=interactionButton.dataset.site!==site.id;
+    if(interactionButton.hidden||targetChanged)highlightStart=now;
     interactionButton.hidden=false;
-    interactionBeam.hidden=false;
-    const buttonX=Math.max(22,x-42);
-    const buttonY=x<54?centerY+beamHeight/2+15:centerY;
+    const pixelsPerMetre=width/(world.camera.right-world.camera.left);
+    const offset=Math.max(40,17+(propRadius[site.id]||.60)*pixelsPerMetre);
+    const buttonX=Math.max(22,x-offset);
+    const buttonY=x<offset+16?centerY+Math.max(28,(centerY-top)*2)/2+15:centerY;
     interactionButton.style.transform=`translate3d(${buttonX.toFixed(1)}px,${Math.min(height-22,buttonY).toFixed(1)}px,0) translate(-50%,-50%)`;
-    interactionBeam.style.transform=`translate3d(${x.toFixed(1)}px,${top.toFixed(1)}px,0) translateX(-50%)`;
-    interactionBeam.style.height=beamHeight.toFixed(1)+'px';
-    if((wasHidden||targetChanged)&&!reduceInteractionMotion.matches){
-      interactionPulse?.cancel();
-      interactionPulse=interactionBeam.firstElementChild.animate(
-        [{opacity:.29},{opacity:.76},{opacity:.29}],
-        {duration:1180,iterations:2,easing:'ease-in-out'}
-      );
-    }
+    const elapsed=Math.min(1,Math.max(0,(now-highlightStart)/950));
+    const strength=reduceInteractionMotion.matches ? .30 : .26+.24*Math.sin(Math.PI*elapsed);
+    interactionHighlight.set(site.id,folk[npcIds.indexOf(idsForSite[site.id])]?.root,strength);
+    canvas.dataset.actionTarget=site.id;
     if(targetChanged){
       interactionButton.dataset.site=site.id;
       interactionButton.setAttribute('aria-label','Interact with '+site.name);
@@ -374,10 +371,12 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);world.render();updateInteractionPrompt();pocket.frame(player,world.camera,dt);}
+    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
   }
   let lastPacket='';
-  world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
+  world.update(0,0,player,chapter);
+  world.render();
+  folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
   return {folio,player,session,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
     performanceStats(){
@@ -389,7 +388,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
-      requests.clear();pocket.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }

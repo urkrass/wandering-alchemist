@@ -43,25 +43,25 @@ export function surfaceMaterials() {
   spray.onBeforeCompile=leaf.onBeforeCompile;
   const crown=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});
   crown.onBeforeCompile=leaf.onBeforeCompile;
-  // A narrow, feathered cutaway along the view ray keeps the traveller readable behind architecture.
+  // The cutaway uses the renderer's multisampling instead of a visible pixel grid.
   const heroCenter={value:new T.Vector3(0,1,0)};
   for(const material of [matte,metal,leaf,crown,spray]){
+    material.alphaToCoverage=true;
     const wind=material.onBeforeCompile.bind(material);
     material.onBeforeCompile=(shader,renderer)=>{
       wind(shader,renderer);shader.uniforms.heroCenter=heroCenter;
       shader.vertexShader='varying vec3 sceneP;\n'+shader.vertexShader.replace('#include <project_vertex>',
         '#include <project_vertex>\n sceneP=(modelMatrix*vec4(transformed,1.)).xyz;');
+      const multisampling=renderer.getContext().getContextAttributes()?.antialias;
       shader.fragmentShader='varying vec3 sceneP; uniform vec3 heroCenter;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
         vec3 viewRay=normalize(vec3(10.8,22.8,15.9));
         vec3 sep=sceneP-heroCenter;float front=dot(sep,viewRay);
         float span=length(sep-viewRay*front);
-        if(front>.48 && span<.94){
-          float mask=smoothstep(.58,.94,span);
-          float pattern=fract(dot(mod(floor(gl_FragCoord.xy),vec2(4.)),vec2(.5,.3125)));
-          if(mask<pattern+.03125)discard;
-        }`);
+        float coverage=front>.48?smoothstep(.54,.74,span):1.;
+        if(coverage<${multisampling?'.001':'.5'})discard;`)
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a *= coverage;');
     };
-    material.customProgramCacheKey=()=>material.type+'-traveller-v2-'+(material===leaf||material===crown||material===spray?'wind':'fixed');
+    material.customProgramCacheKey=()=>material.type+'-traveller-v3-'+(material===leaf||material===crown||material===spray?'wind':'fixed');
   }
   return {matte,metal,leaf,spray,crown,leafTime,heroCenter};
 }

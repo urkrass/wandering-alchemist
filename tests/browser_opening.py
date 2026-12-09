@@ -20,7 +20,11 @@ def run():
         opening = page.locator('.opening-cinematic')
         skip = opening.get_by_role('button', name='Skip opening')
         expect(skip).to_be_visible()
+        expect(page.locator('#title-screen')).to_have_attribute('inert', '')
         expect(page.locator('#play')).to_be_hidden()
+        expect(opening).to_have_attribute('data-renderer', 'canvas', timeout=30000)
+        expect(opening.locator('canvas')).to_be_visible()
+        expect(opening.locator('video, img')).to_have_count(0)
         caption = opening.locator('.opening-caption')
         expect(caption).to_contain_text('First Ferry')
         opening.get_by_role('button', name='Pause', exact=True).click()
@@ -30,6 +34,7 @@ def run():
         expect(caption).to_contain_text('Mara', timeout=12000)
         expect(opening).to_be_hidden(timeout=12000)
         expect(page.locator('#play:not([aria-busy])')).to_be_visible()
+        expect(page.locator('#journey-loading')).to_be_hidden()
         expect(page.locator('#objective')).to_contain_text('Mara')
         expect(page.locator('#caption')).to_be_hidden()
 
@@ -42,11 +47,19 @@ def run():
         fresh = browser.new_page(viewport={'width':960,'height':635})
         fresh.on('pageerror', lambda error: errors.append(str(error)))
         fresh.goto(base)
+        fresh.evaluate("""() => {
+            window.loadingSteps = [];
+            const status = document.querySelector('#journey-loading-status');
+            new MutationObserver(() => window.loadingSteps.push(status.textContent))
+                .observe(status, {subtree:true, childList:true, characterData:true});
+        }""")
         fresh.get_by_role('button', name='Begin the chapter').click()
         expect(fresh.get_by_role('button', name='Skip opening')).to_be_visible()
         fresh.keyboard.press('Escape')
         expect(fresh.locator('#play:not([aria-busy])')).to_be_visible()
         expect(fresh.locator('.opening-cinematic')).to_be_hidden()
+        expect(fresh.locator('#journey-loading')).to_be_hidden()
+        assert fresh.evaluate("loadingSteps.includes('Preparing the opening…') && loadingSteps.includes('Entering the village…')")
         assert not errors, errors
         browser.close()
         print('Opening progresses, skips with Escape, and stays out of saved chapters.')

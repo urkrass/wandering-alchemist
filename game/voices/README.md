@@ -10,7 +10,7 @@ Nine original, pre-rendered dialogue takes use the chapter text in `shared/chapt
 | Neri | bm_daniel | Direct and practical at the sluice, then slower on discovering the intact jar. |
 | Elise | bf_isabella | An intimate reading of the inscription on the ferry board. |
 
-The filenames match the nine keys in `voices`. Exact subtitles and durations are in `lines.json`. The recordings total 55.1 seconds. Each is mono Opus, encoded in Ogg at 48 kbit/s from 24 kHz synthesis. The mix uses a 64 Hz high-pass filter, programme loudness normalization and short natural pauses. The word “wind” at the sluice uses its verb pronunciation.
+The filenames match the nine keys in `voices`. Exact subtitles and durations are in `lines.json`. The nine in-game recordings total 55.8 seconds. Each is mono Opus, encoded in Ogg at 48 kbit/s from 24 kHz synthesis. The mix uses a 64 Hz high-pass filter, programme loudness normalization and short natural pauses. The word “wind” at the sluice uses its verb pronunciation.
 
 ## Model and generation provenance
 
@@ -21,6 +21,8 @@ The filenames match the nine keys in `voices`. Exact subtitles and durations are
 ## Reproduce
 
 Install Python 3.12, `kokoro-onnx==0.6.1`, Node and FFmpeg with libopus. Download `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` from the model-files-v1.0 release. Run `python game/voices/render.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin`. The script gets its dialogue directly from the authoritative chapter module and emits the Ogg recordings and manifest beside this file.
+
+The opening cinematic uses a separately directed recording of the same narrator. Run `python scripts/render-narration.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin` from the repository root after the chapter render. The script uses FFmpeg with rubberband for formant-preserving pitch changes, records the opening and epilogue, and synchronizes both cue files to the revised audio.
 
 | Input | SHA-256 |
 | --- | --- |
