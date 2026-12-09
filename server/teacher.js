@@ -16,6 +16,8 @@ function message(error) { el('status').textContent = error?.message || ''; }
 function show({gate, rooms, health}) {
   el('login').hidden = true;
   el('console').hidden = false;
+  el('gate-state').textContent = gate.open ? 'Open' : 'Paused';
+  el('gate-state').dataset.open = String(gate.open);
   el('gate').textContent = gate.open ? 'Share this class key privately with students who will host games.' : 'New rooms and invitations are paused. Current players can continue.';
   el('class-code').textContent = gate.accessCode;
   el('expires').textContent = gate.open ? 'Class entry closes at ' + new Date(gate.expires).toLocaleTimeString() + '.' : '';

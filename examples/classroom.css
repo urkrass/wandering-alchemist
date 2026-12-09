@@ -1,0 +1,61 @@
+@font-face {
+  font-family: Roboto;
+  src: url("./type/roboto-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --primary: #276350; --on-primary: #fff; --container: #aeead1; --on-container: #103d2e;
+  --surface: #f7faf6; --low: #eff4ee; --high: #e3e9e3; --ink: #171d19;
+  --sub: #424d45; --outline: #707b72; --line: #c0cbc1; --error: #ae2923;
+  --small: 4px; --medium: 12px; --large: 24px; --pill: 999px;
+  font: 400 16px/1.5 Roboto, Arial, sans-serif;
+  background: var(--surface); color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1152px; margin: auto; padding: 0 clamp(16px, 5vw, 64px) 64px; }
+h1,h2,h3,p,figure { margin: 0; }
+h1 { font-size: clamp(2.2rem,5.5vw,4rem); line-height: 1.08; letter-spacing: -.035em; font-weight: 475; }
+h2 { font-size: clamp(1.45rem,2.5vw,2rem); letter-spacing: -.02em; line-height: 1.2; font-weight: 500; }
+h3 { font-size: 1.18rem; line-height: 1.33; font-weight: 550; }
+a { color: var(--primary); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:where(button,input,select,a,summary,[tabindex]):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+nav.top { min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); }
+nav.top a { font-size: .88rem; font-weight: 560; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+nav.top a:hover { text-decoration: underline; }
+nav.top a:first-child { margin-right: auto; }
+nav.top [aria-current] { color: var(--ink); font-size: .88rem; }
+.lead { padding: clamp(28px,5vw,62px) 0 26px; }
+.lead p { max-width: 62ch; color: var(--sub); margin-top: 12px; font-size: 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+button,.action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: var(--pill); background: var(--primary); color: var(--on-primary); font: 550 .9rem/1.25 Roboto,Arial,sans-serif; text-align: center; cursor: pointer; text-decoration: none; }
+button:hover,.action:hover { background: #1d5645; text-decoration: none; }
+button:active,.action:active { background: #164935; }
+button.secondary,.action.secondary { background: var(--high); color: var(--on-container); }
+button.quiet,.action.quiet,.connected button,.room-form button,#restart { background: transparent; border-color: var(--outline); color: var(--primary); }
+button.secondary:hover,.action.secondary:hover,button.quiet:hover,.action.quiet:hover,.connected button:hover,.room-form button:hover,#restart:hover { background: var(--high); }
+button:disabled { background: var(--high); border-color: transparent; color: #606962; cursor: default; }
+label { display: grid; gap: 4px; color: var(--sub); font-size: .84rem; font-weight: 550; }
+input,select { min-width: 0; min-height: 48px; width: 100%; border: 1px solid var(--outline); border-radius: var(--small); padding: 8px 12px; font-family: inherit; font-size: 1rem; line-height: 1.35; color: var(--ink); background: transparent; }
+input:focus,select:focus { border-color: var(--primary); }
+fieldset { min-width: 0; }
+[hidden] { display: none !important; }
+.room-form fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 18px 32px; margin: 0; border: 0; padding: 0; }
+.room-form legend { font-size: 1.25rem; font-weight: 500; padding: 0 0 12px; }
+.room-form fieldset > div { display: flex; gap: 8px; align-items: end; }
+.room-form input { width: 10em; }
+.connected { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.room-identity { font-weight: 550; }
+.connection-message { display: block; margin-top: 6px; font-size: .88rem; color: var(--sub); }
+@media(max-width:600px) {
+  nav.top { min-height: 56px; gap: 8px 16px; }
+  main { padding-bottom: 32px; }
+  .lead { padding-top: 28px; }
+  .room-form fieldset > div { flex: 1 1 100%; }
+  .room-form label { flex: 1; }
+  .room-form input { width: 100%; }
+}

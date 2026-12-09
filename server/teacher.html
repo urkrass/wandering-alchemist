@@ -1,12 +1,16 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classroom keeper · The Wandering Alchemist</title><link rel="stylesheet" href="/teacher.css"><script defer src="/teacher.js"></script></head>
-<body>
-<main><header><p class="imprint">The Wandering Alchemist</p><h1>Classroom keeper</h1></header>
-<form id="login"><label for="key">Teacher key</label><div class="line"><input id="key" type="password" required autocomplete="current-password" maxlength="512"><button>Sign in</button></div>
-<p>Find your private teacher key in the Render service environment.</p></form>
-<section id="console" hidden><div class="row"><h2>Class access</h2><button id="logout" class="quiet">Sign out</button></div>
-<p id="gate"></p><strong id="class-code"></strong><p id="expires"></p>
-<div class="line"><button id="open">Open class</button><button id="pause" class="quiet">Pause entry</button></div>
-<h2>Active rooms</h2><p id="empty">Rooms will appear here when students create them.</p>
-<table hidden id="table"><thead><tr><th>Invitation</th><th>Game</th><th>Players</th><th>Room control</th></tr></thead><tbody id="rooms"></tbody></table>
-<p id="health"></p></section><p role="status" aria-live="polite" id="status"></p></main></body></html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classroom keeper · The Wandering Alchemist</title><link rel="stylesheet" href="/classroom.css"><link rel="stylesheet" href="/teacher.css"><script defer src="/teacher.js"></script></head>
+<body><main><nav class="top" aria-label="Project"><a href="https://urkrass.github.io/wandering-alchemist/">The Wandering Alchemist</a><a href="https://urkrass.github.io/wandering-alchemist/examples/guide.html">Student guide</a></nav>
+<header class="lead"><h1>Classroom keeper</h1></header>
+<form id="login"><h2>Teacher sign-in</h2><label for="key">Teacher key</label>
+<div class="line"><input id="key" type="password" required autocomplete="current-password" maxlength="512" aria-describedby="key-help"><button>Sign in</button></div>
+<p id="key-help">Use the private teacher key from your Render service environment.</p></form>
+<section id="console" hidden><div class="access"><div class="access-heading"><h2>Class access</h2><strong id="gate-state"></strong></div>
+<p id="gate"></p><output id="class-code" aria-label="Class key"></output><p id="expires"></p>
+<div class="actions"><button id="open">Open class</button><button id="pause" class="quiet">Pause entry</button></div></div>
+<section class="sessions"><h2>Active rooms</h2><p id="empty">Rooms will appear here when students create them.</p>
+<div class="scroll"><table hidden id="table"><thead><tr><th scope="col">Invitation</th><th scope="col">Game</th><th scope="col">Players</th><th scope="col">Room control</th></tr></thead><tbody id="rooms"></tbody></table></div></section>
+<footer><p id="health"></p><button id="logout" class="quiet">Sign out</button></footer></section>
+<p role="status" aria-live="polite" id="status"></p></main></body></html>

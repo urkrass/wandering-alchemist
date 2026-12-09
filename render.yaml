@@ -12,6 +12,8 @@ services:
       paths:
         - server/**
         - shared/**
+        - examples/classroom.css
+        - examples/type/**
         - render.yaml
     envVars:
       - key: NODE_VERSION

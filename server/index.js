@@ -9,7 +9,10 @@ import { Budget, equalSecret, gameTemplateValid, isRecord, limits, randomCode, r
 const teacherPage = readFileSync(new URL('./teacher.html', import.meta.url), 'utf8');
 const teacherScript = readFileSync(new URL('./teacher.js', import.meta.url), 'utf8');
 const teacherStyle = readFileSync(new URL('./teacher.css', import.meta.url), 'utf8');
+const classroomStyle = readFileSync(new URL('../examples/classroom.css', import.meta.url), 'utf8');
+const classroomFont = readFileSync(new URL('../examples/type/roboto-latin.woff2', import.meta.url));
 const publicPages = new Map([
+  ['/classroom.css', ['text/css', classroomStyle]], ['/type/roboto-latin.woff2', ['font/woff2', classroomFont]],
   ['/teacher', ['text/html', teacherPage]], ['/teacher.js', ['text/javascript', teacherScript]],
   ['/teacher.css', ['text/css', teacherStyle]],
 ]);
@@ -21,7 +24,7 @@ class PrivateServer extends Server {
   attachMatchMakingRoutes() {}
 }
 function reply(res, status, body, mime = 'application/json') {
-  res.writeHead(status, {'Content-Type':mime + '; charset=utf-8'});
+  res.writeHead(status, {'Content-Type':Buffer.isBuffer(body) ? mime : mime + '; charset=utf-8'});
   res.end(mime === 'application/json' ? JSON.stringify(body) : body);
 }
 async function bodyOf(req) {
@@ -73,7 +76,7 @@ export async function startService({port = Number(process.env.PORT || 2567), hos
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
     try {
       if (!admin && (path.startsWith('/api/') || path.startsWith('/matchmake/') || path === '/health')) {
         if (!originOK(origin)) throw new RequestError(403,'This site is outside the classroom origin list.');

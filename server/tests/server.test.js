@@ -17,6 +17,15 @@ test('private rooms, coordinated actions, turns, score, reconnect, limits and st
   t.after(()=>api.stop());
   assert.equal((await api.call('/api/teacher')).status,401);
   assert.equal((await api.call('/health')).body.ok,true);
+  const staffPage = await fetch(api.url + '/teacher');
+  assert.equal(staffPage.status, 200);
+  assert.match(staffPage.headers.get('content-security-policy'), /font-src 'self'/);
+  for (const [path, type] of [['/classroom.css', 'text/css'], ['/type/roboto-latin.woff2', 'font/woff2']]) {
+    const asset = await fetch(api.url + path);
+    assert.equal(asset.status, 200);
+    assert.ok(asset.headers.get('content-type').startsWith(type));
+    assert.ok((await asset.arrayBuffer()).byteLength > 1000);
+  }
   const cors=await fetch(api.url+'/matchmake/reconnect/example',{method:'OPTIONS',headers:{Origin:'https://school.example'}});
   assert.equal(cors.headers.get('Access-Control-Allow-Origin'),'https://school.example');
   assert.equal(cors.headers.get('Access-Control-Allow-Credentials'),'true');

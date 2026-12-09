@@ -1,0 +1,34 @@
+article { max-width: 770px; }
+article h2 { margin: 32px 0 10px; }
+article p, .steps { max-width: 70ch; }
+article p + p { margin-top: 12px; }
+.switch-flow { display: flex; gap: 48px; list-style: none; background: var(--low); padding: 22px 24px; margin: 0; border-radius: var(--medium); }
+.switch-flow li { position: relative; flex: 1; display: grid; }
+.switch-flow li:not(:last-child)::after { content: "→"; position: absolute; left: calc(100% + 10px); top: 5px; color: var(--primary); font-size: 1.25rem; }
+.switch-flow strong { color: var(--on-container); font-weight: 560; }
+.switch-flow span { font-size: .93rem; color: var(--sub); }
+.steps { padding-left: 1.5rem; }
+.steps li { padding-left: 4px; margin-bottom: 8px; }
+.steps li::marker { font-weight: 600; color: var(--primary); }
+article img { display: block; height: auto; width: 100%; margin-top: 18px; border-radius: var(--medium); }
+blockquote { margin: 16px 0; padding: 18px 20px; background: var(--low); border-radius: var(--medium); color: var(--sub); overflow-wrap: anywhere; }
+#result { margin-left: 8px; font-size: .88rem; }
+.references { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 22px; font-size: .93rem; }
+.examples { margin: 12px 0 0; max-width: 780px; }
+.examples ol { list-style: none; margin: 14px 0 24px; padding: 0; }
+.examples li { display: grid; align-items: first baseline; grid-template-columns: minmax(150px,1fr) 1.6fr; gap: 16px; border-bottom: 1px solid var(--line); padding: 12px 0; }
+.examples li a { font-weight: 550; }
+.examples li span { color: var(--sub); }
+#board { min-height: 220px; border-radius: var(--medium); background: var(--high); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+#board button[aria-pressed=true] { background: var(--container); color: var(--on-container); outline: 2px solid var(--primary); }
+#board .bed { display: grid; grid-template-columns: repeat(3,minmax(64px,1fr)); gap: 5px; }
+.bed button { border-radius: var(--small); }
+#board canvas { display: block; width: min(320px,100%); height: auto; cursor: crosshair; }
+#read { margin: 10px 0; }
+#mode { color: var(--sub); font-size: .88rem; margin-bottom: 24px; }
+@media(max-width:600px) {
+  .examples li { grid-template-columns: 1fr; gap: 4px; }
+  .switch-flow { flex-direction: column; gap: 21px; padding: 18px 20px; }
+  .switch-flow li { grid-template-columns: 1fr 1.25fr; gap: 8px; }
+  .switch-flow li:not(:last-child)::after { content: "↓"; top: 100%; left: 0; font-size: .94rem; }
+}
