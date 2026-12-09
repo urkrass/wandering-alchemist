@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialChapter,ingredientIds,sites,spawn} from '../shared/chapter.js';
 import {clearSegment} from '../game/navigation.js';
-import {questStops,routeGuide,specimenForSite} from '../game/quest-directions.js';
+import {bearingFilter,questStops,routeGuide,specimenForSite} from '../game/quest-directions.js';
 
 const now=100;
 const stopIds=(chapter,...args)=>questStops(chapter,...args).map(s=>s.id);
@@ -59,4 +59,43 @@ test('route follows unobstructed bends and suppresses the pointer at the selecte
   assert.equal(route.near,true);
   assert.deepEqual(guide(target,null).points,[]);
   assert.equal(guide(target,find('garden')).near,false);
+});
+
+test('turn preview stays on traversable ground through every corner of the ferry route',()=>{
+  const guide=routeGuide(),target=find('wheel'),route=guide(spawn,target).points;
+  let start=spawn;
+  for(const end of route){
+    const steps=Math.ceil(Math.hypot(end.x-start.x,end.z-start.z)/.08);
+    for(let k=0;k<steps;k++){
+      const p={x:start.x+(end.x-start.x)*k/steps,z:start.z+(end.z-start.z)*k/steps};
+      const {aim,near}=guide(p,target);
+      if(!near){
+        assert.ok(aim);
+        assert.ok(clearSegment(p.x,p.z,aim.x,aim.z),'a bend must never aim through an obstruction');
+        assert.ok(Math.hypot(p.x-aim.x,p.z-aim.z)>.01);
+      }
+    }
+    start=end;
+  }
+});
+test('bearing takes the short turn across ±π and limits speed at different frame rates',()=>{
+  for(const hz of [30,60,120]){
+    const step=bearingFilter();
+    let angle=step(Math.PI-.05,1/hz,false);
+    const across=step(-Math.PI+.05,1/hz,false);
+    assert.ok(across>angle);
+    angle=across;
+    for(let i=0;i<hz*2;i++){
+      const next=step(.23,1/hz,false);
+      assert.ok(Math.abs(next-angle)<=5.2/hz+1e-8);angle=next;
+    }
+    assert.ok(Math.abs(angle-.23)<.001);
+  }
+});
+test('reduced bearings stay in one sector while direction fluctuates near its edge',()=>{
+  const aim=bearingFilter();
+  aim(0,1/60,true);
+  for(const degrees of [19,23,21,26])assert.equal(aim(degrees*Math.PI/180,1/60,true),0);
+  assert.equal(aim(32*Math.PI/180,1/60,true),Math.PI/4);
+  assert.equal(aim(20*Math.PI/180,1/60,true),Math.PI/4);
 });

@@ -1,0 +1,107 @@
+"""Measure rendered quest-pointer movement through two corners and a destination change.
+
+Build the game first. Use CHROMIUM_PATH for a local Chromium installation.
+"""
+import argparse
+import json
+import math
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+
+class QuietFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def measure(frames):
+    angles, steps, rates = [], [], []
+    for (t, x, y, heading), (tt, xx, yy, new_heading) in zip(frames, frames[1:]):
+        if tt - t > 100:
+            continue
+        delta = abs(math.remainder(new_heading-heading, math.tau))
+        angles.append(delta)
+        rates.append(delta / max(.001, (tt-t)/1000))
+        steps.append(math.hypot(xx-x, yy-y))
+    return dict(frames=len(frames), movingFrames=sum(a>.001 for a in angles),
+                maxDegrees=round(math.degrees(max(angles)), 2),
+                maxTurnRadPerSec=round(max(rates), 2), maxStepPx=round(max(steps), 2))
+
+
+def run(browser, url, reduced, compare):
+    context = browser.new_context(viewport={'width':1000, 'height':680},
+                                  reduced_motion='reduce' if reduced else 'no-preference')
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error:errors.append(str(error)))
+    page.goto(url)
+    # The saved gathering stage exposes all three legitimate tracking choices.
+    page.evaluate("""() => localStorage.setItem('first-ferry:solo:v1', JSON.stringify({
+      chapter:{version:1,started:true,tide:'closed',items:[],seals:[],inscriptions:[],cedar:false,
+               observed:[],blend:[],bottled:false,complete:false,wheel:null,air:null},
+      player:{x:0,z:9,facing:Math.PI}
+    }))""")
+    page.reload()
+    page.locator('#solo').click()
+    arrow = page.locator('.quest-compass')
+    arrow.wait_for()
+    page.wait_for_timeout(250)
+    page.evaluate("""() => {
+      window.pointerFrames=[];
+      const arrow=document.querySelector('.quest-compass');
+      function sample(t){
+        if (!arrow.hidden && getComputedStyle(arrow).visibility==='visible'){
+          const r=arrow.getBoundingClientRect(),m=new DOMMatrixReadOnly(getComputedStyle(arrow).transform);
+          pointerFrames.push([t,r.x+r.width/2,r.y+r.height/2,Math.atan2(m.b,m.a)]);
+        }
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }""")
+    page.wait_for_timeout(100)
+    page.locator('.pocket-next').click()
+    page.wait_for_timeout(700)
+    page.locator('.pocket-next').click()
+    page.wait_for_timeout(1050)
+    reselection = measure(page.evaluate('pointerFrames.splice(0)'))
+    page.locator('#map-btn').click()
+    page.locator('.map-list button[data-place=wheel]').focus()
+    if not compare:
+        assert page.locator('.atlas-route-summary').text_content().startswith('Sluice wheel')
+        assert page.locator('.atlas-map .route-overlay').get_attribute('d').count('L') >= 3
+    page.keyboard.press('Enter')
+    page.evaluate("pointerFrames.length=0")
+    page.get_by_role('heading', name='The sluice wheel', exact=True).wait_for(timeout=45000)
+    walking = measure(page.evaluate('pointerFrames.splice(0)'))
+    assert not errors, errors
+    print(json.dumps({'reducedMotion':reduced,'reselection':reselection,'walking':walking}),flush=True)
+    if not compare:
+        for result in (reselection,walking):
+            assert result['frames'] > 15, result
+            if reduced:
+                assert result['maxStepPx'] < .1, result
+            else:
+                assert result['maxTurnRadPerSec'] <= 6.4, result
+                assert result['maxStepPx'] < 16, result
+                assert result['movingFrames'] >= 7, result
+        if reduced:
+            assert 1 <= reselection['movingFrames'] <= 2
+    context.close()
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--dist',default=Path(__file__).resolve().parents[1]/'dist')
+    parser.add_argument('--compare-only',action='store_true',help='Measure a historic build without applying the new bounds')
+    args=parser.parse_args()
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietFiles,directory=args.dist)) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever,daemon=True).start()
+        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--disable-webgl','--no-sandbox'])
+        for reduced in (False,True):
+            run(browser,'http://127.0.0.1:'+str(server.server_port),reduced,args.compare_only)
+        browser.close()

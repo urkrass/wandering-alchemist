@@ -44,26 +44,83 @@ function segmentDistance(p,a,b){
   const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/n));
   return Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t);
 }
-// Follow the first unobstructed segment; keep the route while the player is on it.
+// The steering target can see a little way round a bend. Restrict that
+// preview to clear ground, so a wall or the riverbank always wins.
+function lookAhead(player,points,reach=1.7){
+  let from=player,remaining=reach,visible=null;
+  for(const point of points){
+    const span=distance(from,point);
+    if(span<.001){from=point;continue;}
+    const fraction=Math.min(1,remaining/span);
+    const aim={x:from.x+(point.x-from.x)*fraction,z:from.z+(point.z-from.z)*fraction};
+    if(!visible||clearSegment(player.x,player.z,aim.x,aim.z))visible=aim;
+    else{
+      let low=0,high=fraction;
+      for(let i=0;i<5;i++){
+        const t=(low+high)/2,x=from.x+(point.x-from.x)*t,z=from.z+(point.z-from.z)*t;
+        if(clearSegment(player.x,player.z,x,z)){visible={x,z};low=t;}else high=t;
+      }
+      break;
+    }
+    if(span>=remaining)break;
+    remaining-=span;from=point;
+  }
+  return visible;
+}
 export function routeGuide(){
-  let destination='',waypoints=[],anchor=null,lastCheck=null;
+  let destination='',points=[],anchor=null,lastCheck=null,arrived=false;
   return (player,target)=>{
-    if(!target){destination='';return {points:[],length:0,near:false};}
-    const near=nearestSite(player)?.id===target.id&&distance(player,target)<=2.35;
+    if(!target){
+      destination='';points=[];lastCheck=null;arrived=false;
+      return {points:[],length:0,near:false,aim:null};
+    }
     const switched=destination!==target.id;
+    if(switched)arrived=false;
+    const nearest=nearestSite(player);
+    const near=nearest?.id===target.id;
+    // Allow a small exit margin at the interaction boundary; tightly grouped
+    // stops (the bench and the treadle) still have distinct arrival zones.
+    arrived=near||(!nearest&&arrived&&distance(player,target)<2.55);
     let recalc=switched||!lastCheck;
-    if(!recalc&&distance(player,lastCheck)>.95){
+    if(!recalc&&distance(player,lastCheck)>.32){
       lastCheck={x:player.x,z:player.z};
-      const next=waypoints[0];
-      recalc=!next||!clearSegment(player.x,player.z,next.x,next.z)||segmentDistance(player,anchor,next)>1.55;
+      const next=points[0];
+      recalc=!next||!clearSegment(player.x,player.z,next.x,next.z)||segmentDistance(player,anchor,next)>1.1;
     }
     if(recalc){
       destination=target.id;anchor={x:player.x,z:player.z};lastCheck=anchor;
-      waypoints=pathTo(player.x,player.z,target.x,target.z);
+      points=pathTo(player.x,player.z,target.x,target.z);
     }
-    while(waypoints.length>1&&distance(player,waypoints[0])<.65)anchor=waypoints.shift();
+    while(points.length>1){
+      const [corner,beyond]=points,dx=beyond.x-corner.x,dz=beyond.z-corner.z;
+      const past=(player.x-corner.x)*dx+(player.z-corner.z)*dz>0;
+      if(distance(player,corner)>(past?1.25:.52)||!clearSegment(player.x,player.z,beyond.x,beyond.z))break;
+      anchor=corner;points=points.slice(1);
+    }
     let length=0,previous=player;
-    for(const point of waypoints){length+=distance(previous,point);previous=point;}
-    return {near,points:waypoints,length};
+    for(const point of points){length+=distance(previous,point);previous=point;}
+    return {near:arrived,points,length,aim:lookAhead(player,points)};
+  };
+}
+
+const shortestTurn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+const eighth=Math.PI/4;
+export function bearingFilter(){
+  let angle=null,sector=null;
+  return (desired,seconds,reduced)=>{
+    if(angle===null)angle=desired;
+    if(reduced){
+      if(sector===null||Math.abs(shortestTurn(sector,desired))>eighth*.64){
+        sector=Math.round(desired/eighth)*eighth;
+      }
+      angle=sector;
+    }else{
+      sector=null;
+      const dt=Math.max(0,Math.min(.065,seconds));
+      const change=shortestTurn(angle,desired)*(1-Math.exp(-dt*13));
+      const limit=dt*5.2;
+      angle+=Math.max(-limit,Math.min(limit,change));
+    }
+    return angle;
   };
 }

@@ -1,52 +1,24 @@
-/* A folded survey sheet shares its warm ink and line weights with the pocket compass. */
-.pocket-plan{
-  --survey-ink:#21474b;
-  --survey-paper:#f1e6c9;
-  position:absolute;right:20px;width:163px;
-  color:var(--survey-ink);background:var(--survey-paper);
-  border:1px solid #746d54;box-shadow:1px 2px 5px #15252138;
-  font-family:var(--serif,Georgia,serif);
-}
-.pocket-bar{display:flex;align-items:stretch;height:28px;border-bottom:1px solid #928266}
-.pocket-plan button{border:0;background:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
-.pocket-plan button:hover,.pocket-plan button:focus-visible{background:#d9c99d}
-.pocket-plan button:focus-visible{outline:2px solid #a95334;outline-offset:-2px}
-.pocket-plan svg{display:block}
-.pocket-fold{padding:0 7px;gap:6px;flex:1;min-width:0;font:600 12px/1 var(--serif,Georgia,serif);white-space:nowrap}
-.pocket-fold>svg{width:15px;height:15px;flex:none}
-.pocket-chevron{width:7px;height:7px;border-top:1.3px solid currentColor;border-left:1.3px solid currentColor;transform:rotate(45deg);margin-left:auto;margin-top:3px}
-.pocket-folded .pocket-chevron{transform:rotate(225deg);margin-top:-3px}
-.pocket-expand{width:29px;border-left:1px solid #b6a782!important;padding:5px}
-.pocket-expand svg,.pocket-next svg{width:15px;height:15px}
-.pocket-chart{width:100%;height:auto;max-height:var(--chart-room,100dvh);background:#254e52}
-.pocket-bearing{display:flex;align-items:center;gap:3px;min-height:25px;padding:2px 5px 2px 7px;border-top:1px solid #a8915b}
-.pocket-track-label{font:600 12px/1.05 var(--serif,Georgia,serif);color:#753d30}
-.pocket-range{margin-left:auto;white-space:nowrap;font:600 9px/1.2 Arial,sans-serif;color:#3d504c}
-.pocket-next{border-left:1px solid #c3b68e!important;min-width:21px;min-height:21px;padding:1px}
-.pocket-folded{width:128px}
-.pocket-folded .pocket-bar{border-bottom:0}
-.quest-compass{
-  position:absolute;pointer-events:none;width:31px;height:25px;
-  transform:translate(-50%,-50%) rotate(var(--point,0rad));
-  filter:drop-shadow(0 1px 1.4px #1a2d2a);line-height:0;
-}
-.quest-compass svg{width:100%;height:100%}
-#play.folio-open .pocket-plan,#play.folio-open .quest-compass,
-#play:has(.wa-chapter:not([hidden])) .pocket-plan,#play:has(.wa-chapter:not([hidden])) .quest-compass,
-body:has(#sheet[open]) .pocket-plan,body:has(#sheet[open]) .quest-compass{visibility:hidden}
-@media(max-width:700px){
-  .pocket-plan{right:9px;width:133px}
-  .pocket-folded{width:116px}
-  .pocket-bar{height:27px}
-  .pocket-fold{padding:0 5px;gap:4px;font-size:11px}
-  .pocket-expand{width:26px}
-  .pocket-bearing{padding-left:5px}
-  .pocket-track-label{font-size:10.5px}
-  .pocket-range{font-size:8px}
-  .quest-compass{width:27px;height:22px}
-}
-@media(max-height:460px){
-  .pocket-plan{width:115px}.pocket-bar{height:24px}.pocket-chart{height:85px}
-  .pocket-folded{width:115px}.pocket-bearing{min-height:21px}
-  .pocket-track-label{font-size:10px}.pocket-range{font-size:8px}
-}
+.pocket-plan{position:absolute;right:20px;width:176px;border-radius:18px;overflow:hidden;color:var(--md-sys-color-on-surface,#202b26);background:var(--md-sys-color-surface-container,#f0f4ed);border:1px solid var(--md-sys-color-outline-variant,#bdcbc1);box-shadow:0 2px 6px #1c30232b;font-family:var(--md-font,system-ui,sans-serif)}
+.pocket-bar,.pocket-bearing{display:flex;align-items:center;gap:0}
+.pocket-plan button{display:inline-flex;align-items:center;justify-content:center;color:inherit;background:transparent;border:0;min-height:44px;cursor:pointer}
+.pocket-plan button:hover{background:var(--md-sys-color-secondary-container,#d6e8dd)}
+.pocket-plan button:focus-visible{outline:2px solid var(--md-sys-color-primary,#25675f);outline-offset:-3px}
+.pocket-fold{padding:0 7px 0 12px;gap:6px;min-width:0;flex:1;white-space:nowrap;font:600 12px/1.2 var(--md-font,system-ui,sans-serif)}
+.pocket-fold svg:first-child{width:17px;color:var(--md-sys-color-primary,#25675f)}.pocket-fold svg:last-child{margin-left:auto}
+.pocket-folded .pocket-fold svg:last-child{transform:rotate(180deg)}
+.pocket-expand,.pocket-next{width:44px;flex:none;color:var(--md-sys-color-primary,#25675f)!important}
+.pocket-folded{width:157px}
+.pocket-chart{width:100%;max-height:var(--chart-room,100dvh)}
+.pocket-chart .chart-itinerary.route-overlay{stroke-width:5}.pocket-chart .chart-itinerary.route-underlay{stroke-width:9}
+.pocket-other-goals circle{r:5;fill:#fff;stroke:var(--chart-route);stroke-width:2.5}
+.pocket-friends circle{r:6;fill:#6f56a1;stroke:#fff;stroke-width:2}
+.pocket-dest circle:first-child{fill:var(--chart-route);stroke:#fff;stroke-width:2.5}.pocket-dest circle:last-child{fill:#fff}
+.pocket-bearing{min-height:42px;padding-inline-start:12px;gap:5px;background:var(--md-sys-color-surface-container-low,#f5f7f1);border-top:1px solid var(--md-sys-color-outline-variant,#bdcbc1)}
+.pocket-track-label{font-size:12px;font-weight:600;line-height:1.2}.pocket-range{margin-left:auto;white-space:nowrap;font-size:11px;margin-right:8px;color:var(--md-sys-color-on-surface-variant,#46534c)}.pocket-range:has(+button:not([hidden])){margin-right:0}
+.quest-compass{position:absolute;left:0;top:0;width:32px;height:32px;pointer-events:none;line-height:0;will-change:transform;filter:drop-shadow(0 2px 2px #15261c60)}
+.quest-compass svg{width:100%;height:100%}.compass-disc{fill:var(--md-sys-color-primary,#25675f);stroke:#fff;stroke-width:1.8}
+.compass-head{fill:#fff;stroke:#fff;stroke-width:1}
+#play.folio-open .pocket-plan,#play.folio-open .quest-compass,#play:has(.wa-chapter:not([hidden])) .pocket-plan,#play:has(.wa-chapter:not([hidden])) .quest-compass,body:has(#sheet[open]) .pocket-plan,body:has(#sheet[open]) .quest-compass{visibility:hidden}
+@media(max-width:700px){.pocket-plan{width:158px;right:9px}.pocket-folded{width:147px}.pocket-fold{padding-left:8px;gap:4px}.quest-compass{width:29px;height:29px}.pocket-bearing{padding-inline-start:8px}}
+@media(max-height:460px){.pocket-plan{width:149px}.pocket-chart{height:74px}.pocket-bearing{min-height:34px}}
+.pocket-north{fill:#41594f;stroke:white;stroke-width:2;stroke-linejoin:round}

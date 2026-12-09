@@ -1,19 +1,46 @@
 import {sites} from '../shared/chapter.js';
-import {HOUSES,RIVER,TREES} from '../shared/terrain.js';
+import {pathTo} from './navigation.js';
+import {baseChart,chartBox,chartX,chartY,glyph,landmarks,line,playerPin,shift} from './village-map.js';
+import './atlas.css';
 
-const names={perfumer:'Mara',still:'Bench',bellows:'Treadle',market:'Barrow',garden:'Terrace',sluice:'Chest',wheel:'Wheel',cedar:'Ferry board',fountain:'Fountain'};
-const x=n=>200+n*9,z=n=>173+n*8;
-export function drawAtlas(body,player,travel) {
-  const marker=(p,i)=>'<g class="map-point" data-place="'+p.id+'" tabindex="0" role="button" aria-label="'+p.name+'"><title>'+p.name+'</title><circle cx="'+x(p.x)+'" cy="'+z(p.z)+'" r="8" fill="#f6ebcf" stroke="#804437"/><text x="'+x(p.x)+'" y="'+(z(p.z)+3.5)+'" font-family="Georgia,serif" font-size="10" text-anchor="middle" fill="#652e23">'+(i+1)+'</text></g>';
-  body.innerHTML='<div class="map-wrap"><svg aria-label="Village plan, north at top" viewBox="25 15 350 315"><defs><clipPath id="bound"><rect x="25" y="15" width="350" height="315"/></clipPath></defs><g clip-path="url(#bound)"><path d="M0 0h400v340H0z" fill="#e8dfc6"/>'+
-    '<polyline points="'+RIVER.map(p=>x(p[0])+','+z(p[1])).join(' ')+'" fill="none" stroke="#789596" stroke-width="29" stroke-linejoin="round"/>'+
-    '<g fill="#c7b58c" stroke="#988259" stroke-width=".8">'+HOUSES.map(h=>'<rect transform="translate('+x(h.x)+' '+z(h.z)+') rotate('+(-h.r*180/Math.PI)+')" x="'+(-h.w*4.5)+'" y="'+(-h.d*4)+'" width="'+(h.w*9)+'" height="'+(h.d*8)+'"/>').join('')+'</g>'+
-    '<g fill="#96a17d" stroke="#708061" stroke-width=".6">'+TREES.map(t=>'<circle cx="'+x(t[0])+'" cy="'+z(t[1])+'" r="'+(4.8*t[2])+'"/>').join('')+'</g>'+
-    '<g fill="#605844" font-family="Georgia" font-size="11" font-style="italic"><text x="87" y="45" transform="rotate(-23 87 45)">Ferry water</text><text x="245" y="240">Market square</text></g>'+
-    sites.map(marker).join('')+'<path transform="translate('+x(player.x)+' '+z(player.z)+')" d="m0-6 5 11-5-2-5 2z" fill="#343b31" stroke="white"/><text x="350" y="45" fill="#66563d" font-size="12">N ↑</text></g></svg></div>'+
-    '<p class="map-key">Choose a destination to walk there</p><div class="map-list">'+sites.map((s,i)=>'<button data-place="'+s.id+'">'+(i+1)+' · '+names[s.id]+'</button>').join('')+'</div>';
-  body.querySelectorAll('[data-place]').forEach(el=>{
-    el.onclick=()=>travel(sites.find(s=>s.id===el.dataset.place));
-    if(el.tagName.toLowerCase()==='g') el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();el.onclick();}};
-  });
+export function drawAtlas(body,player,travel,tracked){
+  const routes=new Map(),selectedId=tracked?.id||tracked;
+  for(const site of sites){
+    const points=[player,...pathTo(player.x,player.z,site.x,site.z)];
+    const metres=points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-points[i].x,p.z-points[i].z),0);
+    routes.set(site.id,{points,metres:Math.round(metres)});
+  }
+  function pin(site){
+    const spot=landmarks[site.id],x=chartX(site.x),y=chartY(site.z);
+    return '<g class="map-point" data-place="'+site.id+'" role="button" tabindex="0" aria-label="Walk to '+spot.name+'"><title>'+site.name+'</title>'+
+      '<circle class="chart-hit" cx="'+x+'" cy="'+y+'" r="10"/><circle class="chart-dot" cx="'+x+'" cy="'+y+'" r="4.3"/>'+
+      '<text class="chart-site-label" text-anchor="'+(spot.dx>0?'start':'end')+'" x="'+(x+spot.dx)+'" y="'+(y+spot.dy)+'">'+spot.name+'</text></g>';
+  }
+  function row(site){
+    const mark=landmarks[site.id];
+    return '<button type="button" data-place="'+site.id+'" aria-label="Walk to '+mark.name+', '+routes.get(site.id).metres+' metres"><span class="atlas-symbol">'+glyph(mark.icon)+'</span><span class="atlas-landmark"><strong>'+mark.name+'</strong><small>'+mark.zone+'</small></span><span class="atlas-metre">'+routes.get(site.id).metres+' m</span></button>';
+  }
+  body.innerHTML='<div class="atlas-content"><div class="atlas-map-column"><div class="atlas-map map-wrap"><svg class="village-chart" viewBox="'+chartBox+'" role="group" aria-label="Village map, north at top. Choose a landmark to walk there.">'+
+    baseChart()+'<path class="chart-itinerary route-underlay"/><path class="chart-itinerary route-overlay"/>'+sites.map(pin).join('')+
+    '<g transform="'+shift(player.x,player.z)+' rotate('+(180-(player.facing||0)*180/Math.PI)+')"><title>Your location</title>'+playerPin+'</g></svg>'+
+    '<span class="chart-north" aria-label="North is up">N <span aria-hidden="true">↑</span></span><span class="chart-scale">5 m</span></div>'+
+    '<div class="atlas-preview"><span class="atlas-user-key"><i></i>You</span><span class="atlas-route-summary"></span></div></div><section class="atlas-index" aria-label="Destinations"><h3>Walk to a destination</h3><div class="map-list">'+sites.map(row).join('')+'</div></section></div>';
+  const summary=body.querySelector('.atlas-route-summary');
+  let shown='';
+  function preview(id){
+    if(id===shown)return;
+    const route=routes.get(id);
+    if(!route)return;
+    shown=id;
+    for(const p of body.querySelectorAll('.chart-itinerary'))p.setAttribute('d',line(route.points));
+    for(const el of body.querySelectorAll('[data-place]'))el.classList.toggle('route-selected',el.dataset.place===id);
+    summary.textContent=landmarks[id].name+' · '+route.metres+' m';
+  }
+  for(const el of body.querySelectorAll('[data-place]')){
+    const id=el.dataset.place;
+    el.onfocus=()=>preview(id);el.onpointerenter=e=>{if(e.pointerType==='mouse')preview(id);};
+    el.onclick=()=>travel(sites.find(s=>s.id===id));
+    if(el.tagName.toLowerCase()==='g')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick();}};
+  }
+  preview(routes.has(selectedId)?selectedId:'perfumer');
 }

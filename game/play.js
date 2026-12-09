@@ -117,7 +117,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
   }
   function refreshHud(){
-    pocket.update({chapter,player,party:activePlayers(),playerId:session?.id||'solo',now:Date.now()+clockOffset,camera:world.camera,
+    pocket.update({chapter,player,party:activePlayers(),playerId:session?.id||'solo',now:Date.now()+clockOffset,
       blocked:!!(folio.isOpen||physical?.isOpen||isModal()||disconnected)});
     $('#play').classList.toggle('folio-open',folio.isOpen);
     $('#objective').textContent=objective(chapter);
@@ -262,12 +262,12 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);world.render();}
+    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);world.render();pocket.frame(player,world.camera,dt);}
   }
   let lastPacket='';
   world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started)caption('intro',voices.intro);
-  return {folio,player,session,interact,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+  return {folio,player,session,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];
       return {fps:sampled>0?Math.round((frameTimes.length-1)*1000/sampled):null,
