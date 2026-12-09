@@ -1,29 +1,73 @@
-"""Verify the village-to-instrument transition and an authoritative physical pour.
-The browser starts from a saved chapter immediately after filing the three witnesses.
-"""
-import json,os,threading
+"""Visit the glassware from a saved workshop and pour the recipe through its controls."""
+import argparse
+from contextlib import ExitStack
 from functools import partial
 from http.server import ThreadingHTTPServer
+import json
+import os
 from pathlib import Path
+import threading
+
 from playwright.sync_api import sync_playwright
 from browser_solo import QuietFiles
-root=Path(__file__).resolve().parents[1]
-snapshot={'chapter':{'version':1,'started':True,'tide':'open','items':['orange','lavender','vanilla'],'seals':['orange','lavender','vanilla'],'inscriptions':['rain','paper','spark'],'cedar':True,'observed':['fresh','noon','dusk'],'blend':[],'bottled':False,'complete':False,'wheel':None,'air':None},'player':{'x':-8,'z':2,'facing':2.4}}
-http=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietFiles,directory=root/'dist'))
-threading.Thread(target=http.serve_forever,daemon=True).start()
-try:
- with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-  try:
-   pg=b.new_page(viewport={'width':960,'height':635});errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
-   pg.add_init_script('localStorage.setItem("first-ferry:solo:v1",'+json.dumps(json.dumps(snapshot))+');')
-   pg.goto('http://127.0.0.1:'+str(http.server_port))
-   def tap(n):pg.get_by_role('button',name=n,exact=True).click()
-   tap('Continue the chapter');pg.locator('#interact').wait_for();pg.keyboard.press('KeyE');tap('Handle the glassware')
-   tap('Select Vanilla pod');tap('Pour into flacon')
-   pg.wait_for_function("""JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.blend.join(',')==='vanilla'""",polling=120,timeout=15000)
-   tap('Return to the village');pg.keyboard.press('KeyE');pg.get_by_text('1 of 6 measures').wait_for()
-   assert not errors,errors
-   print('3D bench reached through E and the folio. Vanilla poured, saved and reflected in the village journal.')
-  finally:b.close()
-finally:http.shutdown();http.server_close()
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAPSHOT = {
+    'chapter': {
+        'version': 1, 'started': True, 'tide': 'open',
+        'items': ['orange', 'lavender', 'vanilla'], 'seals': ['orange', 'lavender', 'vanilla'],
+        'inscriptions': ['rain', 'paper', 'spark'], 'cedar': True,
+        'observed': ['fresh', 'noon', 'dusk'], 'blend': [], 'bottled': False,
+        'complete': False, 'wheel': None, 'air': None,
+    },
+    'player': {'x': -8, 'z': 2, 'facing': 2.4},
+}
+
+
+def run(source_file=None):
+    with ExitStack() as stack:
+        if source_file:
+            url = source_file.resolve().as_uri()
+        else:
+            server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietFiles, directory=ROOT / 'dist'))
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            stack.callback(server.server_close)
+            stack.callback(server.shutdown)
+            url = f'http://127.0.0.1:{server.server_port}'
+        playwright = stack.enter_context(sync_playwright())
+        browser = playwright.chromium.launch(
+            executable_path=os.getenv('CHROMIUM_PATH'),
+            args=['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+        )
+        stack.callback(browser.close)
+        page = browser.new_page(offline=bool(source_file), viewport={'width': 960, 'height': 635})
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        save_key = 'first-ferry:solo:v1'
+        page.add_init_script('localStorage.setItem(' + json.dumps(save_key) + ',' + json.dumps(json.dumps(SNAPSHOT)) + ');')
+        page.goto(url)
+
+        def tap(name):
+            page.get_by_role('button', name=name, exact=True).click()
+
+        tap('Continue the chapter')
+        page.locator('#interact').wait_for()
+        page.keyboard.press('KeyE')
+        tap('Handle the glassware')
+        for material in ('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel'):
+            tap('Select ' + material)
+            tap('Pour into flacon')
+        expected = ['vanilla', 'lavender', 'lavender', 'orange', 'orange', 'orange']
+        page.wait_for_function('key => JSON.parse(localStorage.getItem(key)).chapter.blend.length === 6', arg=save_key)
+        assert page.evaluate('key => JSON.parse(localStorage.getItem(key)).chapter.blend', save_key) == expected
+        tap('Return to the village')
+        page.keyboard.press('KeyE')
+        page.get_by_role('heading', name='Fit the glass stopper', exact=True).wait_for()
+        assert not errors, errors
+        print('Entered the 3D bench, saved all six physical pours and returned to the stopper stage.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--file', type=Path, help='Open a single-file build from disk with networking disabled.')
+    run(parser.parse_args().file)
