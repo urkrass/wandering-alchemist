@@ -1,16 +1,36 @@
-// The same illustrated plates travel in the Pages and single-file editions.
-const art = import.meta.glob('./art/quest/*.webp', {query:'?url',import:'default',eager:true});
+// SVG object diagrams share the same URLs in the web and single-file builds.
+const art = import.meta.glob('./art/quest/*.svg', {query:'?url',import:'default',eager:true});
 export const images = {
   orange:'A curl of orange rind and cut fruit',
   lavender:'A flowering sprig tied with violet thread',
-  vanilla:'Vanilla pods bound in paper',
+  vanilla:'Two cured vanilla pods tied with a single thread',
   chest:'The ferryman’s parcel chest',
-  sluice:'The iron sluice wheel and its rope',
-  flask:'The glass flacon for First Ferry'
+  sluice:'The sluice wheel and threaded spindle',
+  flask:'The glass flacon for First Ferry',
+  treadle:'The foot-operated bellows and air nozzle'
 };
 export function plate(id,cls='') {
-  const src=art['./art/quest/'+id+'.webp'];
+  const src=art['./art/quest/'+id+'.svg'];
   return src ? `<img src="${src}" alt="${images[id]}" class="wa-art ${cls}" draggable="false">` : '';
+}
+
+const iconPaths={
+  location:'<path d="M19 10c0 4.8-7 11-7 11S5 14.8 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>',
+  book:'<path d="M3 5c3.2-1 6.2-.4 9 1.4C14.8 4.6 17.8 4 21 5v13c-3.2-1-6.2-.4-9 1.4C9.2 17.6 6.2 17 3 18zM12 6.4v13"/>',
+  check:'<path d="m5 12 4.5 4.5L19 7"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11.5v5M12 7.8v.1"/>',
+  route:'<path d="m4 10 16-6-6 16-2.4-7.6z"/>',
+  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  left:'<path d="m15 5-7 7 7 7"/>',
+  right:'<path d="m9 5 7 7-7 7"/>',
+  touch:'<path d="M10.5 13V6a1.5 1.5 0 1 1 3 0v5l1-.7c.8-.4 1.6-.2 2.1.4l1-.1c1.5-.1 2.7 1.1 2.4 2.7l-.7 3.6c-.3 1.8-1.8 3.1-3.7 3.1h-2.2c-1.4 0-2.4-.6-3.2-1.6l-3.8-4.5c-.5-.6-.3-1.6.4-2 1.3-.6 2.7 1 3.7 2.1"/>',
+  rain:'<path d="M7 13a4 4 0 1 1 .6-8 5 5 0 0 1 9.3 1.3 3.5 3.5 0 0 1 .4 7h-2M7 16l-1 2m6-3-2 4m7-3-1 2"/>',
+  paper:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h6"/>',
+  spark:'<path d="m13 2-8 12h6l-1 8 9-14h-6z"/>'
+};
+export function icon(name) {
+  return `<svg class="wa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
 }
 
 export const specimens={
@@ -23,28 +43,26 @@ export function stitching(id){
   return `<span class="wa-stitches" style="--thread:${s.tone}" aria-label="${s.stitches} ${s.stitches===1?'stitch':'stitches'}">${'<i aria-hidden="true"></i>'.repeat(s.stitches)}</span>`;
 }
 export function collection(c,selected='') {
-  return `<div class="wa-collection"><div class="wa-subhead"><h3>Elise’s specimens</h3><span>${c.items.length} / 3 in the case</span></div><div class="wa-triptych">${Object.entries(specimens).map(([id,s])=>{
+  return `<div class="wa-collection"><div class="wa-subhead"><h3>Elise’s specimens</h3><span>${c.items.length} of 3 collected</span></div><div class="wa-triptych">${Object.entries(specimens).map(([id,s])=>{
     const has=c.items.includes(id);
-    return `<button type="button" class="wa-specimen-button ${id===selected?'is-selected':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}"><span class="wa-mount" style="--thread:${s.tone}">${plate(id)}${has?'<i class="wa-taken" aria-label="Collected">✓</i>':''}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
+    return `<button type="button" class="wa-specimen-button ${id===selected?'is-selected':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}" ${has?'aria-description="Collected"':''}><span class="wa-mount">${plate(id)}${has?'<span class="wa-taken">'+icon('check')+'</span>':''}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
   }).join('')}</div></div>`;
 }
 export function specimenSheet(id,caption,body='',action=''){
   const s=specimens[id];
-  const figure=id==='lavender'?`<button type="button" class="wa-rub-flower" aria-label="Rub the illustrated lavender sprig" data-kind="tab" data-value="rub">${plate(id)}<span aria-hidden="true">✧</span></button>`:plate(id);
-  return `<div class="wa-spread"><figure class="wa-figure">${figure}<figcaption><em>${s.title}</em><span>${stitching(id)}</span><i class="wa-artist-sign" aria-label="Signed by Elise">Elise</i></figcaption></figure><div class="wa-annotation"><h3>${caption}</h3>${body}${action}</div></div>`;
+  const figure=id==='lavender'?`<button type="button" class="wa-rub-flower" aria-label="Rub the illustrated lavender sprig" data-kind="tab" data-value="rub">${plate(id)}<span class="wa-touch-tip">${icon('touch')}</span></button>`:plate(id);
+  return `<div class="wa-spread"><figure class="wa-figure">${figure}<figcaption><strong>${s.title}</strong>${stitching(id)}</figcaption></figure><div class="wa-annotation"><h3>${caption}</h3>${body}${action}</div></div>`;
 }
 export function mechanism(left,right,active,labels,control) {
-  // Mantle and deck are connected through the same rope or air pipe.
-  const icon=id=>id==='treadle'?`<svg viewBox="0 0 150 94" role="img" aria-label="The foot treadle and brass nozzle"><g stroke="#3f4a3a" stroke-width="2" stroke-linejoin="round"><path fill="#b89963" d="m18 69 16-7 92 3-16 8z"/><path fill="#725643" d="m23 61 5-16 74 9 11 13z"/><path fill="#9f7353" d="m26 46 51-23 35 27-10 8z"/><path fill="#d6ae6b" d="m103 52 34-15 5 3-32 19z"/><path d="m35 49 65 9m-67-5 66 8m-67-4 71 8m-35-43 7 14 11-1z" fill="none"/></g></svg>`:plate(id);
   function instrument(id){
-    if(control?.id!==id)return icon(id);
-    return `<button type="button" class="wa-instrument" data-kind="action" data-type="${control.type}" data-target="${control.target}" aria-label="${control.label}">${icon(id)}</button>`;
+    if(control?.id!==id)return plate(id);
+    return `<button type="button" class="wa-instrument" data-kind="action" data-type="${control.type}" data-target="${control.target}" aria-label="${control.label}">${plate(id)}</button>`;
   }
-  return `<div class="wa-mechanism ${active?'is-working':''}"><figure>${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true"><i></i>→</span><figure>${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
+  return `<div class="wa-mechanism ${active?'is-working':''}"><figure>${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true">${icon('arrow')}</span><figure>${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
 }
 export function crossSection(pressed){
   const parts=[['flesh','Flesh','Press the flesh'],['pith','Pith','Press the pith'],['rind','Rind','Flex the coloured rind']];
-  return `<div class="wa-cross-section"><svg viewBox="0 0 184 115" aria-hidden="true"><g transform="translate(55,56)" class="wa-fruit-regions"><circle data-kind="tab" data-value="rind" r="43" fill="#bb642f" stroke="#78492e"/><circle data-kind="tab" data-value="pith" r="39" fill="#f5daa4"/><circle data-kind="tab" data-value="flesh" r="32" fill="#e49647"/>${Array.from({length:10},(_,i)=>`<g pointer-events="none" transform="rotate(${i*36})"><path d="M0 2 1 32 M4 7 14 24 M6 14 15 27" fill="none" stroke="#f5d192" stroke-width="1.3"/><path d="M0 5 9 25" stroke="#ba622e" stroke-width=".6"/></g>`).join('')}<circle pointer-events="none" r="3" fill="#f4d294"/>${pressed==='flesh'?'<ellipse class="wa-press-mark" cx="-10" cy="-7" rx="13" ry="8" transform="rotate(-28)" fill="#b6612c" opacity=".65"/>':pressed==='pith'?'<path class="wa-press-mark" d="M31 18Q25 32 15 33" stroke="#998977" stroke-width="5" fill="none"/>':''}</g><g pointer-events="none" fill="none" stroke="#7d714e" stroke-width=".9"><path d="M62 51 112 24 138 24 M86 76 108 56 138 56 M96 67 112 89 138 89"/></g></svg><div>${parts.map(([id,label,aria])=>`<button type="button" aria-label="${aria}" aria-pressed="${pressed===id}" data-kind="tab" data-value="${id}">${label}</button>`).join('')}</div></div>`;
+  return `<div class="wa-cross-section"><svg viewBox="0 0 184 115" aria-hidden="true"><g transform="translate(55,56)" class="wa-fruit-regions"><circle data-kind="tab" data-value="rind" r="43" fill="#e67325" stroke="#854628"/><circle data-kind="tab" data-value="pith" r="39" fill="#fff2bd"/><circle data-kind="tab" data-value="flesh" r="32" fill="#ffb657"/>${Array.from({length:10},(_,i)=>`<g pointer-events="none" transform="rotate(${i*36})"><path d="M0 2 1 32 M4 7 14 24 M6 14 15 27" fill="none" stroke="#ffe2a0" stroke-width="1.3"/><path d="M0 5 9 25" stroke="#e99b37" stroke-width=".6"/></g>`).join('')}<circle pointer-events="none" r="3" fill="#fff1ba"/>${pressed==='flesh'?'<ellipse class="wa-press-mark" cx="-10" cy="-7" rx="13" ry="8" transform="rotate(-28)" fill="#b6612c" opacity=".65"/>':pressed==='pith'?'<path class="wa-press-mark" d="M31 18Q25 32 15 33" stroke="#998977" stroke-width="5" fill="none"/>':''}</g><g pointer-events="none" fill="none" stroke="#698074" stroke-width=".9"><path d="M62 51 112 24 138 24 M86 76 108 56 138 56 M96 67 112 89 138 89"/></g></svg><div>${parts.map(([id,label,aria])=>`<button type="button" aria-label="${aria}" aria-pressed="${pressed===id}" data-kind="tab" data-value="${id}">${label}</button>`).join('')}</div></div>`;
 }
 const cedarLines={
   rain:['The rain','Begin with what the rain could not wash away.'],
@@ -52,6 +70,6 @@ const cedarLines={
   spark:['The spark','Finish with the spark that vanishes first.']
 };
 export function rubbings(c) {
-  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>c.inscriptions.includes(id)?`<div class="wa-rub revealed"><span>${name}</span><em>${words}</em></div>`:`<button type="button" class="wa-rub latent" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}"><span>${name}</span><i aria-hidden="true"></i><em>Rub the carving <span class="wa-arrow-drawn" aria-hidden="true"></span></em></button>`).join('')}</div>`;
+  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>c.inscriptions.includes(id)?`<div class="wa-rub revealed"><span class="wa-rub-symbol">${icon(id)}</span><span><strong>${name}</strong><span class="wa-rub-words">${words}</span></span>${icon('check')}</div>`:`<button type="button" class="wa-rub latent" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}"><span class="wa-rub-symbol">${icon(id)}</span><strong>${name}</strong><span class="wa-rub-verb">Rub carving ${icon('right')}</span></button>`).join('')}</div>`;
 }
-export function routeButton(id,label){return `<button class="wa-route" data-kind="track" data-value="${id}" type="button">${label} <span class="wa-arrow-drawn" aria-hidden="true"></span></button>`;}
+export function routeButton(id,label){return `<button class="wa-route" data-kind="track" data-value="${id}" type="button">${icon('route')}${label}</button>`;}
