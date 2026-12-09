@@ -204,6 +204,7 @@ def work(base, code, browsers):
         p.get_by_role('heading',name='The first ferry',exact=True).wait_for()
     a.get_by_role('button',name='Close folio',exact=True).click()
     b.reload(wait_until='domcontentloaded',timeout=90_000)
+    b.locator('#title-screen:not([inert])').wait_for()
     tap(b,'Play with friends')
     tap(b,'Rejoin previous session')
     wait_room(b,'2/4')
