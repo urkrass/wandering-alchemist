@@ -27,3 +27,11 @@ An isolated Chromium scene was rendered before furnishing the rest of the villag
 The camera follows from a fixed high angle. A narrow cutaway around the camera-to-character line preserves orientation beside trees and tall facades. Inside Mara's shop the roof and exterior shell give way to the furnished interior. The sluice basket rises and the water current changes after the river mechanism opens. The flask fills as the player builds the blend and acquires a stopper after bottling.
 
 The shared collision map was checked against the same route planner used by the player. All 90 ordered routes from the entrance and nine sites to the nine site coordinates terminated at the chosen site and passed segment collision checks. The village artwork, flowing water and animation run locally in both solo and cooperative sessions.
+
+## Software rendering
+
+Hardware-accelerated browsers draw the mesh village and animated foliage directly. When Chromium reports a software rasterizer, it renders the original village through two precomputed orthographic views, each carrying colour and 16-bit packed depth. The interior uses a separate cutaway view. The camera reprojects these views exactly as it follows the player. Character meshes, animation, contact shadows, water, dialogue interactions, motes, swifts, workshop mechanisms and the final ceremony still run in real time. Foliage remains still in this mode.
+
+The four colour/depth assets occupy about 1.9 MiB. With a 1152 × 700 CSS viewport and render ratio 0.8, nine warmed scenery frames on the development machine's software renderer took 40–89 ms each, median 53 ms, including a forced pixel read to wait for GPU completion. The first compiled frame took 491 ms. This scenery microbenchmark excludes characters and the interface. See the release QA for whole-game measurements.
+
+To rebake after revising the village, run the Vite development server, install Python Playwright and Pillow, then run `python scripts/bake-environment-plates.py`. Set `CHROMIUM_PATH` for a system browser or use Playwright's installed Chromium. The script captures the full source mesh scene through Three.js.

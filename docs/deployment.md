@@ -2,6 +2,12 @@
 
 The Blueprint provisions one free Node.js web service in Frankfurt. No database is needed. It installs only server production dependencies, starts the Colyseus process from the repository root and probes `/health`. Students can keep playing the solo chapter on Pages while a sleeping server wakes up.
 
+## Deployed school service
+
+The free Frankfurt service's initial deployment reached **Live** on 9 December 2026 at 11:43 UTC. External Chromium checks returned HTTP 200 from the health endpoint and teacher sign-in page. An unauthenticated request to the administrative API returned HTTP 401.
+
+[Public health endpoint](https://wandering-alchemist-classroom-33wa.onrender.com/health) · [Teacher sign-in](https://wandering-alchemist-classroom-33wa.onrender.com/teacher) · [Owner's service dashboard](https://dashboard.render.com/web/srv-dccjte5bedkc73efqda0)
+
 ## First deployment
 
 1. Publish the repository, including `render.yaml`, `server/` and `shared/`, on its `main` branch.

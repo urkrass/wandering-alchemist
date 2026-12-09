@@ -95,14 +95,11 @@ def classroom():
 
 
 def tap(page, label):
-    # Enter uses the same visible control as a pointer, without depending on the
-    # headless GPU's frame cadence for Playwright's pointer-stability checks.
-    page.get_by_role('button', name=label, exact=True).press('Enter')
+    page.get_by_role('button', name=label, exact=True).click()
 
 
 def go(page, site, heading):
     print('Visiting', site, flush=True)
-    page.bring_to_front()
     page.locator('#map-btn').click()
     page.locator(f'.map-list [data-place="{site}"]').click()
     try:
@@ -112,18 +109,18 @@ def go(page, site, heading):
         raise RuntimeError(f'Could not reach {site}: {status}') from exc
 
 
-def work(base, code, browsers):
+def work(base, code, browser):
     errors = []
-    def new_player(browser):
-        context = browser.new_context(viewport={'width':650,'height':470},device_scale_factor=.65)
+    def new_player():
+        context = browser.new_context(viewport={'width':720,'height':560},device_scale_factor=.75)
         p = context.new_page()
-        p.set_default_timeout(60_000)
+        p.set_default_timeout(20_000)
         p.on('pageerror', lambda err: errors.append(str(err)))
         p.goto(base)
         tap(p, 'Play with friends')
         return context, p
 
-    ca, a = new_player(browsers[0])
+    ca, a = new_player()
     a.get_by_role('tab',name='Create a room').click()
     a.locator('#code').fill(code)
     tap(a, 'Create a private village')
@@ -131,7 +128,7 @@ def work(base, code, browsers):
         try:
             page.wait_for_function(
                 "(text)=>document.querySelector('#party').textContent.includes(text)",
-                arg=wanted,polling=100,timeout=90_000)
+                arg=wanted,timeout=90_000)
         except Exception as error:
             detail=' '.join(page.locator(i).text_content() for i in ['#boot-status','#party'])
             notice=page.locator('#room-state')
@@ -139,7 +136,7 @@ def work(base, code, browsers):
             raise RuntimeError('The browser did not enter the room. '+detail+' '+str(errors)) from error
     wait_room(a,'/4')
     invite = re.search(r'Room ([A-Z0-9]{6})', a.locator('#party').inner_text()).group(1)
-    cb, b = new_player(browsers[1])
+    cb, b = new_player()
     b.locator('#code').fill(invite)
     tap(b, 'Join the village')
     for p in (a,b):
@@ -148,12 +145,7 @@ def work(base, code, browsers):
 
     go(a,'perfumer','The last perfumer')
     tap(a,'Take Elise’s field folio')
-    try:
-        b.wait_for_function("document.querySelector('#objective').textContent.includes('Gather')",polling=100,timeout=35_000)
-    except Exception as error:
-        for name, page in [('host',a),('guest',b)]:
-            print(name,page.locator('#objective,#party,#toasts,.wa-message,.wa-leaf h2').all_text_contents(),flush=True)
-        raise RuntimeError('The host could not hand over the shared folio. '+str(errors)) from error
+    b.wait_for_function("document.querySelector('#objective').textContent.includes('Gather')")
     go(b,'market','The orange barrow')
     tap(b,'Flex the coloured rind')
     tap(b,'Turn the seal drum left')
@@ -199,7 +191,7 @@ def work(base, code, browsers):
     for p in (a,b):
         p.get_by_text('First Ferry has crossed the water.',exact=True).wait_for()
         p.get_by_role('heading',name='The first ferry',exact=True).wait_for()
-    b.reload(wait_until='domcontentloaded',timeout=90_000)
+    b.reload()
     tap(b,'Play with friends')
     tap(b,'Rejoin previous session')
     wait_room(b,'2/4')
@@ -219,17 +211,14 @@ def work(base, code, browsers):
 if __name__=='__main__':
     with classroom() as (base, code), sync_playwright() as playwright:
         executable = os.getenv('CHROMIUM_PATH')
-        launch = lambda: playwright.chromium.launch(
+        browser = playwright.chromium.launch(
             executable_path=executable,
             args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle',
                   '--use-angle=swiftshader','--enable-unsafe-swiftshader',
                   '--disable-background-timer-throttling','--disable-renderer-backgrounding',
                   '--disable-backgrounding-occluded-windows'],
         )
-        with contextlib.ExitStack() as resources:
-            browsers=[]
-            for _ in range(2):
-                browser=launch()
-                resources.callback(browser.close)
-                browsers.append(browser)
-            work(base,code,browsers)
+        try:
+            work(base,code,browser)
+        finally:
+            browser.close()

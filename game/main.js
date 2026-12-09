@@ -1,6 +1,6 @@
 import './style.css';
 import {installIcons} from './icons.js';
-import {savedJourney,clearJourney} from './persistence.js';
+import {savedJourney,clearJourney,saveJourney} from './persistence.js';
 import {drawAtlas} from './atlas.js';
 
 const $=selector=>document.querySelector(selector);
@@ -41,6 +41,9 @@ function showSettings(){
   const copy=document.createElement('p');copy.className='controls-info';
   copy.textContent='Walk with WASD or the arrow keys. Hold Shift to run. Click the ground to walk there. Use E to interact, M for the village map, and J for your folio. Escape closes an open page.';body.append(copy);
   if(live){
+    const m=live.performanceStats();
+    if(m.fps){const diagnostic=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Graphics on this device';diagnostic.append(summary);
+      const sample=document.createElement('p');sample.textContent=m.fps+' frames/s over recent play · '+m.width+' × '+m.height+' render pixels'+(m.heap?' · '+m.heap+' MiB JS heap':'');diagnostic.append(sample);body.append(diagnostic);}
     const line=document.createElement('p');line.textContent=room?'Invitation '+room.code+' · '+Object.values(room.state?.players||{}).filter(p=>p.connected).length+' in the village.':'Solo progress is saved on this browser.';body.append(line);
     const actions=document.createElement('div');actions.className='session-actions';body.append(actions);
     addButton(actions,'Return to title',()=>leaveGame());
@@ -88,7 +91,7 @@ function ended(message){
   const p=document.createElement('p');p.textContent=message||'Your party has left the village.';body.append(p);
   addButton(body,'Return to title',leaveGame);
   addButton(body,'Continue this journey solo',()=>{
-    const captured=live.exportSave();leaveGame().then(()=>{import('./persistence.js').then(({saveJourney})=>{saveJourney(captured.chapter,captured.player);start();});});
+    const captured=live.exportSave();leaveGame().then(()=>{saveJourney(captured.chapter,captured.player);start();});
   });
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }

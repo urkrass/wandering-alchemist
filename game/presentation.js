@@ -43,7 +43,7 @@ export async function newActor(role,slot=0){
     }else{
       const shape=new T.Shape().moveTo(-.15,.18).lineTo(.14,.18).lineTo(.16,-.06).lineTo(.23,-.36).quadraticCurveTo(0,-.40,-.22,-.35).lineTo(-.16,-.08).closePath();
       const apron=mesh(new T.ShapeGeometry(shape),role==='perfumer'?'#b99c81':role==='gardener'?'#7c6a4b':'#5c6b6c');
-      apron.position.z=.25;apron.rotation.x=-.12;
+      apron.position.z=.34;apron.rotation.x=-.17;
     }
   }
   if(role==='traveller'){

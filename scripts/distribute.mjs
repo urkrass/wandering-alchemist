@@ -3,7 +3,7 @@ const folders = ['sdk/v1','examples'];
 for (const path of folders) await cp(path, 'dist/' + path, {recursive:true});
 await mkdir('dist/docs', {recursive:true});
 for (const name of await readdir('docs')) {
-  if (name.startsWith('classroom')) await cp('docs/'+name, 'dist/docs/'+name, {recursive:true});
+  if (name.startsWith('classroom') || name === 'media') await cp('docs/'+name, 'dist/docs/'+name, {recursive:true});
 }
 if (process.env.VITE_MULTIPLAYER_URL) {
   const url = new URL(process.env.VITE_MULTIPLAYER_URL);

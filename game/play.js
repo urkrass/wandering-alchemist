@@ -20,6 +20,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,stepTime=0,hudTime=0;
   let route=[],approach=null,disconnected=false,dead=false,requestId=0,subTimer=0;
   let lowFrames=0,frameWindow=0;
+  const frameTimes=[];
   let clockOffset=snapshot?snapshot.time-Date.now():0;
   const keys=new Set(),remotes=new Map(),unsub=[],requests=new Map();
   const world=createWorld(canvas,{low:window.devicePixelRatio>2.6});
@@ -27,9 +28,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   try{
     const variants=['traveller','traveller','traveller','traveller'];
     const slot=snapshot?.players[session?.id]?.slot||0;
-    hero=await newActor(variants[slot],slot);
-    folk=await Promise.all(npcIds.map((id,i)=>newActor(id,i+4)));
-    sound=await openSound(volumes);
+    [hero,folk,sound]=await Promise.all([newActor(variants[slot],slot),Promise.all(npcIds.map((id,i)=>newActor(id,i+4))),openSound(volumes),world.ready]);
   }catch(error){world.dispose();throw error;}
   world.scene.add(hero.root,...folk.map(n=>n.root));
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
@@ -179,6 +178,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   function frame(time){
     if(dead)return;raf=requestAnimationFrame(frame);now=time;
     const wallDt=lastTime?(time-lastTime)/1000:.016;
+    frameTimes.push(time);
+    while(frameTimes.length>2 && frameTimes[0]<time-6000)frameTimes.shift();
     const dt=Math.min(wallDt,.22);lastTime=time;elapsed+=dt;
     if(wallDt>.055)lowFrames++;
     if(++frameWindow>=48){
@@ -215,6 +216,11 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started)caption('intro',voices.intro);
   return {folio,player,session,interact,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+    performanceStats(){
+      const sampled=frameTimes.at(-1)-frameTimes[0];
+      return {fps:sampled>0?Math.round((frameTimes.length-1)*1000/sampled):null,
+        width:canvas.width,height:canvas.height,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
+    },
     exportSave:()=>({chapter,player:{...player}}),
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
