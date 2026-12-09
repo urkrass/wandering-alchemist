@@ -13,8 +13,9 @@ import {drawAtlas} from './atlas.js';
 const $=selector=>document.querySelector(selector);
 const sheet=$('#sheet'), body=$('#sheet-body'), title=$('#title-screen'), play=$('#play');
 const loader=$('#journey-loading'), loadingStatus=$('#journey-loading-status');
-function showLoading(message){
+function showLoading(message,scene='ferry'){
   loader.removeAttribute('data-leaving');
+  loader.dataset.scene=scene;
   loadingStatus.textContent=message;
   loader.hidden=false;
 }
@@ -188,7 +189,9 @@ async function start(session=null,{resume=false}={}){
   const label=$('#solo'),status=$('#boot-status');label.disabled=true;$('#coop').disabled=true;
   const restore=session?null:savedJourney();
   title.inert=true;
-  showLoading(resume||restore||session?.state?.quest?.started?'Entering the village…':'Preparing the opening…');
+  const goingStraightToVillage=resume||restore||session?.state?.quest?.started;
+  if(goingStraightToVillage)showLoading('Entering the village…','village');
+  else showLoading('Preparing the opening…');
   status.textContent='';dismiss();
   let engine;
   try{
@@ -206,7 +209,7 @@ async function start(session=null,{resume=false}={}){
         const {playOpeningCinematic}=await import('./opening-cinematic.js');
         await playOpeningCinematic({
           volume:volumes.dialogue,musicVolume:volumes.music,signal:controller.signal,
-          onExit:()=>showLoading('Entering the village…')
+          onExit:()=>showLoading('Entering the village…','village')
         });
         openingShown=true;
       }catch(error){
@@ -214,7 +217,7 @@ async function start(session=null,{resume=false}={}){
       }finally{unsubscribe?.();}
       if(controller.signal.aborted)throw Error('The classroom room closed before the chapter began.');
     }
-    showLoading('Entering the village…');
+    showLoading('Entering the village…','village');
     play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
     live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,
       isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});

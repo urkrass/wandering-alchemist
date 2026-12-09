@@ -30,6 +30,14 @@ def check_map(page, width, height, url):
     if small:
         fold.click()
     expect(label).to_have_text('Mara')
+    plate = page.locator('.pocket-chart .chart-aerial').get_attribute('href')
+    assert page.locator('.pocket-chart').evaluate("""async (chart, source) => {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        const {width, height} = chart.viewBox.baseVal;
+        return image.naturalWidth === 3 * width && image.naturalHeight === 3 * height;
+    }""", plate)
     expect(arrow).to_be_hidden()
     expect(caption).to_be_hidden()
     fold.click()
@@ -38,6 +46,7 @@ def check_map(page, width, height, url):
     expect(fold).to_have_attribute('aria-expanded', 'false', timeout=45000)
     page.get_by_role('button', name='Open full village map').click()
     expect(page.locator('#sheet[open]')).to_be_visible()
+    expect(page.locator('.village-chart .chart-aerial')).to_have_attribute('href', plate)
     expect(arrow).to_be_hidden()
     if not small:
         page.locator('button[data-place="perfumer"]').click()

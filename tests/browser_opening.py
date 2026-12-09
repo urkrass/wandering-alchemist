@@ -25,6 +25,7 @@ def run():
         expect(opening).to_have_attribute('data-renderer', 'canvas', timeout=30000)
         expect(opening.locator('canvas')).to_be_visible()
         expect(opening.locator('video, img')).to_have_count(0)
+        page.wait_for_function("document.querySelector('.opening-cinematic audio[data-track=narration]')?.duration > 0")
         caption = opening.locator('.opening-caption')
         expect(caption).to_contain_text('First Ferry')
         opening.get_by_role('button', name='Pause', exact=True).click()
@@ -49,8 +50,9 @@ def run():
         fresh.goto(base)
         fresh.evaluate("""() => {
             window.loadingSteps = [];
+            const loader = document.querySelector('#journey-loading');
             const status = document.querySelector('#journey-loading-status');
-            new MutationObserver(() => window.loadingSteps.push(status.textContent))
+            new MutationObserver(() => window.loadingSteps.push([status.textContent, loader.dataset.scene]))
                 .observe(status, {subtree:true, childList:true, characterData:true});
         }""")
         fresh.get_by_role('button', name='Begin the chapter').click()
@@ -59,7 +61,9 @@ def run():
         expect(fresh.locator('#play:not([aria-busy])')).to_be_visible()
         expect(fresh.locator('.opening-cinematic')).to_be_hidden()
         expect(fresh.locator('#journey-loading')).to_be_hidden()
-        assert fresh.evaluate("loadingSteps.includes('Preparing the opening…') && loadingSteps.includes('Entering the village…')")
+        assert fresh.evaluate("loadingSteps.some(([message, scene]) => message === 'Preparing the opening…' && scene === 'ferry')")
+        assert fresh.evaluate("loadingSteps.some(([message, scene]) => message === 'Entering the village…' && scene === 'village')")
+        fresh.wait_for_function("[...document.querySelectorAll('#journey-loading .journey-art')].every(image => image.naturalWidth > 0)")
         assert not errors, errors
         browser.close()
         print('Opening progresses, skips with Escape, and stays out of saved chapters.')

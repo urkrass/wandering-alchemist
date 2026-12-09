@@ -19,16 +19,16 @@ class QuietFiles(SimpleHTTPRequestHandler):
         pass
 
 
-def measure(frames):
+def measure(frames, reduced=False):
     angles, steps, rates = [], [], []
-    for (t, x, y, heading, side), (tt, xx, yy, new_heading, next_side) in zip(frames, frames[1:]):
+    for (t, x, y, heading, px, py), (tt, xx, yy, new_heading, qx, qy) in zip(frames, frames[1:]):
         if tt - t > 100:
             continue
         delta = abs(math.remainder(new_heading-heading, math.tau))
         angles.append(delta)
         rates.append(delta / max(.001, (tt-t)/1000))
-        if side == next_side:
-            steps.append(math.hypot(xx-x, yy-y))
+        if not reduced or delta < .001:
+            steps.append(math.hypot((xx-qx)-(x-px), (yy-qy)-(y-py)))
     return dict(frames=len(frames), movingFrames=sum(a>.001 for a in angles),
                 maxDegrees=round(math.degrees(max(angles)), 2),
                 maxTurnRadPerSec=round(max(rates), 2), maxStepPx=round(max(steps, default=0), 2))
@@ -60,9 +60,12 @@ def run(browser, url, reduced, compare):
       const arrow=document.querySelector('.quest-compass');
       function sample(t){
         if (!arrow.hidden && getComputedStyle(arrow).visibility==='visible'){
-          const matrix=new DOMMatrixReadOnly(getComputedStyle(arrow).transform);
+          const style=getComputedStyle(arrow);
+          const matrix=new DOMMatrixReadOnly(style.transform);
           const x=matrix.e+arrow.clientWidth/2,y=matrix.f+arrow.clientHeight/2;
-          pointerFrames.push([t,x,y,Math.atan2(matrix.b,matrix.a),x<innerWidth/2?'left':'right']);
+          const px=parseFloat(style.getPropertyValue('--pivot-x'))||innerWidth/2;
+          const py=parseFloat(style.getPropertyValue('--pivot-y'))||innerHeight/2;
+          pointerFrames.push([t,x,y,Math.atan2(matrix.b,matrix.a),px,py]);
         }
         requestAnimationFrame(sample);
       }
@@ -83,9 +86,14 @@ def run(browser, url, reduced, compare):
         page.wait_for_timeout(700)
         frames = page.evaluate('pointerFrames.splice(0)')
         if not compare:
-            assert all(math.cos(heading) <= .25 if side == 'left' else math.cos(heading) >= -.25
-                       for _, _, _, heading, side in frames), 'guidance turned inward'
-        reselection = measure(frames)
+            for _, x, y, heading, px, py in frames:
+                dx, dy = x-px, y-py
+                radius = math.hypot(dx, dy)
+                assert radius > 27, 'chevron overlaps the traveller'
+                assert (dx*math.cos(heading)+dy*math.sin(heading))/radius > .997, (x, y, heading, px, py)
+                if reduced:
+                    assert abs(math.remainder(heading, math.pi/4)) < .001, 'reduced motion interpolated the bearing'
+        reselection = measure(frames, reduced)
     finally:
         if not compare:
             page.keyboard.up('ArrowUp')
@@ -102,14 +110,14 @@ def run(browser, url, reduced, compare):
     expect(arrow).to_be_visible()
     page.get_by_role('heading', name='The sluice wheel', exact=True).wait_for(timeout=45000)
     expect(arrow).to_be_hidden()
-    walking = measure(page.evaluate('pointerFrames.splice(0)'))
+    walking = measure(page.evaluate('pointerFrames.splice(0)'), reduced)
     assert not errors, errors
     print(json.dumps({'reducedMotion':reduced,'reselection':reselection,'walking':walking}),flush=True)
     if not compare:
         for result in (reselection,walking):
             assert result['frames'] > 15, result
             if reduced:
-                assert result['maxStepPx'] < .1, result
+                assert result['maxStepPx'] < 4, result
             else:
                 assert result['maxTurnRadPerSec'] <= 6.4, result
                 assert result['maxStepPx'] < 16, result

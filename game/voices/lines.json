@@ -1,8 +1,8 @@
 {
   "intro": {
     "speaker": "Narrator",
-    "voice": "bm_fable",
-    "seconds": 7.506,
+    "voice": "pocket-tts:charles",
+    "seconds": 7.32,
     "text": "Every year, when the ferry came home, the village wore the same perfume. This spring, nobody can remember it."
   },
   "mara_start": {
@@ -49,8 +49,8 @@
   },
   "ending": {
     "speaker": "Narrator",
-    "voice": "bm_fable",
-    "seconds": 6.848,
+    "voice": "pocket-tts:charles",
+    "seconds": 5.0,
     "text": "The next ferry carried no formula. A small bottle crossed in every coat."
   }
 }

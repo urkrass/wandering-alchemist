@@ -6,27 +6,31 @@
   <meta name="description" content="Explore a perfumer’s village alone or with friends in a 3D adventure. Find the forgotten fragrance of First Ferry.">
   <title>The Wandering Alchemist · The Last Perfumer</title>
   <style>
-    #journey-loading{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#203330;color:#f7f4e9;opacity:1;transition:opacity .24s ease-out;font-family:system-ui,sans-serif}
+    #journey-loading{position:fixed;inset:0;z-index:100;display:grid;align-items:end;background:#172a31;color:#fff5db;opacity:1;transition:opacity .26s ease-out;overflow:hidden}
     #journey-loading[hidden]{display:none}
     #journey-loading[data-leaving]{opacity:0;pointer-events:none}
-    .journey-loading-content{display:grid;justify-items:center;gap:14px;width:min(80vw,340px);text-align:center}
-    .journey-loading-content svg{width:54px;height:54px;color:#c4d9ca}
-    .journey-loading-content strong{font-size:clamp(24px,5.6vw,34px);letter-spacing:-.04em;font-weight:580}
-    .journey-loading-content p{margin:0;color:#c4d9ca;font-size:14px}
-    .journey-loading-track{width:100px;height:3px;overflow:hidden;border-radius:4px;background:#3d564b;margin-top:9px}
-    .journey-loading-track::after{content:"";display:block;width:43%;height:100%;border-radius:4px;background:#bdd4bf;animation:journey-progress 1.45s ease-in-out infinite alternate}
-    @keyframes journey-progress{from{transform:translateX(0)}to{transform:translateX(132%)}}
-    @media(prefers-reduced-motion:reduce){#journey-loading{transition:none}.journey-loading-track::after{animation:none;transform:translateX(66%)}}
+    #journey-loading[data-scene=village]{background:#2c3930}
+    .journey-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 48%;transition:opacity .35s ease}
+    .journey-art-arrival{opacity:0;object-position:56% 47%}
+    #journey-loading[data-scene=village] .journey-art-arrival{opacity:1}
+    #journey-loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#13232ccc,transparent 70%),linear-gradient(0deg,#101e26ed,transparent 55%);pointer-events:none}
+    .journey-loading-content{position:relative;z-index:1;margin:0 clamp(22px,6vw,116px) clamp(30px,8vh,96px);width:min(564px,calc(100vw - 44px))}
+    .journey-loading-content strong{display:block;font:400 clamp(46px,7.6vw,110px)/.90 Georgia,serif;letter-spacing:-.066em;text-wrap:balance;text-shadow:0 2px 16px #0c1d2480}
+    .journey-loading-content p{margin:clamp(16px,3vh,26px) 0 11px;color:#f2e6ce;font:520 14px/1.4 'Roboto Variable',system-ui,sans-serif}
+    .journey-loading-track{width:92px;height:2px;overflow:hidden;background:#ecddbf4d}
+    .journey-loading-track::after{content:"";display:block;width:34%;height:100%;background:#f2d89d;animation:journey-current 1.5s ease-in-out infinite alternate}
+    @keyframes journey-current{from{transform:translateX(0)}to{transform:translateX(194%)}}
+    @media(max-aspect-ratio:4/5){.journey-art{object-position:53% 50%}#journey-loading::after{background:linear-gradient(0deg,#0e1e27f5,transparent 68%),linear-gradient(90deg,#12242b49,transparent 70%)}}
+    @media(max-height:450px){.journey-loading-content{margin-bottom:18px}.journey-loading-content strong{font-size:clamp(36px,10vh,76px)}}
+    @media(prefers-reduced-motion:reduce){#journey-loading,.journey-art{transition:none}.journey-loading-track::after{animation:none;transform:translateX(97%)}}
   </style>
 </head>
 <body>
-<div id="journey-loading">
+<div id="journey-loading" data-scene="ferry">
+  <img class="journey-art" src="./game/art/loading-ferry.webp" alt="" fetchpriority="high">
+  <img class="journey-art journey-art-arrival" src="./game/art/loading-village.webp" alt="" decoding="async" fetchpriority="low">
   <div class="journey-loading-content">
-    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M20 7h8m-7 0v11l-8 8v10a4 4 0 0 0 4 4h14a4 4 0 0 0 4-4V26l-8-8V7M14 29c7-4 13 4 20 0"/>
-      <path d="M28 3h-8a2 2 0 0 0 0 4h8a2 2 0 0 0 0-4Z"/>
-    </svg>
-    <strong>The Last Perfumer</strong>
+    <strong>The Last<br>Perfumer</strong>
     <p id="journey-loading-status" role="status">Preparing the chapter…</p>
     <div class="journey-loading-track" aria-hidden="true"></div>
   </div>

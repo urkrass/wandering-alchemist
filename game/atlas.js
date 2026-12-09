@@ -13,7 +13,7 @@ export function drawAtlas(body,player,travel,tracked){
   function pin(site){
     const mark=landmarks[site.id],x=chartX(site.x),y=chartY(site.z);
     return `<g class="map-point" data-place="${site.id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="Walk to ${mark.name}">
-      <title>${mark.name}</title><circle class="chart-hit" r="10"/><circle class="chart-dot" r="6.3"/>
+      <title>${mark.name}</title><circle class="chart-hit" r="12"/><circle class="chart-dot" r="6.3"/>
       <text class="chart-site-label" y=".15" aria-hidden="true">${mark.number}</text></g>`;
   }
   function row(site){
@@ -30,7 +30,7 @@ export function drawAtlas(body,player,travel,tracked){
     <span class="chart-north" aria-label="North is up">N <span aria-hidden="true">↑</span></span><span class="chart-scale">5 m</span></div>
     <div class="atlas-preview"><span class="atlas-user-key"><i aria-hidden="true"></i>You</span><span class="atlas-route-summary"></span></div>
     </div><section class="atlas-index" aria-label="Destinations">
-      <h3>Walk to a destination</h3><div class="map-list">${sites.map(row).join('')}</div>
+      <h3>Destinations</h3><div class="map-list">${sites.map(row).join('')}</div>
     </section></div>`;
   const summary=body.querySelector('.atlas-route-summary');
   let shown='';

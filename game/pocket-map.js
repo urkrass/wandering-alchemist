@@ -22,7 +22,7 @@ function dots(group,items){
 export function createPocketMap({hud,onFullMap}){
   const panel=document.createElement('section');panel.className='pocket-plan';panel.setAttribute('aria-label','Pocket map');
   panel.innerHTML='<div class="pocket-bar"><button type="button" class="pocket-fold" aria-controls="pocket-paper">'+glyph('map')+'<span>Pocket map</span>'+glyph('chevron',16)+'</button><button type="button" class="pocket-expand" title="Open full village map" aria-label="Open full village map">'+glyph('expand',18)+'</button></div>'+
-    '<div id="pocket-paper"><svg class="pocket-chart" viewBox="'+chartBox+'" aria-label="North-up map of your position, companions and route" role="img">'+baseChart(true)+
+    '<div id="pocket-paper"><svg class="pocket-chart" viewBox="'+chartBox+'" aria-label="North-up map of your position, companions and route" role="img">'+baseChart()+
     '<path class="chart-itinerary route-underlay"/><path class="pocket-route chart-itinerary route-overlay"/><g class="pocket-other-goals"></g><g class="pocket-friends"></g>'+
     '<g class="pocket-dest"><circle r="9"/><circle r="3"/></g><g class="pocket-you"><g transform="scale(1.85)">'+playerPin+'</g></g><g class="pocket-north" transform="translate(382 25)"><path d="m0-12 8 17-8-4-8 4z"/><title>North</title></g></svg>'+
     '<div class="pocket-bearing"><span class="pocket-track-label" aria-live="polite"></span><span class="pocket-range"></span><button aria-label="Track next ingredient" type="button" class="pocket-next">'+glyph('cycle',18)+'</button></div></div>';
@@ -35,7 +35,7 @@ export function createPocketMap({hud,onFullMap}){
   const guide=routeGuide(),filter=bearingFilter(),position=new Vector3(),aim=new Vector3();
   const media=matchMedia('(prefers-reduced-motion:reduce)');
   let folded=readFolded(),options=[],selected='',manual=null,target=null,blocked=true;
-  let signature='',width=0,height=0,linger=0,side=1,sideFade=1;
+  let signature='',width=0,height=0,linger=0;
   function showFold(){
     paper.hidden=folded;panel.classList.toggle('pocket-folded',folded);
     fold.setAttribute('aria-expanded',String(!folded));fold.title=folded?'Unfold pocket map':'Fold pocket map';
@@ -102,28 +102,24 @@ export function createPocketMap({hud,onFullMap}){
     const moving=player.animation==='walk'||player.animation==='run';
     const reduced=media.matches;
     linger=moving ? .35 : reduced ? 0 : Math.max(0,linger-dt);
-    arrow.hidden=!linger;
     position.set(player.x,.14,player.z).project(camera);aim.set(next.x,.14,next.z).project(camera);
     const dx=(aim.x-position.x)*width,dy=(position.y-aim.y)*height;
-    if(Math.hypot(dx,dy)<.01)return;
+    if(Math.hypot(dx,dy)<.01){arrow.hidden=true;return;}
     const angle=filter(Math.atan2(dy,dx),dt,reduced);
-    const horizontal=Math.cos(angle);
-    // Use two stable slots outside the silhouette. Near vertical, retain
-    // the previous slot so the chevron does not shuttle around the traveller.
-    const nextSide=Math.abs(horizontal)>.24?Math.sign(horizontal):side;
-    if(side!==nextSide){
-      side=nextSide;
-      sideFade=reduced||arrow.hidden?1:0;
-    }
-    if(arrow.hidden)return;
-    arrow.style.opacity=String(sideFade*(moving?1:linger/.35));
-    sideFade=Math.min(1,sideFade+dt*7.5);
+    if(!linger){arrow.hidden=true;return;}
+    arrow.style.opacity=String(moving?1:linger/.35);
     const crown=aim.set(player.x,1.86,player.z).project(camera);
     const figureHeight=Math.max(1,(crown.y-position.y)*height/2);
-    const gap=Math.max(29,figureHeight*.60+12);
-    const x=(reduced?width/2:(position.x+1)*width/2)+side*gap;
-    const y=(reduced?height/2:(1-position.y)*height/2)-figureHeight*.46;
-    arrow.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%) rotate('+angle.toFixed(5)+'rad)';
+    const pivotX=(1+position.x+(crown.x-position.x)*.49)*width/2;
+    const pivotY=(1-position.y)*height/2-figureHeight*.49;
+    // Intersect the heading with an ellipse just outside the traveller.
+    // Rotating around the projected torso keeps the tip pointed away.
+    const rx=Math.max(28,figureHeight*.49+12),ry=Math.max(30,figureHeight*.55+13);
+    const radius=1/Math.hypot(Math.cos(angle)/rx,Math.sin(angle)/ry);
+    arrow.style.setProperty('--pivot-x',pivotX.toFixed(2)+'px');
+    arrow.style.setProperty('--pivot-y',pivotY.toFixed(2)+'px');
+    arrow.style.transform=`translate3d(var(--pivot-x),var(--pivot-y),0) translate(-50%,-50%) rotate(${angle.toFixed(5)}rad) translateX(${radius.toFixed(2)}px)`;
+    arrow.hidden=false;
   }
   return {update,frame,track,current:()=>target,dispose(){observer.disconnect();panel.remove();arrow.remove();}};
 }

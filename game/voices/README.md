@@ -1,28 +1,29 @@
 # Voices of First Ferry
 
-Nine original, pre-rendered dialogue takes use the chapter text in `shared/chapter.js`. The game downloads the audio during play. Speech synthesis runs only during asset production.
+The game plays prerecorded dialogue and narration. The chapter dialogue uses the text in `shared/chapter.js`, and the cinematic uses `game/art/opening/cues.json`. Speech synthesis runs during asset production.
 
-| Role | Kokoro preset | Direction |
+| Role | Voice preset | Direction |
 | --- | --- | --- |
-| Narrator | bm_fable | The storyteller introduces the old custom, then returns for the epilogue. |
-| Mara | bf_emma | Measured phrasing for the perfumer. The last line leaves space between recollections. |
-| Ines | af_bella | A quicker, clear delivery in the lavender garden. |
-| Neri | bm_daniel | Direct and practical at the sluice, then slower on discovering the intact jar. |
-| Elise | bf_isabella | An intimate reading of the inscription on the ferry board. |
+| Narrator | Pocket TTS `charles` | Leaves room for the spring ritual to sink in before the story turns to Elise's notes and Mara. |
+| Mara | Kokoro `bf_emma` | Measured phrasing for the perfumer. The last line leaves space between recollections. |
+| Ines | Kokoro `af_bella` | A quicker, clear delivery in the lavender garden. |
+| Neri | Kokoro `bm_daniel` | Direct and practical at the sluice, then slower on discovering the intact jar. |
+| Elise | Kokoro `bf_isabella` | An intimate reading of the inscription on the ferry board. |
 
-The filenames match the nine keys in `voices`. Exact subtitles and durations are in `lines.json`. The nine in-game recordings total 55.8 seconds. Each is mono Opus, encoded in Ogg at 48 kbit/s from 24 kHz synthesis. The mix uses a 64 Hz high-pass filter, programme loudness normalization and short natural pauses. The word “wind” at the sluice uses its verb pronunciation.
+The filenames match the nine keys in `voices`, and `lines.json` records each line's exact text and duration. The seven character tracks use 48 kbit/s mono Opus. The three narrator tracks use 64 kbit/s mono Opus. Each narration is a continuous reading with a 60 Hz high-pass filter and a single level adjustment. The word “wind” at the sluice uses its verb pronunciation.
 
 ## Model and generation provenance
 
+- Pocket TTS 4.0.1 synthesized the narrator with the English October 2026 model and the published `charles` preset. The MIT runtime and CC BY 4.0 preset-only weights come from Kyutai. The preset is derived from CSTR VCTK Corpus v0.92 by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh, under CC BY 4.0. [Runtime](https://github.com/kyutai-labs/pocket-tts) · [Preset-only weights](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/tree/a7056f505a4a8ca72d8b5fb1440071d6f1a35739) · [Kyutai voice presets](https://huggingface.co/kyutai/tts-voices) · [CSTR VCTK Corpus](https://doi.org/10.7488/ds/2645) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M) and its released voice presets are supplied under Apache-2.0. The [cast list](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) documents the presets. The original audio model card credits [Koniwa tnc](https://github.com/koniwa/koniwa) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and the [SIWIS corpus](https://datashare.ed.ac.uk/handle/10283/2353) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) among its training sources.
 - The local inference wrapper [kokoro-onnx 0.6.1](https://github.com/thewh1teagle/kokoro-onnx) is MIT-licensed. Its [model-files-v1.0 release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) supplies the fp16 CPU-compatible model and voices. The game includes the generated recordings and the generator source. The voice model, phonemizer and synthesis runtime are development dependencies, obtained separately if regenerating the cast.
 - The published dialogue text is original. This production used the released presets with no recordings of students, staff or named performers. No paid service or recurring generation fee is required.
 
 ## Reproduce
 
-Install Python 3.12, `kokoro-onnx==0.6.1`, Node and FFmpeg with libopus. Download `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` from the model-files-v1.0 release. Run `python game/voices/render.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin`. The script gets its dialogue directly from the authoritative chapter module and emits the Ogg recordings and manifest beside this file.
+Install Python 3.12, `kokoro-onnx==0.6.1`, Node and FFmpeg with libopus. Download `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` from the model-files-v1.0 release. Run `python game/voices/render.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin`. The script reads the chapter module and writes the seven character Ogg files and updated dialogue manifest.
 
-The opening cinematic uses a separately directed recording of the same narrator. Run `python scripts/render-narration.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin` from the repository root after the chapter render. The script uses FFmpeg with rubberband for formant-preserving pitch changes, records the opening and epilogue, and synchronizes both cue files to the revised audio.
+For the narrator, install CPU PyTorch 2.8 and `pocket-tts==4.0.1` in a Python 3.12 environment. Run `HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/render-narration.py` at the repository root with FFmpeg and libopus available. The first run downloads the public preset-only model and voice state. The script writes the narration and exact track durations. If editing the opening script or changing the model, align each shot in `game/art/opening/cues.json` with the new reading before building the game.
 
 | Input | SHA-256 |
 | --- | --- |
@@ -31,4 +32,4 @@ The opening cinematic uses a separately directed recording of the same narrator.
 
 ## Recording checks
 
-All nine finished files were decoded with FFmpeg. A separate English speech recognizer (faster-whisper 1.2.1, Whisper base.en on CPU) transcribed the decoded Opus mixes without being given the source text. The first ferryman take blurred “flood chest”. Three readings were compared and both Neri lines were recast with bm_daniel. The final transcription recovered all instructional wording for the wheel and latch. Across the cast, eight of nine scripts matched after ignoring punctuation and capitalization; the recognizer transcribed “round” as “around” in Ines’s line. The measured sample peaks of the nine decoded recordings stayed below 0.82 full scale. These are acoustic and recognition checks. No human listening panel participated.
+FFmpeg decoded all three finished narration files. Whisper base.en recovered the complete script for each of them without a source-text prompt. The 19.09-second opening cuts between spoken beats. The next lines enter about a quarter of a second after the camera cuts. True peaks in the decoded tracks ranged from −2.0 to −1.7 dBFS. The separate character-track transcript recovered the directions for the wheel and latch and rendered “round” as “around” in Ines’s line. These checks cover decoding, loudness, transcription and timing.

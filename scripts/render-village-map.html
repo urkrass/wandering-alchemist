@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas aria-label="Orthographic capture of the game village"></canvas>
+<script type="module">
+import * as T from 'three';
+import {createWorld} from '../game/world.js';
+import {mapBounds,chartWidth,chartHeight} from '../game/art/chart-projection.js';
+
+const canvas=document.querySelector('canvas');
+const world=createWorld(canvas,{bake:true});
+await world.ready;
+const {scene,renderer}=world;
+const {west,east,north,south}=mapBounds;
+const centreX=(east+west)/2,centreZ=(south+north)/2;
+const halfWidth=(east-west)/2,halfHeight=(south-north)/2;
+const camera=new T.OrthographicCamera(-halfWidth,halfWidth,halfHeight,-halfHeight,.1,120);
+camera.position.set(centreX,60,centreZ);
+camera.up.set(0,0,-1);
+camera.lookAt(centreX,0,centreZ);
+camera.layers.enable(1);
+world.update(0,0,{x:0,z:0},{tide:'closed'});
+scene.fog=null;
+const sun=scene.children.find(node=>node.isDirectionalLight&&node.castShadow);
+sun.position.set(-15,42,13);
+sun.intensity=2.1;
+const sky=scene.children.find(node=>node.isHemisphereLight);
+sky.intensity=1.7;
+renderer.setPixelRatio(1);
+renderer.setSize(chartWidth*3,chartHeight*3,false);
+window.captureVillageMap=()=>{
+  renderer.shadowMap.needsUpdate=true;
+  renderer.render(scene,camera);
+  return canvas.toDataURL('image/webp',.88);
+};
+document.body.dataset.ready='yes';
+</script>

@@ -1,4 +1,4 @@
-"""Bake the chapter dialogue with Kokoro 1.0. Usage: python render.py MODEL VOICES.
+"""Bake the character dialogue with Kokoro 1.0. Usage: python render.py MODEL VOICES.
 
 Requires Node, ffmpeg with libopus, kokoro-onnx==0.6.1 and its CPU dependencies.
 Model and voice file provenance are in README.md. Neither is shipped to browsers.
@@ -20,7 +20,6 @@ ROOT = HERE.parents[1]
 # One consistent actor per character. Speeds and inter-sentence beats are directed
 # independently so emotional lines have time to land without long empty tails.
 TAKES = {
-    "intro":       ("Narrator", "bm_fable",    "en-gb",  0.98, [0.24]),
     "mara_start":  ("Mara",    "bf_emma",     "en-gb",  0.92, [0.21, 0.19, 0.33]),
     "mara_still":  ("Mara",    "bf_emma",     "en-gb",  0.97, [0.18, 0.25]),
     "mara_end":    ("Mara",    "bf_emma",     "en-gb",  0.90, [0.34, 0.25, 0.29]),
@@ -28,7 +27,6 @@ TAKES = {
     "neri_river":  ("Neri",    "bm_daniel",   "en-gb",  0.95, [0.21]),
     "neri_open":   ("Neri",    "bm_daniel",   "en-gb",  0.92, [0.24]),
     "elise_cedar": ("Elise",   "bf_isabella", "en-gb",  0.96, [0.25]),
-    "ending":      ("Narrator","bm_fable",    "en-gb",  0.95, [0.32]),
 }
 
 def pcm_line(model, text, role, voice, lang, speed, beats):
@@ -67,9 +65,15 @@ def main():
     model=Kokoro.from_session(inference, args.voices)
     lines=json.loads(subprocess.check_output(["node","--input-type=module","-e",
         "import {voices} from './shared/chapter.js'; console.log(JSON.stringify(voices));"], cwd=ROOT))
-    assert lines.keys()==TAKES.keys(),"Update the cast when adding or removing lines."
+    narrations={"intro", "ending"}
+    assert lines.keys()==TAKES.keys() | narrations,"Update the cast when adding or removing lines."
+    manifest=HERE/"lines.json"
+    existing=json.loads(manifest.read_text(encoding="utf-8"))
     records={}
     for name,text in lines.items():
+        if name in narrations:
+            records[name]={**existing[name], "text":text}
+            continue
         role,voice,lang,speed,beats=TAKES[name]
         samples,rate=pcm_line(model,text,role,voice,lang,speed,beats)
         file=HERE/(name+".ogg")
@@ -81,7 +85,7 @@ def main():
         duration=round(len(samples)/rate,3)
         records[name]={"speaker":role,"voice":voice,"seconds":duration,"text":text}
         print(name,voice,duration,flush=True)
-    (HERE/"lines.json").write_text(json.dumps(records,ensure_ascii=False,indent=2)+"\n")
+    manifest.write_text(json.dumps(records,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     for path in [args.model,args.voices]:
         print(Path(path).name,hashlib.file_digest(open(path,"rb"),"sha256").hexdigest())
 if __name__=="__main__":

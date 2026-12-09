@@ -7,7 +7,7 @@
 | Chapter cover | Original perfume still life modelled and lit in Blender. [Source](../scripts/render-chapter-cover.py) | MIT project licence |
 | Quest specimens and instruments | Seven hand-authored object diagrams, including three scent specimens, a wheel, a chest, a flask and a treadle. [Art credits](../game/art/quest/README.md) | MIT project licence |
 | Village atlas, structures and interactive folio | Original diagrams and maps. The map reads coordinates and traversable paths from the game. | MIT project licence |
-| Dialogue | Original scripts. Nine prerecorded Kokoro performances with five fixed voice presets. See game/voices/README.md for model attribution and audio checks. | See voice production record |
+| Dialogue and narration | Original scripts. Seven prerecorded character tracks use Kokoro, and three narrator tracks use a Kyutai Pocket TTS preset. [Voice production record](../game/voices/README.md) | See voice production record |
 | Music, foley and environmental beds | Original offline score and physically modelled plucked strings, flute, bowed bass and struck glass. Seventeen Vorbis files include three music cues, five location beds and nine interaction or footstep effects. No sampled commercial soundtrack. Reproduce using scripts/compose.py. | MIT project licence |
 | Roboto Variable | The Roboto Project Authors, distributed through Fontsource. | [SIL Open Font License 1.1](licenses/Roboto-OFL.txt) |
 | Material Web and Lit | Google Material components and their web component runtime. | [Apache 2.0](licenses/Material-Web-Apache.txt), [BSD 3-Clause](licenses/Lit-BSD.txt) |

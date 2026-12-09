@@ -21,4 +21,6 @@ Google’s Material 3 guidance informs the hierarchy, component states, typograp
 
 [Material 3](https://m3.material.io/) · [Material Web](https://material-web.dev/) · [Uizze’s public workflows](https://github.com/uizze/uizze/tree/main/skills) · [Refero configurator reference](https://refero.design/pages/f7d25d2b-5ce5-4d0d-b369-8c65b9e18254)
 
-The title opens on the playable village. After completing the solo chapter, returning players see the bottle they blended. The perfume still is built from a hollow, fluted glass bottle, a separate liquid mesh, lavender stems and a two-sided orange peel. [Render source](../scripts/render-chapter-cover.py). The folio uses seven hand-authored object diagrams. The village atlas and quest pointer read the walkable paths used by the game. [Field diagrams](../game/art/quest/README.md) · [Village art](environment-art.md)
+The title opens on the playable village. After completing the solo chapter, returning players see the bottle they blended. The perfume still is built from a hollow, fluted glass bottle, a separate liquid mesh, lavender stems and a two-sided orange peel. [Render source](../scripts/render-chapter-cover.py)
+
+The loading art frames the ferry and the perfumery using the opening’s own 3D sets. Both maps use a north-up render of the playable village. The route overlay and quest chevron use the same walkable paths, and the folio uses seven hand-authored object diagrams. [Loading art](../scripts/render-loading-art.py) · [Aerial map](../scripts/render-village-map.py) · [Field diagrams](../game/art/quest/README.md)
