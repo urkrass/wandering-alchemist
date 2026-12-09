@@ -2,7 +2,8 @@
 // rendered from the chapter's original geometry and animation clips.
 import * as T from 'three';
 import {characterFrame} from './wardrobe-raster.js';
-import {HOUSES,RIVER} from '../shared/terrain.js';
+import {HOUSES} from '../shared/terrain.js';
+import {riverLength,riverLevel,riverPoint,surfaceStreaks} from './art/river.js';
 import {fountainCenter,fountainImpacts,fountainStreams,streamPoint} from './art/fountain.js';
 
 const assets=import.meta.glob(['./art/cast-atlas/*.webp','!./art/cast-atlas/traveller*.webp'],{eager:true,query:'?url',import:'default'});
@@ -41,29 +42,18 @@ function depthAt(plate,u,v){
   const i=(y*plate.width+x)*4;
   return (plate.data[i]*256+plate.data[i+1])/65535;
 }
-function makeWaterGlints(){
-  const riffles=[];
-  for(let i=1;i<RIVER.length;i++){
-    const a=RIVER[i-1],b=RIVER[i],dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)*2.8);
-    for(let k=0;k<n;k++) {
-      const t=(k+.5)/n,side=Math.sin(k*8.61+i*2.71)*.89;
-      riffles.push({x:a[0]+dx*t+Math.sin(i)*side,z:a[1]+dz*t+Math.cos(i)*side,phase:k*.91+i*2.14});
-    }
-  }
-  return riffles;
-}
 export function createCompatibilityWorld(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw Error('A standard canvas is required to display this edition.');
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
   const point=new T.Vector3(),pointB=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(),center=new T.Vector3();
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),mouse=new T.Vector2();
-  const plates={},images={},water=makeWaterGlints();
+  const plates={},images={},water=surfaceStreaks();
   const ready=Promise.all([
     ...Object.entries(maps).map(async ([key,spec])=>{plates[key]=await loadPlate(spec);}),
     ...Object.entries(assets).map(async ([path,url])=>{const name=path.split('/').at(-1).slice(0,-5);images[name]=await loadImage(url);})
   ]);
-  let ratio=Math.min(window.devicePixelRatio||1,1.5),w=0,h=0,inside=false,elapsed=0,initialized=false;
+  let ratio=Math.min(window.devicePixelRatio||1,1.5),w=0,h=0,inside=false,elapsed=0,riverTravel=0,initialized=false;
   let chapter={},hero=null;
   const renderer={getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;resize();}};
   const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
@@ -85,7 +75,7 @@ export function createCompatibilityWorld(canvas){
     up.setFromMatrixColumn(camera.matrixWorld,1);camera.getWorldDirection(forward);
     const shop=HOUSES[0],dx=focus.x-shop.x,dz=focus.z-shop.z,cs=Math.cos(shop.r),sn=Math.sin(shop.r);
     inside=Math.abs(dx*cs-dz*sn)<shop.w*.5+.32&&Math.abs(dx*sn+dz*cs)<shop.d*.5+.42;
-    elapsed=time;chapter=state?.chapter||state||{};hero=scene.children.find(o=>o.userData.isLocal)||scene.children[0];
+    elapsed=time;chapter=state?.chapter||state||{};riverTravel+=dt*(chapter.tide==='open'?.63:.39);hero=scene.children.find(o=>o.userData.isLocal)||scene.children[0];
   }
   function screen(x,y,z){
     point.set(x,y,z).project(camera);
@@ -104,7 +94,10 @@ export function createCompatibilityWorld(canvas){
       phase={motion,start:elapsed-(motion===0?slot*.143:0)};
       phases.set(a,phase);
     }
-    const frame=Math.floor((elapsed-phase.start)/periods[motion]*8)%8;
+    const animatesByDistance=motion===1||motion===2;
+    const samples=a.userData.appearance?16:8;
+    const frame=animatesByDistance?Math.floor((a.userData.gaitPhase||0)*samples):
+      Math.floor((elapsed-phase.start)/periods[motion]*8)%8;
     const angle=(Math.round(a.rotation.y*4/Math.PI)%8+8)%8;
     let sx=tile*angle,sy=tile*(motion*8+frame),sourceSize=tile;
     if(a.userData.appearance){
@@ -133,6 +126,32 @@ export function createCompatibilityWorld(canvas){
       for(let x=0;x<cells;x++){if(inFront(left+(x+.5)*size/cells,cy,z))pixels.clearRect(x*block,y*block,block,block);}
     }
     ctx.drawImage(scratch,left,top,size,size);
+  }
+  const riverSample=new T.Vector3();
+  function drawRiver(plate,rect,pixelsPerMetre){
+    const y=riverLevel+.006;
+    function visible(along,across){
+      const {x,z}=riverPoint(along,across,riverSample);
+      const at=screen(x,y,z);
+      if(at.x<-32||at.x>w+32||at.y<-32||at.y>h+32)return null;
+      const depth=(pointB.set(x,y,z).project(plate.camera).z+1)*.5;
+      if(depthAt(plate,(at.x-rect.x)/rect.w,(at.y-rect.y)/rect.h)<depth-.0008)return null;
+      return at;
+    }
+    ctx.lineCap='round';
+    for(const streak of water){
+      const fade=.46+.54*Math.sin(elapsed*.83+streak.phase);
+      if(fade<=0)continue;
+      const drift=(riverTravel*(streak.edge?.49:1))%riverLength;
+      const along=(streak.along-drift+riverLength)%riverLength;
+      const side=streak.across+Math.sin(along*1.2+streak.phase)*.046;
+      const a=visible(along,side),b=visible(along+streak.length,side+.017);
+      if(!a||!b)continue;
+      ctx.strokeStyle='rgba(195,235,214,'+((streak.edge?.42:.29)*fade)+')';
+      ctx.lineWidth=Math.max(.68,pixelsPerMetre*(streak.edge?.027:.020));
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    ctx.lineCap='butt';
   }
   const fountainPoint=new T.Vector3();
   function drawFountain(plate,rect,pixelsPerMetre){
@@ -194,15 +213,7 @@ export function createCompatibilityWorld(canvas){
     ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);
     const waters=images['scenery-'+(inside?'workshop':chapter.complete?'festival':chapter.tide==='open'?'open':'fresh')];
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
-    for(const r of water){
-      const wave=Math.sin(elapsed*(chapter.tide==='open'?1.75:.95)+r.phase);
-      if(wave<.61)continue;
-      const at=screen(r.x,-.238,r.z);if(at.x<0||at.x>w||at.y<0||at.y>h)continue;
-      const depth=(pointB.set(r.x,-.238,r.z).project(plate.camera).z+1)*.5;
-      if(depthAt(plate,(at.x-rect.x)/rect.w,(at.y-rect.y)/rect.h)<depth-.001)continue;
-      ctx.strokeStyle='rgba(195,238,229,'+(.12*(wave-.61)/.39)+')';ctx.lineWidth=Math.max(1,pxPerMetre*.018);
-      ctx.beginPath();ctx.moveTo(at.x,at.y);ctx.lineTo(at.x+pxPerMetre*.15,at.y-pxPerMetre*.02);ctx.stroke();
-    }
+    drawRiver(plate,rect,pxPerMetre);
     drawFountain(plate,rect,pxPerMetre);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
     for(const actor of actors)drawActor(actor,plate,rect,pxPerMetre);

@@ -7,14 +7,15 @@ import {createChapter} from './chapter.js';
 import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices,gearActive} from '../shared/chapter.js';
 import {pathTo,clearSegment} from './navigation.js';
 import {saveJourney} from './persistence.js';
+import {advanceGait,gaits,pace} from './gait.js';
 
 const $=selector=>document.querySelector(selector);
 const treadle=sites.find(site=>site.id==='bellows');
 const npcIds=['perfumer','gardener','ferryman'];
-const idsForSite={perfumer:'perfumer',garden:'gardener',sluice:'ferryman'};
+const idsForSite={perfumer:'perfumer',garden:'gardener'};
 const propAnchors={
   still:[-8.42,1.85,1.05],bellows:[-10.87,1.35,1.51],
-  market:[7.1,1.62,4.58],wheel:[-11.92,1.65,-7.73],
+  market:[7.1,1.62,4.58],sluice:[-8.44,1.06,-8.14],wheel:[-11.92,1.65,-7.73],
   cedar:[-3.82,1.66,-13],fountain:[1.1,1.86,-1.57]
 };
 const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -25,7 +26,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const canvas=$('#village'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
-  let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,stepTime=0,hudTime=0;
+  let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,hudTime=0;
   let route=[],approach=null,openGlasswareOnArrival=false,disconnected=false,dead=false,requestId=0,subTimer=0;
   let lowFrames=0,frameWindow=0;
   const frameTimes=[];
@@ -40,7 +41,12 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     actorFactory=async(role,slot,outfit)=>{
       if(role==='traveller')return newActor(role,slot,outfit);
       const root=new THREE.Group();Object.assign(root.userData,{role,slot,animation:'idle'});
-      return {root,update(dt,state){root.userData.animation=state;}};
+      let gait={phase:0};
+      return {root,update(dt,state,distance){
+        gait=advanceGait(gait,state,distance);
+        root.userData.gaitPhase=gait.phase;
+        root.userData.animation=state;
+      }};
     };
   }
   let hero,sound,physical=null,benchLoading=false,folk=[];
@@ -301,18 +307,22 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       }
       if(route.length){dx=route[0].x-player.x;dz=route[0].z-player.z;}
     }
-    const length=Math.hypot(dx,dz),run=pressed('ShiftLeft','ShiftRight');
-    let moved=false;
+    const length=Math.hypot(dx,dz),mode=pressed('ShiftLeft','ShiftRight')?'run':'walk';
+    const previousX=player.x,previousZ=player.z;
     if(length>.001){
-      const dist=Math.min((run?4.75:2.72)*dt,route.length?length:Infinity);
+      const dist=Math.min(pace[mode]*dt,route.length?length:Infinity);
       const x=player.x+dx/length*dist,z=player.z+dz/length*dist;
-      if(clearSegment(player.x,player.z,x,z)){player.x=x;player.z=z;moved=true;}
-      else if(clearSegment(player.x,player.z,x,player.z)){moved=Math.abs(x-player.x)>.001;player.x=x;}
-      else if(clearSegment(player.x,player.z,player.x,z)){moved=Math.abs(z-player.z)>.001;player.z=z;}
-      if(moved)player.facing+=shortestAngle(player.facing,Math.atan2(dx,dz))*(1-Math.exp(-dt*15));
+      if(clearSegment(player.x,player.z,x,z)){player.x=x;player.z=z;}
+      else if(clearSegment(player.x,player.z,x,player.z))player.x=x;
+      else if(clearSegment(player.x,player.z,player.x,z))player.z=z;
     }
-    player.animation=moved?(run?'run':'walk'):now<interacting?'interact':'idle';
-    if(moved&&now>stepTime){const surface=player.x>5&&player.z<-3?'grass':player.x<-5&&player.z<-5?'wood':'stone';sound.step(surface);stepTime=now+(run?290:400);}
+    const advanceX=player.x-previousX,advanceZ=player.z-previousZ;
+    const distance=Math.hypot(advanceX,advanceZ);
+    if(distance>.0001){
+      player.facing+=shortestAngle(player.facing,Math.atan2(advanceX,advanceZ))*(1-Math.exp(-dt*19));
+      player.animation=mode;
+    }else player.animation=now<interacting?'interact':'idle';
+    return distance;
   }
   function frame(time){
     if(dead)return;raf=requestAnimationFrame(frame);now=time;
@@ -326,21 +336,36 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(lowFrames>30 && scale>.66)world.renderer.setPixelRatio(Math.max(.66,scale*.82));
       frameWindow=0;lowFrames=0;
     }
-    if(!isModal()&&!folio.isOpen&&!physical?.isOpen&&!disconnected)movement(dt);else player.animation=now<interacting?'interact':'idle';
+    let distance=0;
+    if(!isModal()&&!folio.isOpen&&!physical?.isOpen&&!disconnected)distance=movement(dt)||0;
+    else player.animation=now<interacting?'interact':'idle';
     hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=player.facing;
-    hero.update(dt,player.animation,elapsed);
+    const footfalls=hero.update(dt,player.animation,distance);
+    if(footfalls){
+      const surface=player.x>5&&player.z<-3?'grass':player.x<-5&&player.z<-5?'wood':'stone';
+      sound.step(surface);
+    }
     for(let i=0;i<folk.length;i++){
       const pose=npcAt(npcIds[i],(Date.now()+clockOffset)/1000);
       const listening=folio.isOpen && Math.hypot(player.x-pose.x,player.z-pose.z)<2.9;
       const heading=listening?Math.atan2(player.x-pose.x,player.z-pose.z):pose.heading;
-      const a=folk[i];a.root.position.set(pose.x,world.groundAt(pose.x,pose.z),pose.z);
-      a.root.rotation.y+=shortestAngle(a.root.rotation.y,heading)*(1-Math.exp(-dt*5));a.update(dt,pose.moving?'walk':listening?'interact':'idle',elapsed);
+      const a=folk[i],travel=Math.hypot(pose.x-a.root.position.x,pose.z-a.root.position.z);
+      a.root.position.set(pose.x,world.groundAt(pose.x,pose.z),pose.z);
+      a.root.rotation.y+=shortestAngle(a.root.rotation.y,heading)*(1-Math.exp(-dt*5));
+      const walking=travel>.0001&&travel<.75;
+      a.update(dt,walking?'walk':listening?'interact':'idle',walking?travel:0);
     }
     for(const [id,entry] of remotes){
       const p=snapshot?.players[id],a=entry.actor;if(!a||!p)continue;
       const blend=1-Math.exp(-dt*14);
-      entry.x+=(p.x-entry.x)*blend;entry.z+=(p.z-entry.z)*blend;entry.facing+=shortestAngle(entry.facing,p.facing)*blend;
-      a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=entry.facing;a.update(dt,p.animation,elapsed);
+      const dx=(p.x-entry.x)*blend,dz=(p.z-entry.z)*blend;
+      entry.x+=dx;entry.z+=dz;entry.facing+=shortestAngle(entry.facing,p.facing)*blend;
+      const distance=Math.hypot(dx,dz);
+      if(gaits[p.animation])entry.motion=p.animation;
+      const moving=distance>.002;
+      const animation=moving?(entry.motion||'walk'):p.animation==='interact'?'interact':'idle';
+      a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=entry.facing;
+      a.update(dt,animation,moving?distance:0);
     }
     if(session && now>networkTime&&!disconnected){
       const signature=[player.x,player.z,player.facing,player.animation].join(':');

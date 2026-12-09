@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {newActor} from './presentation.js';
 import {characterFrame} from './wardrobe-raster.js';
+import {gaits} from './gait.js';
 
 const pitch=.18,span=2.07,focus=.91;
 function clothingPart(mesh){
@@ -33,7 +34,7 @@ export function createPreview(mount,{onError,onReady}){
     if(reduced&&!walk&&!dirty&&Math.abs(angle-target)<.003)return;
     const dt=Math.min(.12,(t-last)*.001);last=t;
     angle=dragging||reduced?target:angle+(target-angle)*(1-Math.exp(-14*dt));
-    actor.root.rotation.y=-angle;actor.update(reduced&&!walk?0:dt,walk?'walk':'idle');
+    actor.root.rotation.y=-angle;actor.update(reduced&&!walk?0:dt,walk?'walk':'idle',walk?dt*gaits.walk.stride:0);
     const limit=renderer?1130:680,size=Math.max(128,Math.min(limit,Math.round(canvas.getBoundingClientRect().width*Math.min(devicePixelRatio||1,1.6))));
     if(renderer){
       if(canvas.width!==size)renderer.setSize(size,size,false);

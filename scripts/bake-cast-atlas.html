@@ -22,7 +22,8 @@ window.capture=async function(role,slot){
     const state=animations[anim],period=[32/30,32/30,.8,1.3][anim];
     cast.update(.25,state);
     for(let frame=0;frame<frames;frame++){
-      cast.update(period/frames,state);
+      const gait=state==='walk'||state==='run';
+      cast.update(period/frames,state,0,gait?frame/frames:undefined);
       for(let face=0;face<angles;face++){
         cast.root.rotation.y=face*Math.PI*2/angles;
         const left=face*size,bottom=(animations.length*frames-anim*frames-frame-1)*size;

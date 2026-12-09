@@ -27,12 +27,27 @@ function woodTexture(){
     for(let j=0;j<4;j++){const cx=rand()*w,cy=rand()*h;for(let k=1;k<13;k++){c.strokeStyle='rgba(65,44,28,.14)';c.beginPath();c.ellipse(cx,cy,7+k*3.7,1+k*.5,.04,0,TAU);c.stroke();}}
   });
 }
-function bottleLabel(title,swatch){
+function bottleLabel({name,mark},swatch){
   return surface(384,160,(c,w,h)=>{
-    c.fillStyle='#f5f4e8';c.fillRect(0,0,w,h);
-    c.fillStyle=swatch;c.fillRect(0,0,w,13);c.fillRect(0,h-8,w,8);
-    c.fillStyle='#243c35';c.textAlign='center';c.textBaseline='middle';
-    c.font='600 44px "Roboto Variable",Arial,sans-serif';c.fillText(title,w/2,h/2+1);
+    const rand=random(50);
+    c.fillStyle='#f1e8d2';
+    c.fillRect(0,0,w,h);
+    for(let i=0;i<700;i++){
+      c.fillStyle=i%2?'#8c744412':'#fffdf33d';
+      c.fillRect(rand()*w,rand()*h,1+rand()*2,1.2);
+    }
+    c.fillStyle=swatch;
+    c.fillRect(0,0,w,12);
+    c.strokeStyle=swatch;
+    c.lineWidth=2;
+    c.strokeRect(15,22,w-30,h-34);
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#30433c';
+    c.font='650 39px "Roboto Variable",Arial,sans-serif';
+    c.fillText(name,w/2,69);
+    c.fillStyle=swatch;
+    c.font='600 20px "Roboto Variable",Arial,sans-serif';
+    c.fillText(mark,w/2,115);
   });
 }
 function railTexture(){
@@ -60,7 +75,7 @@ function makeScene(canvas){
   const sun=new T.DirectionalLight(0xffebd1,2.8);sun.position.set(-2,5,4);scene.add(sun);
   const rim=new T.DirectionalLight(0xabc5c5,1.05);rim.position.set(4,3,-4);scene.add(rim);
   const std=(color,roughness=.75,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
-  const wood=woodTexture(),oak=new T.MeshStandardMaterial({map:wood,roughness:.72}),walnut=std(0x6a5240),dark=std(0x403c31),brass=std(0xb1975e,.33,.66),bronze=std(0x786040,.47,.53),copper=std(0xa66543,.40,.59),stone=std(0x9b927d),linen=std(0xdbcfac),cork=std(0x9b7955);
+  const wood=woodTexture(),oak=new T.MeshStandardMaterial({map:wood,roughness:.72}),walnut=std(0x6a5240),dark=std(0x403c31),brass=std(0xb1975e,.33,.66),bronze=std(0x786040,.47,.53),copper=std(0xa66543,.40,.59),linen=std(0xdbcfac),cork=std(0xa68058),corkShade=std(0x80674b);
   const unitBox=new T.BoxGeometry();
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:18});sun.shadow.normalBias=.012;sun.shadow.bias=-.0003;
@@ -123,6 +138,11 @@ function makeScene(canvas){
     for(const [height,radius] of [[.065,r*.92],[h*.94,r*(neck+.065)]]){
       const a=mesh(new T.TorusGeometry(radius,.014,6,40),glass,0,height,0,group);a.rotation.x=Math.PI/2;a.renderOrder=5;
     }
+    const moulding=new T.MeshPhysicalMaterial({
+      color:glassColor,roughness:.23,clearcoat:.8,transparent:true,opacity:.44,depthWrite:false
+    });
+    const heel=lathe([[r*.78,.036],[r*.91,.048],[r*.97,.067],[r*.96,.085],[r*.87,.094]],moulding,group,kind==='vanilla'?12:32);
+    heel.renderOrder=5;
     // A narrow painted reflection gives the mouth and shoulder a readable edge on low-end GPUs.
     const glint=new T.MeshBasicMaterial({color:0xffedc7,transparent:true,opacity:.46,depthWrite:false});
     const highlight=curve([[-r*.57,.15,r*.73],[-r*.61,h*.36,r*.74],[-r*.58,h*shoulder,r*.70],[-r*.37,h*(shoulder+.1),r*.53]],r*.026,glint,group);highlight.renderOrder=6;
@@ -134,9 +154,13 @@ function makeScene(canvas){
     const s=samples[i],p=new T.Group();scene.add(p);p.position.set(s.x,.278,s.z);homes[s.id]=p.position.clone();bottleMap[s.id]=p;
     const body=shell(s.radius,s.height,s.glass,p,s.id);addPick(body,s.id);
     const juice=liquid(s.radius,s.height*.47,s.color,p);addPick(juice,s.id);
-    const cap=tube(0,s.height+.07,0,s.radius*.32,.16,cork,p);addPick(cap,s.id);caps[s.id]=cap;
+    const cap=lathe([[s.radius*.25,-.09],[s.radius*.30,-.075],[s.radius*.34,.064],[s.radius*.31,.085],[0,.085]],cork,p,16);
+    cap.position.y=s.height+.07;
+    const inset=lathe([[s.radius*.295,.049],[s.radius*.34,.053],[s.radius*.34,.062],[s.radius*.297,.065]],corkShade,cap,16);
+    inset.castShadow=false;
+    addPick(cap,s.id);caps[s.id]=cap;
     const band=tube(0,s.height*.878,0,s.radius*.384,.049,brass,p);addPick(band,s.id);
-    const labelMap=bottleLabel(s.name,['#c8753f','#8a6d99','#87694a'][i]);
+    const labelMap=bottleLabel(s,['#c8753f','#8a6d99','#87694a'][i]);
     const mat=new T.MeshStandardMaterial({map:labelMap,side:T.DoubleSide,roughness:.9});
     const tag=mesh(new T.CylinderGeometry(s.radius*1.014,s.radius*1.014,.26,28,1,true,-.85,1.7),mat,0,s.height*.37,0,p);tag.renderOrder=7;addPick(tag,s.id);
     shadow(s.x,s.z,s.radius*3.5,s.radius*3.2,.277);
@@ -144,14 +168,27 @@ function makeScene(canvas){
   // The flacon sits inside a brass collar with a reading arm, stop pin and graduation scale.
   const flask=new T.Group();scene.add(flask);flask.position.set(firstFerry.x,.14,firstFerry.z);
   shadow(firstFerry.x,firstFerry.z,2.3,1.94);
-  tube(firstFerry.x,.075,firstFerry.z,.69,.135,bronze);
-  tube(firstFerry.x,.146,firstFerry.z,.645,.038,brass);
+  const collar=new T.Group();
+  collar.position.set(firstFerry.x,0,firstFerry.z);
+  scene.add(collar);
+  lathe([[0,.013],[.61,.013],[.69,.029],[.70,.059],[.68,.080],[.63,.101],[.63,.136],[.60,.142],[0,.142]],bronze,collar);
+  lathe([[.58,.136],[.66,.136],[.669,.149],[.658,.167],[.573,.167],[.56,.15]],brass,collar);
+  for(let i=0;i<4;i++){
+    const angle=(i+.5)*TAU/4,x=Math.cos(angle)*.628,z=Math.sin(angle)*.628;
+    tube(x,.171,z,.026,.012,bronze,collar);
+    box(x,.178,z,.032,.003,.006,walnut,collar).rotation.y=-angle;
+  }
   const receiver=shell(.50,1.34,0xdbdec5,flask,'flask');addPick(receiver,'flask');
   const contents=liquid(.50,.60,0xb67435,flask);addPick(contents,'flask');
   const neckBand=tube(0,1.18,0,.15,.056,brass,flask);addPick(neckBand,'flask');
   const stopper=lathe([[.079,0],[.12,.15],[.18,.18],[.20,.24],[.14,.31],[.10,.34],[.01,.34]],new T.MeshPhysicalMaterial({color:0xa09e81,metalness:.34,roughness:.21,clearcoat:1}),flask,8);addPick(stopper,'stopper');
   tube(2.85,.77,.75,.044,1.45,brass);tube(2.85,.10,.75,.15,.17,bronze);curve([[2.85,1.44,.75],[2.85,1.58,.75],[2.70,1.61,.75],[2.35,1.61,.79]],.025,brass);
-  for(let i=0;i<7;i++)box(2.77,.25+i*.15,.754,i%2?.12:.18,.014,.026,bronze);
+  box(2.78,.76,.755,.082,1.18,.045,bronze);
+  for(let i=0;i<7;i++){
+    box(2.74,.29+i*.15,.776,i%2?.13:.19,.014,.018,brass);
+  }
+  tube(2.85,.30,.75,.068,.055,bronze);
+  tube(2.85,1.28,.75,.061,.054,bronze);
   // Blotter fan with progressively fading ink, and a folded swatch woven in the original palette.
   const stripGeo=new T.BoxGeometry(.125,.012,1.1);
   for(let i=0;i<3;i++){const strip=mesh(stripGeo,linen,-1.91+i*.27,.018,1.66);strip.rotation.y=-.48+i*.13;

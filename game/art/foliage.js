@@ -29,11 +29,29 @@ function leafCanopy(b,x,y,z,radius,shade,r,count=0,flat=.67){
 }
 
 function cypress(b,s,r){
-  b.beam([0,0,0],[.06*s,2.25*s,0],.23*s,.24*s,bark,true);
-  const tones=[0x276c61,0x347b6c,0x438c75,0x599778];
+  const tip=.24*s;
+  b.beam([0,0,0],[tip,3.98*s,.06*s],.20*s,.21*s,bark,true);
+  const tones=[0x296857,0x33745e,0x438064,0x56896b];
   for(let i=0;i<4;i++){
-    const y=(1.1+i*.72)*s,rad=(.66-i*.105)*s;
-    b.thicket(.085*s*Math.sin(i),y,0,rad,(1.18-i*.13)*s,rad*.88,tones[i],Math.floor(r()*47));
+    const y=(1.08+i*.73)*s,rad=(.65-i*.116)*s,x=tip*i*.26;
+    b.thicket(x,y,0,rad,(1.16-i*.11)*s,rad*.86,tones[i],Math.floor(r()*47));
+    if(i<3){
+      const angle=1.1+i*2.4;
+      const px=x+Math.cos(angle)*rad*.48,pz=Math.sin(angle)*rad*.57;
+      b.thicket(px,y-.18*s,pz,rad*.54,.57*s,rad*.49,mix(tones[i],0x83a98b,.21),Math.floor(r()*47));
+    }
+  }
+}
+function willowFronds(b,x,y,z,radius,angle,col){
+  const dx=Math.cos(angle),dz=Math.sin(angle),sx=-dz,sz=dx;
+  for(let i=0;i<4;i++){
+    const a=i*.14-.21,length=radius*(1.04-i*.12);
+    const root=[x+sx*a*radius,y+.17*radius,z+sz*a*radius];
+    const middle=[root[0]+dx*.30*radius,root[1]-length*.30,root[2]+dz*.30*radius];
+    const tip=[middle[0]+dx*.12*radius,middle[1]-length*.70,middle[2]+dz*.12*radius];
+    const w=radius*.12;
+    b.face([root,[middle[0]+sx*w,middle[1],middle[2]+sz*w],tip,[middle[0]-sx*w,middle[1],middle[2]-sz*w]],mix(col,0x9ab680,i*.09),'leaf');
+    b.beam(root,middle,.014,.014,mix(col,twig,.45),true,'leaf');
   }
 }
 function cedar(b,s,r){
@@ -59,10 +77,20 @@ function broadleaf(b,s,r,type){
     b.beam([0,y0,0],[px*.47,y1,pz*.47],thick*.53,thick*.56,bark,true);
     b.beam([px*.47,y1,pz*.47],[px,y2,pz],thick*.29,thick*.29,twig,true);
     const radius=(olive?.81:willow?.88:1.16)*s*(.84+r()*.28);
-    leafCanopy(b,px,y2,pz,radius,mix(base,olive?0xa9cb9b:0x85bd88,r()*.33),r,olive?24:31,olive?.60:.74);
+    const shade=mix(base,olive?0xbdc8a3:0x96bb80,r()*.37);
+    leafCanopy(b,px,y2,pz,radius,shade,r,olive?21:26,olive?.50:willow?.62:.72);
     if(willow){
-      for(let j=0;j<6;j++){const f=r()*Math.PI*2,dx=px+Math.cos(f)*radius*.8,dz=pz+Math.sin(f)*radius*.8,len=.42+r()*.76;
-        b.face([[dx-.075,y2,dz],[dx+.065,y2+.16,dz+.09],[dx+.055,y2-len,dz+.04]],mix(base,0x8bc49f,r()*.62),'leaf');}
+      for(let j=0;j<3;j++){
+        const angle=a+(j-1)*.95;
+        willowFronds(b,px+Math.cos(angle)*radius*.70,y2-.12*radius,pz+Math.sin(angle)*radius*.70,radius,angle,shade);
+      }
+    }
+    if(olive){
+      for(let j=0;j<3;j++){
+        const angle=a+j*2.38;
+        const side=.66*radius,x=px+Math.cos(angle)*side,z=pz+Math.sin(angle)*side;
+        b.spindle(x,y2-.17*radius,z,.057*s,.073*s,.052*s,j%2?0x535d46:0x75804d,0,'leaf');
+      }
     }
   }
   leafCanopy(b,.04*s,(olive?3.20:3.67)*s,0,(olive?.87:1.19)*s,mix(base,0x9cc998,.23),r,30,.65);
@@ -82,9 +110,21 @@ export function tufts(b,x,z,s,r,flowers=false){
   }
 }
 export function lavender(b,x,z,s,r){
-  for(let j=0;j<9;j++){
-    const a=j*2.45,rad=.12+r()*.19,px=x+Math.cos(a)*rad*s,pz=z+Math.sin(a)*rad*s,py=(.30+r()*.22)*s;
-    b.beam([x,.035,z],[px,py,pz],.019*s,.02*s,0x78906a,true,'leaf');
-    b.spindle(px,py+.062*s,pz,.052*s,.117*s,.056*s,mix(0x7568a6,0xb29bce,r()*.83),0,'leaf',a);
+  for(let j=0;j<7;j++){
+    const a=j*2.45,dx=Math.cos(a),dz=Math.sin(a);
+    const reach=(.13+r()*.18)*s,height=(.30+r()*.22)*s;
+    const px=x+dx*reach,pz=z+dz*reach;
+    const stem=mix(0x536f58,0x9aa276,r()*.48);
+    b.beam([x,.035,z],[px,height,pz],.020*s,.020*s,stem,true,'leaf');
+    const leafX=x+dx*reach*.62,leafZ=z+dz*reach*.62;
+    b.face([[leafX,height*.55,leafZ],[leafX-dz*.044*s,height*.65,leafZ+dx*.044*s],
+      [leafX+dx*.12*s,height*.76,leafZ+dz*.12*s],[leafX+dz*.037*s,height*.61,leafZ-dx*.037*s]],
+      mix(stem,0xa9b48f,.38),'leaf');
+    const shade=mix(0x66558f,0xa38abb,r()*.76);
+    for(let k=0;k<4;k++){
+      const tier=(.052-.007*k)*s, yy=height+k*.039*s;
+      b.spindle(px+dx*k*.006*s,yy,pz+dz*k*.006*s,tier,.045*s,tier*.89,
+        mix(shade,0xc7aeda,k*.12),0,'leaf',a+k*.65);
+    }
   }
 }

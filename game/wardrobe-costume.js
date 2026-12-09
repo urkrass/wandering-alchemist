@@ -58,6 +58,8 @@ export function dressTraveller(model,outfit,extras){
   const head=model.getObjectByName('head'),chest=model.getObjectByName('chest');
   if(!head||!chest)return;
   const dye=livery[outfit.coat];
+  const dark=new T.Color(dye.color).multiplyScalar(.69);
+  const thread=new T.Color(dye.trim);
   function part(geometry,color,parent,roughness=.87){
     const material=new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide,metalness:roughness<.5?.32:0});
     const o=new T.Mesh(geometry,material);o.castShadow=true;o.receiveShadow=true;parent.add(o);extras.push(o);return o;
@@ -77,11 +79,21 @@ export function dressTraveller(model,outfit,extras){
   for(const [x,y,z,side] of [[.006,-.107,-.311,1],[-.012,-.066,-.321,-1],[-.027,-.024,-.323,1]]){
     part(ribbon([[x,y,z],[x+side*.033,y+.042,z-.005],[x+side*.046,y+.059,z+.004],[x+side*.019,y+.032,z-.005],[x,y,z]],.006),dye.trim,frame);
   }
-  part(ribbon(cloth.hem,.013),dye.trim,frame);
+  part(ribbon(cloth.hem,.016),dye.trim,frame);
+  for(const side of [-1,1]){
+    const edge=[[.081,.21,.17],[.107,.091,.27],[.128,-.035,.299],[.135,-.14,.306],[.146,-.239,.303]]
+      .map(([x,y,z])=>[side*x,y,z]);
+    part(ribbon(edge,.019),dark,frame);
+    const facing=edge.map(([x,y,z])=>[x+side*.017,y,z+.009]);
+    part(ribbon(facing,.007),thread,frame);
+  }
   const collar=part(lathe([[.145,.218],[.18,.278],[.217,.238],[.225,.18]],28),dye.color,frame);
   collar.scale.z=.82;
   part(ribbon([[-.12,.167,.245],[-.04,.134,.285],[.07,.157,.265],[.13,.184,.246]],.012),dye.trim,frame);
-  peg(.031,frame,.09,.164,.281);
+  peg(.038,frame,.09,.164,.282);
+  peg(.029,frame,-.093,.151,.285);
+  const closure=part(new T.TorusGeometry(.045,.008,6,14,Math.PI*1.7),dye.trim,frame,.4);
+  closure.position.set(.008,.144,.307);closure.scale.y=.67;closure.rotation.z=.19;
   // The posed GLTF heads reach y=.945–.961 in head-bone space.
   const brow=outfit.character==='archivist'?.685:.67;
   if(outfit.hat==='field'){
@@ -89,6 +101,7 @@ export function dressTraveller(model,outfit,extras){
     hat.rotation.z=.065;hat.scale.set(1.24,1.04,1.17);
     const band=part(lathe([[.429,.102],[.448,.054],[.451,.044]]),dye.color,hat);
     place(part(leafShape(),'#bea275',band),.342,.077,.241).rotation.z=-.55;
+    part(lathe([[.542,.019],[.57,.009],[.591,.002],[.604,-.011]]),'#aa8661',hat);
     peg(.033,hat,.315,.075,.304);
   }else if(outfit.hat==='cap'){
     const cap=place(part(lathe([[.005,.29],[.18,.295],[.30,.23],[.388,.145],[.373,.065],[.316,.016],[.31,-.012],[.27,-.015]]),dye.color,head),0,brow+.006,0);
@@ -96,12 +109,18 @@ export function dressTraveller(model,outfit,extras){
     // A short, curved leather peak makes the cap legible in the overhead view.
     const brim=part(volumeShape([[-.258,0],[-.289,.109],[-.188,.207],[0,.259],[.175,.229],[.28,.147],[.252,0]],.023,.012),'#564438',cap);
     brim.rotation.x=Math.PI*.5;brim.position.set(0,.045,.235);
-    part(lathe([[.317,.046],[.32,.017],[.305,-.004]]),'#765e47',cap);peg(.033,cap,0,.286,0);
+    part(lathe([[.317,.046],[.32,.017],[.305,-.004]]),'#765e47',cap);
+    part(ribbon([[-.257,.134,0],[-.202,.226,0],[-.118,.282,0],[0,.296,0],[.126,.279,0],[.219,.209,0],[.269,.129,0]],.008),dark,cap);
+    peg(.033,cap,0,.286,0);
   }
   if(outfit.kit==='roll'){
     const back=new T.Group();back.userData.wardrobePart='kit';frame.add(back);back.position.set(.13,-.075,-.329);back.rotation.z=-.77;
     const roll=part(lathe([[.001,.358],[.109,.358],[.125,.327],[.12,-.32],[.103,-.345],[.001,-.345]],14),'#e4cfa2',back);
-    for(const y of [-.198,.185])place(part(lathe([[.127,.032],[.127,-.032]],14),'#80573a',roll),0,y,0);
+    for(const y of [-.198,.185]){
+      place(part(lathe([[.127,.038],[.132,.028],[.132,-.028],[.124,-.041]],14),'#80573a',roll),0,y,0);
+      const keeper=part(new T.TorusGeometry(.042,.007,5,12),dye.trim,roll,.44);
+      keeper.position.set(.018,y,.133);keeper.scale.y=.75;
+    }
     place(part(lathe([[.001,.03],[.077,.027],[.08,0],[.001,-.005]],16),'#967c54',roll),0,.347,0);
     part(ribbon([[.225,.218,-.12],[.267,.207,.096],[.09,.045,.31],[-.235,-.22,.23],[-.3,-.246,-.147]],.026),'#795439',frame);
   }else{
@@ -112,14 +131,20 @@ export function dressTraveller(model,outfit,extras){
       place(part(new T.BoxGeometry(.269,.303,.025),'#ddc798',bag),0,.01,.108);
       place(part(new T.BoxGeometry(.328,.343,.028),'#894d39',bag),.001,.012,.131);
       place(part(new T.BoxGeometry(.048,.355,.024),'#684430',bag),.056,.012,.149);
-      peg(.025,bag,.055,.052,.17);place(part(new T.BoxGeometry(.21,.014,.012),dye.trim,bag),0,-.105,.151);
+      peg(.025,bag,.055,.052,.17);
+      for(const y of [-.101,.115]){
+        part(ribbon([[-.12,y,.151],[-.037,y,.153],[.119,y,.152]],.007),dye.trim,bag);
+        for(const x of [-.132,.137])peg(.018,bag,x,y,.156);
+      }
     }else{
       part(volumeShape([[-.207,.095],[-.185,-.13],[-.11,-.17],[.147,-.16],[.192,-.08],[.187,.102]],.12),'#79563b',bag);
       for(let i=0;i<3;i++){
         const vial=place(part(lathe([[.001,.135],[.033,.135],[.03,.08],[.053,.047],[.053,-.076],[.018,-.087]],10),['#b68845','#78968c','#bc6d4f'][i],bag,.36),(i-1)*.113,.042,.146);
         place(part(lathe([[.001,.03],[.032,.03],[.031,-.005]],8),'#a68355',vial),0,.131,0);
       }
-      place(part(new T.BoxGeometry(.365,.035,.027),'#ac7849',bag),0,-.014,.202);
+      const brace=part(ribbon([[-.182,.012,.171],[-.116,-.007,.204],[0,-.026,.214],[.117,-.003,.206],[.181,.015,.173]],.024),'#b08457',bag);
+      brace.rotation.x=.03;
+      for(const x of [-.143,.143])peg(.019,bag,x,-.004,.207);
     }
   }
 }

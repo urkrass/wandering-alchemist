@@ -64,7 +64,7 @@ export function createWorld(canvas,{low=false,bake=false}={}){
   let insideShop=false,previousInterior=false;
   const center=new T.Vector3(),look=new T.Vector3();
   const camOffset=new T.Vector3(10.8,22.8,15.9);
-  let ready=false,width=0,height=0;
+  let ready=false,width=0,height=0,riverTravel=0;
   const resize=()=>{
     const w=Math.max(1,Math.round(canvas.clientWidth||innerWidth)),h=Math.max(1,Math.round(canvas.clientHeight||innerHeight));
     if(w===width&&h===height)return; width=w;height=h;
@@ -77,9 +77,10 @@ export function createWorld(canvas,{low=false,bake=false}={}){
     if(!ready){center.copy(look);ready=true;}else center.lerp(look,1-Math.exp(-Math.min(dt,.2)*5));
     camera.position.copy(center).add(camOffset);camera.lookAt(center);camera.updateMatrixWorld();
     fountainWater?.update(time);
-    materials.leafTime.value=time;land.waterMat.uniforms.uTime.value=time;
     const chapter=state?.chapter||state||{};
-    land.waterMat.uniforms.uFlow.value=chapter.tide==='open'?1:0;
+    materials.leafTime.value=time;
+    riverTravel+=dt*(chapter.tide==='open'?.63:.39);
+    land.waterMat.uniforms.uCurrent.value=riverTravel;
     const drawn=chapter.tide==='open',goal=drawn?.23:-.36;
     basket.position.y+= (goal-basket.position.y)*(1-Math.exp(-Math.min(dt,.2)*2.6));
     flowers.visible=!!chapter.complete;

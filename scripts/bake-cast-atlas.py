@@ -31,6 +31,7 @@ try:
         pg.goto(base+'/scripts/bake-cast-atlas.html')
         pg.locator('body[data-ready]').wait_for(state="attached",timeout=90000)
         roles=[('traveller',0),('perfumer',4),('gardener',5),('ferryman',6),('traveller',1),('traveller',2),('traveller',3)]
+        if os.getenv('NPC_ONLY'): roles=roles[1:4]
         if os.getenv('SCENERY_ONLY'): roles=[]
         for role,slot in roles:
             url=pg.evaluate('([r,s])=>capture(r,s)',[role,slot])

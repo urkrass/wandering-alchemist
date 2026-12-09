@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {riverAt,RIVER} from '../../shared/terrain.js';
+import {riverHalfWidth,riverLevel} from './river.js';
 const bound=38;
 function height(x,z){
   const d=riverAt(x,z);
@@ -24,32 +25,45 @@ export function landscape(scene,renderer,withGround=true){
     groundMap.colorSpace=T.SRGBColorSpace;groundMap.flipY=false;groundMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     ground=new T.Mesh(geom,groundMaterial);ground.receiveShadow=true;scene.add(ground);
   }
-  // Water cut into the landscape with a tapered edge, moving caustics, and broken silver ripples.
-  const bank=[],tri=[];
+  // World-distance UVs carry the surface flow around the bends.
+  const bank=[],flow=[],tri=[];
+  let along=0;
   for(let i=0;i<RIVER.length;i++){
     const [x,z]=RIVER[i],a=RIVER[Math.max(0,i-1)],b=RIVER[Math.min(RIVER.length-1,i+1)];
-    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),wx=-dz/len*2.35,wz=dx/len*2.35;
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    const wx=-dz/len*riverHalfWidth,wz=dx/len*riverHalfWidth;
+    if(i>0)along+=Math.hypot(x-a[0],z-a[1]);
     bank.push(x+wx,0,z+wz,x-wx,0,z-wz);
+    flow.push(along,riverHalfWidth,along,-riverHalfWidth);
     if(i>0){const j=i*2;tri.push(j-2,j,j-1,j-1,j,j+1);}
   }
-  const waterG=new T.BufferGeometry();waterG.setAttribute('position',new T.Float32BufferAttribute(bank,3));waterG.setIndex(tri);waterG.computeVertexNormals();
-  const waterMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.40,metalness:.06});
-  waterMat.uniforms={uTime:{value:0},uFlow:{value:0}};
+  const waterG=new T.BufferGeometry();
+  waterG.setAttribute('position',new T.Float32BufferAttribute(bank,3));
+  waterG.setAttribute('uv',new T.Float32BufferAttribute(flow,2));
+  waterG.setIndex(tri);waterG.computeVertexNormals();
+  const waterMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.46,metalness:.05});
+  waterMat.uniforms={uCurrent:{value:0}};
   waterMat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,waterMat.uniforms);
     shader.vertexShader='varying vec2 reach;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n reach=(modelMatrix*vec4(position,1.)).xz;');
-    shader.fragmentShader='varying vec2 reach;uniform float uTime;uniform float uFlow;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 p=reach;float t=uTime*(.35+uFlow*.30);
-      float bend=sin(p.x*.82+p.y*.45+t*.35)*.23+sin(p.y*.91-t*.36)*.16;
-      float wave=sin(p.x*3.9+p.y*8.5+bend*12.-t*1.72);
-      float shortwave=sin(p.x*7.1-p.y*12.4+bend*8.+t);
-      float breaks=smoothstep(.48,.89,sin(p.x*2.4-p.y*2.8+sin(p.y*1.87)*.71+t*.46));
-      float glint=(smoothstep(.961,.999,wave)*.72+smoothstep(.987,1.,shortwave)*.3)*breaks;
-      float broad=.5+.5*sin(p.x*.77+p.y*.61+sin(p.y*.49)*1.2+t*.18);
-      vec3 stream=mix(vec3(.018,.217,.245),vec3(.060,.361,.383),broad);
-      diffuseColor.rgb=mix(stream,vec3(.57,.82,.78),glint*.71);`);
+      '#include <begin_vertex>\n reach=uv;');
+    shader.fragmentShader='varying vec2 reach;uniform float uCurrent;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float side=reach.y;
+      float bankDistance=abs(side);
+      float shallows=smoothstep(.95,1.71,bankDistance);
+      float drift=reach.x+uCurrent*mix(1.,.49,shallows);
+      float meander=.15*sin(drift*1.40+side*2.6)+.08*sin(drift*4.9-side*5.3);
+      float ribbon=sin((side+meander)*11.4+sin(drift*.82)*1.2);
+      float reflection=sin(drift*1.82+side*10.+sin(drift*.67)*2.);
+      float glint=smoothstep(.85,1.,ribbon)*smoothstep(.49,.94,reflection);
+      float bed=smoothstep(.15,.85,.5+.5*sin(reach.x*2.1-side*12.+sin(reach.x*1.3)*1.4));
+      vec3 deep=mix(vec3(.018,.197,.212),vec3(.029,.265,.273),.5+.29*ribbon);
+      vec3 shallow=mix(vec3(.088,.297,.279),vec3(.162,.369,.303),bed*.58);
+      vec3 stream=mix(deep,shallow,shallows);
+      float foamLine=1.-smoothstep(.011,.042,abs(bankDistance-1.58-.055*sin(drift*2.7)));
+      float breaks=smoothstep(.47,.92,sin(drift*3.7+side*13.+sin(drift*2.2)*.68));
+      diffuseColor.rgb=mix(stream,vec3(.55,.77,.67),glint*(.27+shallows*.12)+foamLine*breaks*.29);`);
   };
-  const water=new T.Mesh(waterG,waterMat);water.position.y=-.24;water.receiveShadow=true;scene.add(water);
+  const water=new T.Mesh(waterG,waterMat);water.position.y=riverLevel;water.receiveShadow=true;scene.add(water);
   return {ground,groundMap,water,waterMat,height,ready};
 }
