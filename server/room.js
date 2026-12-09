@@ -1,0 +1,228 @@
+import { Room } from '@colyseus/core';
+import { limits, roomIndex, Budget, templates, isKey, isNumber, isRecord, isValue } from './policy.js';
+import { initialChapter, applyChapterAction } from '../shared/chapter.js';
+import { canWalk } from '../shared/terrain.js';
+
+const aliases = ['Copper Finch', 'Juniper Hare', 'Saffron Moth', 'Silver Wren'];
+const motions = new Set(['idle', 'walk', 'run', 'interact']);
+function allowedKey(map, key) {
+  return isKey(key) && (Object.hasOwn(map, key) || Object.keys(map).length < limits.keys);
+}
+function freshWorld() {
+  return {objects: Object.create(null), values: Object.create(null), scores: Object.create(null)};
+}
+export class ClassroomRoom extends Room {
+  async onCreate({code, game, template}) {
+    this.maxClients = limits.players;
+    this.setSeatReservationTime(12);
+    await this.setPrivate(true);
+    this.patchRate = null;
+    this.code = code;
+    this.motion = new Map();
+    this.budget = new Budget(48, 1000);
+    this.actionBudget = new Budget(10, 1000);
+    this.lastScore = new Map();
+    this.recentRequests = new Map();
+    this.lastAction = Date.now();
+    this.dirty = true;
+    this.closing = false;
+    this.data = {
+      code, game, template, host: null, turn: null, players: Object.create(null),
+      ...freshWorld(), quest: template === 'rpg' ? initialChapter() : null,
+      startedAt: Date.now(), revision: 0, time: Date.now(),
+    };
+    roomIndex.set(code, this);
+    const handle = (type, fn) => this.onMessage(type, (client, msg) => {
+      if (!this.budget.take(client.sessionId)) return client.leave(4008);
+      if (!this.closing && this.data.players[client.sessionId]?.connected) fn.call(this, client, msg);
+    });
+    handle('move', this.movePlayer);
+    handle('act', this.act);
+    handle('sync', client => client.send('state', this.snapshot()));
+    handle('ping', (client, msg) => {
+      if (isRecord(msg) && Number.isSafeInteger(msg.nonce)) client.send('pong', {nonce:msg.nonce});
+    });
+    this.onMessage('*', client => client.leave(4002));
+    this.setSimulationInterval(() => {
+      const now = Date.now();
+      if (now - this.lastAction > limits.idleMs || now - this.data.startedAt > limits.lifetimeMs) {
+        this.closeRoom('The room has expired.');
+      } else if (this.dirty) {
+        this.broadcast('state', this.snapshot());
+        this.dirty = false;
+      }
+    }, 100);
+  }
+  snapshot() {
+    this.data.time = Date.now();
+    return this.data;
+  }
+  changed() {
+    this.data.revision++;
+    this.lastAction = Date.now();
+    this.dirty = true;
+  }
+  onJoin(client) {
+    const id = client.sessionId;
+    const {players, template} = this.data;
+    const occupied = new Set(Object.values(players).map(p => p.slot));
+    const slot = aliases.findIndex((_, i) => !occupied.has(i));
+    players[id] = {slot, alias: aliases[slot], x: 0, z: template === 'rpg' ? 9 : 0, facing: 0, animation: 'idle', connected: true};
+    this.motion.set(id, {time:Date.now(), allowance:0.45});
+    this.data.scores[id] = 0;
+    this.data.host ??= id;
+    this.data.turn ??= id;
+    this.changed();
+    client.send('state', this.snapshot());
+  }
+  async onLeave(client, consented) {
+    const id = client.sessionId;
+    const actor = this.data.players[id];
+    if (!actor) return;
+    actor.connected = false;
+    actor.animation = 'idle';
+    this.changed();
+    if (!consented && !this.closing) {
+      try {
+        const returning = await this.allowReconnection(client, limits.graceSeconds);
+        actor.connected = true;
+        this.motion.set(id, {time:Date.now(), allowance:0.45});
+        this.changed();
+        returning.send('state', this.snapshot());
+        return;
+      } catch { /* Grace period ended or staff closed the room. */ }
+    }
+    delete this.data.players[id];
+    delete this.data.scores[id];
+    this.motion.delete(id);
+    this.lastScore.delete(id);
+    this.recentRequests.delete(id);
+    this.budget.entries.delete(id);
+    this.actionBudget.entries.delete(id);
+    const next = Object.keys(this.data.players).find(key => this.data.players[key].connected)
+      ?? Object.keys(this.data.players)[0] ?? null;
+    if (this.data.host === id) this.data.host = next;
+    if (this.data.turn === id) this.data.turn = next;
+    this.changed();
+  }
+  closeRoom(message) {
+    if (this.closing) return;
+    this.closing = true;
+    this.broadcast('notice', {message});
+    this.disconnect(4000).catch(() => {});
+  }
+  onDispose() { roomIndex.delete(this.code); }
+  movePlayer(client, msg) {
+    if (!isRecord(msg) || !isNumber(msg.x, 1000) || !isNumber(msg.z, 1000)
+      || !isNumber(msg.facing, 8 * Math.PI) || !motions.has(msg.animation)) return;
+    const id = client.sessionId;
+    const actor = this.data.players[id];
+    const dx = msg.x - actor.x, dz = msg.z - actor.z;
+    if (this.data.template === 'rpg') {
+      const now = Date.now();
+      const movement = this.motion.get(id);
+      const distance = Math.hypot(dx, dz);
+      movement.allowance = Math.min(1.7, movement.allowance + (now - movement.time) * 0.0055);
+      movement.time = now;
+      if (distance > movement.allowance + 0.001) return client.send('correction', {...actor});
+      const steps = Math.ceil(distance / 0.18);
+      for (let i = 1; i <= steps; i++) {
+        if (!canWalk(actor.x + dx * i / steps, actor.z + dz * i / steps)) return client.send('correction', {...actor});
+      }
+      movement.allowance = Math.max(0, movement.allowance - distance);
+    }
+    if (dx === 0 && dz === 0 && actor.facing === msg.facing && actor.animation === msg.animation) return;
+    Object.assign(actor, {x:msg.x, z:msg.z, facing:msg.facing, animation:msg.animation});
+    this.changed();
+  }
+  act(client, msg) {
+    const id = client.sessionId;
+    if (!isRecord(msg) || typeof msg.type !== 'string') return;
+    const requestId = Number.isSafeInteger(msg.requestId) && msg.requestId >= 0 ? msg.requestId : null;
+    const recent = this.recentRequests.get(id) || new Map();
+    const answer = (ok, reason) => {
+      if (msg.type !== 'chapter') return;
+      const receipt = {type:'chapter-result',ok,reason,requestId,revision:this.data.revision};
+      if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
+      if (ok) client.send('state',this.snapshot());
+      client.send('event',receipt);
+    };
+    const reject = message => {
+      answer(false, message);
+      client.send('notice', {message});
+    };
+    if (msg.requestId !== undefined && requestId === null) return reject('Choose a valid action identifier.');
+    if (requestId !== null) {
+      if (recent.has(requestId)) {
+        const receipt = recent.get(requestId);
+        if (receipt) {
+          if (receipt.ok) client.send('state',this.snapshot());
+          client.send('event',receipt);
+        }
+        return;
+      }
+      recent.set(requestId,null);
+      if (recent.size > 64) recent.delete(recent.keys().next().value);
+      this.recentRequests.set(id,recent);
+    }
+    if (!this.actionBudget.take(id)) return reject('Give the instrument a moment before trying again.');
+    const {type, key, value} = msg;
+    const d = this.data;
+    if (type === 'close' || type === 'reset') {
+      if (id !== d.host) return reject('Only the room host can do that.');
+      if (type === 'close') return this.closeRoom('The host closed the room.');
+      Object.assign(d, freshWorld(), {turn:d.host, quest:d.template === 'rpg' ? initialChapter() : null});
+      for (const [playerId, actor] of Object.entries(d.players)) {
+        d.scores[playerId] = 0;
+        Object.assign(actor, {x:0,z:d.template === 'rpg' ? 9 : 0,facing:0,animation:'idle'});
+      }
+    } else {
+      if (!templates[d.template].includes(type)) return reject('This room does not support that action.');
+      if (d.template === 'turns' && d.turn !== id) return reject('Wait for your turn.');
+      switch (type) {
+        case 'claim':
+          if (!allowedKey(d.objects, key)) return reject('Choose an available object.');
+          if (Object.hasOwn(d.objects, key)) return reject('Someone already collected this object.');
+          d.objects[key] = id;
+          break;
+        case 'toggle':
+          if (!allowedKey(d.values, key)) return reject('Choose an available switch.');
+          d.values[key] = !d.values[key];
+          break;
+        case 'set':
+          if (!allowedKey(d.values, key) || !isValue(value)) return reject('Choose a supported key and value.');
+          d.values[key] = value;
+          break;
+        case 'turn': {
+          const ids = Object.keys(d.players).filter(pid => d.players[pid].connected);
+          d.turn = ids[(ids.indexOf(id) + 1) % ids.length];
+          break;
+        }
+        case 'score': {
+          const now = Date.now();
+          if (msg.delta !== 1 || now - (this.lastScore.get(id) || 0) < 500 || d.scores[id] >= 999) return;
+          d.scores[id]++;
+          this.lastScore.set(id, now);
+          break;
+        }
+        case 'chapter': {
+          if (!isRecord(msg.action) || !isKey(msg.action.type) || !isKey(msg.action.target)
+            || (msg.action.value != null && !isKey(msg.action.value))) return reject('Choose a chapter action at a village site.');
+          const players = Object.entries(d.players).filter(([, p]) => p.connected)
+            .map(([pid,p]) => ({id:pid, x:p.x, z:p.z}));
+          const actor = d.players[id];
+          const result = applyChapterAction(d.quest, msg.action, {id,x:actor.x,z:actor.z,players,now:Date.now(),hostId:d.host});
+          if (!result.ok) return reject(result.reason || 'Look closer and try again.');
+          d.quest = result.chapter;
+          break;
+        }
+      }
+    }
+    this.changed();
+    const event = {type,actor:id,revision:d.revision};
+    if (type === 'claim' || type === 'toggle' || type === 'set') event.key = key;
+    if (type === 'toggle' || type === 'set') event.value = d.values[key];
+    answer(true);
+    this.broadcast('event', event);
+  }
+}

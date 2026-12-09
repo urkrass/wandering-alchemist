@@ -1,0 +1,25 @@
+{
+  "name": "@wandering-alchemist/server",
+  "version": "1.0.0",
+  "description": "Private classroom multiplayer rooms and teacher console for The Wandering Alchemist",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test tests/server.test.js",
+    "start": "node index.js",
+    "load": "node tests/load.js",
+    "test:chapter": "node tests/coop-playthrough.js"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@colyseus/core": "0.16.26",
+    "@colyseus/ws-transport": "0.16.5"
+  },
+  "devDependencies": {
+    "colyseus.js": "0.16.22"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}

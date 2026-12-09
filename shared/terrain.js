@@ -1,0 +1,65 @@
+// Shared village plan in metres. Buildings face local +Z. No renderer dependency.
+export const HOUSES = [
+  {id:'perfumery',x:-9.2,z:-1.8,w:6.9,d:4.0,h:3.55,r:0.07,palette:'rose'},
+  {id:'dyer',x:8.6,z:1.0,w:4.8,d:4.8,h:3.85,r:-.13,palette:'lichen'},
+  {id:'baker',x:0.9,z:-7.6,w:4.45,d:3.9,h:3.55,r:.07,palette:'ochre'},
+  {id:'arcade',x:-10,z:11.1,w:4.1,d:3.9,h:3.2,r:-.38,palette:'ochre'},
+  {id:'lodging',x:12.8,z:12.6,w:5.0,d:4.1,h:3.75,r:-.58,palette:'rose'},
+  {id:'lookout',x:14.6,z:-13.7,w:4.3,d:4.0,h:4.4,r:-.27,palette:'ivory'},
+  {id:'northmill',x:-15.3,z:-15.7,w:4.3,d:3.6,h:3.75,r:.26,palette:'rose'},
+  {id:'cottage',x:-19.2,z:2.35,w:4.8,d:4.7,h:3.3,r:.29,palette:'ivory'},
+  {id:'inn',x:4.3,z:20.3,w:4.9,d:4.3,h:3.3,r:-.34,palette:'lichen'},
+  {id:'stable',x:21.2,z:4.1,w:5.1,d:4.4,h:3.15,r:-.13,palette:'ochre'},
+  {id:'southmill',x:-5.6,z:22.45,w:4.7,d:4.2,h:4,r:.1,palette:'rose'},
+  {id:'woodland',x:3.2,z:-20,w:3.8,d:3.6,h:3,r:.08,palette:'lichen'}
+];
+export const RIVER = [[-40,-10],[-27,-7],[-22,-7.8],[-18,-8.8],[-14,-9.9],[-11,-10.4],[-8.7,-11.0],[-7.35,-13.4],[-7.46,-16.2],[-6.57,-19.9],[-4.3,-23.5],[-3,-30],[2,-39]];
+export const TREES = [
+  [-4.65,-13.75,1.45,'cedar'],[-2.6,3.15,1.07,'plane'],[4.95,10.9,.87,'plane'],
+  [-14,5.7,1.04,'plane'],[11.58,-6.6,.95,'olive'],[6.3,-10.65,.83,'cypress'],
+  [4.9,-12,.63,'cypress'],[14.8,-6.2,.94,'cypress'],[13.2,-3.5,.8,'olive'],
+  [-5.7,-6.65,.84,'willow'],[-13.7,-6.0,.8,'willow'],[-15.5,12.8,.95,'olive'],
+  [-16.4,9.8,.99,'cypress'],[-14,18.6,.87,'plane'],[3.6,14.55,.8,'olive'],
+  [8.4,17.22,1.13,'cypress'],[17.1,8.2,1.05,'olive'],[16,2.6,1.1,'cypress'],
+  [6.8,-16,1.08,'olive'],[-2.1,-17.4,.8,'cypress'],[-13.8,-18.9,.86,'cypress']
+];
+export function riverAt(x,z){
+  let result=Infinity;
+  for(let i=1;i<RIVER.length;i++){
+    const a=RIVER[i-1],b=RIVER[i],dx=b[0]-a[0],dz=b[1]-a[1];
+    const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
+    result=Math.min(result,Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz));
+  }
+  return result;
+}
+export function nearBridge(x,z){
+  return (Math.abs(x+15.1)<1.0 && z< -6.6 && z> -12.4) || (Math.abs(z+16)<.9 && x< -4.6 && x> -10.4);
+}
+// Half-width and half-depth include the actor's clearance. Dock planks and both bridges are traversable.
+const FIXTURES=[
+  [7.05,4.36,1.62,.59,-.22],[-8.44,1.06,1.08,.49,.07],[-10.84,1.43,.81,.46,.07],
+  [9.15,-9.12,2.12,1.04,-.19],[-3.82,-13,.86,.20,.28],
+  [2.50,-2.16,.79,.29,-1.12],[-4.94,1.26,.79,.29,.33],[10.98,-5.26,.79,.29,-1.25],
+  [-7.68,8.7,.54,.65,-.80]
+];
+export function canWalk(x,z){
+  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>18||Math.abs(z)>18) return false;
+  if(!nearBridge(x,z)&&riverAt(x,z)<1.86) return false;
+  if((x-1.1)**2+(z+1.57)**2 < 1.19**2)return false;
+  for(const [tx,tz,w,d,r] of FIXTURES){
+    const dx=x-tx,dz=z-tz,cs=Math.cos(r),sn=Math.sin(r);
+    if(Math.abs(dx*cs-dz*sn)<w&&Math.abs(dx*sn+dz*cs)<d)return false;
+  }
+  for(const h of HOUSES){
+    const dx=x-h.x,dz=z-h.z,cs=Math.cos(h.r),sn=Math.sin(h.r);
+    const lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
+    if(Math.abs(lx)<h.w*.5+.2&&Math.abs(lz)<h.d*.5+.2){
+      if(h.id!=='perfumery')return false;
+      // Front doorway opens onto the shaded veranda. Stocked cabinets line the back wall.
+      if(Math.abs(lx)>h.w*.5-.29||lz< -h.d*.5+.57)return false;
+      if(lz>h.d*.5-.22&&Math.abs(lx-.52)>.65)return false;
+    }
+  }
+  for(const [tx,tz,scale] of TREES)if((x-tx)**2+(z-tz)**2<(.29*scale+.19)**2) return false;
+  return true;
+}
