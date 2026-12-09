@@ -59,8 +59,8 @@ try {
   const escapeAttr=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   if (publicSite) {
     const guide=new URL('examples/guide.html',publicSite);
-    html=html.replace(link,'<a href="'+escapeAttr(guide.href)+'" target="_blank" rel="noopener">Classroom <span aria-hidden="true">↗</span></a>');
-    html=html.replace(/(<button\b[^>]*id="coop"[^>]*>)[\s\S]*?(<\/button>)/,'$1Open online edition <span aria-hidden="true">↗</span>$2');
+    html=html.replace(link,'<a href="'+escapeAttr(guide.href)+'" target="_blank" rel="noopener">Classroom <i aria-hidden="true" data-icon="external"></i></a>');
+    html=html.replace(/(<button\b[^>]*id="coop"[^>]*>)[\s\S]*?(<\/button>)/,'$1Open online edition <i aria-hidden="true" data-icon="external"></i>$2');
   } else {
     html=html.replace(link,'').replace(/(<button\b[^>]*id="coop")/,'$1 hidden');
   }

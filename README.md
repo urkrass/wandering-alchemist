@@ -4,13 +4,15 @@
 
 [Play the game](https://urkrass.github.io/wandering-alchemist/) · [Classroom guide](https://urkrass.github.io/wandering-alchemist/examples/guide.html) · [Tide House starter](https://urkrass.github.io/wandering-alchemist/examples/tide-house/) · [SDK v1](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js)
 
-![Mara greets a traveller outside the village perfumery during actual play](docs/media/mara.webp)
+![Chapter I opens over the lantern-lit perfumery and ferry river](docs/media/title.webp)
 
-[Watch the 33-second gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
+[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Open the wardrobe](docs/media/wardrobe.webp) · [See the pocket map and controls guide](docs/media/navigation-guide.webp)
+
+[Watch the gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
 ## Play
 
-Choose **Begin the chapter** for solo play. Walk with WASD or arrow keys, hold Shift to run, or click the ground. Press **E** at an object or inhabitant. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The solo journey saves in this browser.
+Use **Choose your traveller** to dress your character, then **Begin the chapter** for solo play. A short in-world controls guide appears on your first visit. You can replay it from **Sound and session**. Walk with WASD or arrow keys, hold Shift to run, or click the ground. Press **E** at an object or inhabitant. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The pocket map can be folded away. Its direction arrow guides you to the next stop, including a destination picked in the folio. The solo journey saves in this browser.
 
 For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle. After filing the three drying strips, approach the bench and choose **Handle the glassware** to lift and pour the bottles in 3D. The field folio also supports blending on devices without WebGL.
 
@@ -48,7 +50,7 @@ The dist directory contains the site, standalone SDK distribution, student guide
 ## Inside the project
 
 - [Architecture](docs/architecture.md), [production decisions](docs/production.md), [chapter design and references](shared/CHAPTER.md)
-- [Village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
+- [The field atlas design and Refero references](docs/field-atlas.md), [village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
 - [Server operations and teacher access](docs/server-operations.md), [Render deployment](docs/deployment.md)
 - [Public RPG test](docs/hosted-rpg-smoke.json), [public 10-, 20- and 30-player trials](docs/hosted-classroom-qa.md), [workshop instruments](docs/media/instruments.webp)
 - [Browser playthrough and performance](docs/browser-qa.md), [server load measurements](docs/server-performance.md), [student SDK browser tests](docs/classroom-qa.md)

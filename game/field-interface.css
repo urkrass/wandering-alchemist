@@ -1,0 +1,34 @@
+#heading {
+  background:#173834f2; color:#fff0d2;
+  border-left:3px solid #d6ae6e;
+  padding:10px 15px 12px;
+  box-shadow:0 2px 4px #19261c35;
+}
+#heading .chapter-id {color:#e0be87;font-size:9px;letter-spacing:.16em;}
+#heading #objective {text-wrap:pretty;}
+.hud-tools {background:#f4ecd9f5;border:1px solid #5a644c;box-shadow:1px 2px #233d293b;}
+.hud-tools button {color:#193e37; height:39px;}
+#interact {background:#133934fa;color:#fff2d5;border-color:#dfbb7a;}
+#interact kbd {color:#eed5a4;border-color:#d6b88b;}
+#caption {background:#152c29f5;color:#fff1d8;}
+#toasts {background:#193e37f7;}
+#sheet {border:1px solid #999478;border-top:4px solid #1c4a41;padding:23px 29px 27px;}
+#sheet::backdrop {background:#112b2866;}
+.dialog-top .section-tag {color:#87513a;letter-spacing:.16em;}
+#sheet-title {color:#193f36;line-height:1.05;}
+#sheet button:focus-visible {outline-color:#a34930;}
+#sheet .controls-tools {margin:12px 0;}
+#sheet .controls-tools button {color:#1d493e;border-color:#86977a;}
+#sheet .controls-info {padding-top:9px;}
+#sheet[data-kind=map] {width:min(530px,94vw);}
+#sheet[data-kind=map] #sheet-title {margin-bottom:13px;}
+#sheet .map-wrap svg {max-height:43dvh;}
+#sheet .map-key {color:#465c4b;letter-spacing:.12em;}
+#sheet .map-list {gap:5px;}
+#sheet .map-list button {background:#eee4ca;border-color:#9c9c81;color:#244537;padding:5px 8px;}
+#sheet .map-list button:hover {background:#153d3c;color:#ffefd1;}
+@media(max-width:700px) {
+  #heading {padding:8px 10px 9px;}
+  .hud-tools button {min-width:34px;justify-content:center;}
+  #sheet {padding:16px 19px 21px;}
+}

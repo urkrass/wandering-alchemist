@@ -1,4 +1,7 @@
 import './style.css';
+import './cover.css';
+import './field-interface.css';
+import {createControlsCoach} from './onboarding.js';
 import {installIcons} from './icons.js';
 import {savedJourney,clearJourney,saveJourney} from './persistence.js';
 import {drawAtlas} from './atlas.js';
@@ -16,14 +19,28 @@ function titleMode(){
   const save=savedJourney();
   $('#solo').firstChild.textContent=save&&!save.chapter.complete?'Continue the chapter ':save?.chapter.complete?'Revisit the village ':'Begin the chapter ';
 }
+let coach=null;
+async function showWardrobe(){
+  const origin=live?$('#settings-btn'):$('#title-wardrobe');
+  live?.stopWalking();
+  if(sheet.open)dismiss();
+  try{
+    const {openWardrobe}=await import('./wardrobe.js');
+    openWardrobe({onClose:()=>origin?.focus({preventScroll:true})});
+  }catch(error){
+    const message='The dressing room could not open. Please try again.';
+    if(live)toast(message);else $('#boot-status').textContent=message;
+    console.error(error);
+  }
+}
 function openSheet(kind,kicker,name){
   live?.stopWalking();
-  openKind=kind;
+  openKind=kind;sheet.dataset.kind=kind;
   $('#sheet-kicker').textContent=kicker;$('#sheet-title').textContent=name;body.replaceChildren();
   if(!sheet.open)sheet.showModal();
 }
 function dismiss(){if(sheet.open)sheet.close();}
-sheet.addEventListener('close',()=>{openKind='';roomAttempt++;if(live)$('#village').focus({preventScroll:true});});
+sheet.addEventListener('close',()=>{openKind='';roomAttempt++;if(live&&!document.querySelector('dialog[open]'))$('#village').focus({preventScroll:true});});
 $('#dismiss').onclick=dismiss;
 sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
 function showSettings(){
@@ -41,6 +58,9 @@ function showSettings(){
   const copy=document.createElement('p');copy.className='controls-info';
   copy.textContent='Walk with WASD or the arrow keys. Hold Shift to run. Click the ground to walk there. Use E to interact, M for the village map, and J for your folio. Escape closes an open page.';body.append(copy);
   if(live){
+    const extras=document.createElement('div');extras.className='session-actions controls-tools';body.append(extras);
+    addButton(extras,'Replay controls guide',()=>{dismiss();coach?.replay();});
+    addButton(extras,'Dress your traveller',showWardrobe);
     const m=live.performanceStats();
     if(m.fps){const diagnostic=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Graphics on this device';diagnostic.append(summary);
       const sample=document.createElement('p');sample.textContent=m.fps+' frames/s over recent play · '+m.width+' × '+m.height+' render pixels'+(m.heap?' · '+m.heap+' MiB JS heap':'');diagnostic.append(sample);body.append(diagnostic);}
@@ -79,7 +99,8 @@ async function start(session=null){
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{off();reject(Error('The room did not send its village state.'));},14000);const off=session.on('state',()=>{clearTimeout(timeout);resolve();});});
     }
     title.hidden=true;play.hidden=false;room=session;
-    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,isModal:()=>sheet.open,onRoomEnd:ended,restore:session?null:savedJourney()});
+    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore:session?null:savedJourney()});
+    coach=createControlsCoach({mount:$('#hud'),player:live.player});
     $('#village').focus({preventScroll:true});status.textContent='';
   }catch(error){
     if(session)await session.leave();live=null;room=null;title.hidden=false;play.hidden=true;status.textContent='The village could not open. '+(error?.message||'Try a browser with WebGL 2.');
@@ -96,6 +117,7 @@ function ended(message){
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }
 async function leaveGame(){
+  coach?.dispose();coach=null;
   const old=live,oldRoom=room;live=null;room=null;old?.dispose();dismiss();play.hidden=true;title.hidden=false;titleMode();
   if(oldRoom)await oldRoom.leave();
 }
@@ -135,6 +157,7 @@ function showRooms(mode=roomMode){
   input.focus();
 }
 $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();
+$('#title-wardrobe').onclick=showWardrobe;
 $('#title-settings').onclick=showSettings;$('#settings-btn').onclick=showSettings;
 $('#map-btn').onclick=showMap;$('#journal-btn').onclick=()=>{if(live){live.stopWalking();live.folio.openJournal();}};
 $('#interact').onclick=()=>live?.interact();

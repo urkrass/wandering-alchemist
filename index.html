@@ -2,30 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#eee4cd">
+  <meta name="theme-color" content="#153d3c">
   <meta name="description" content="Explore a perfumer’s village alone or with friends in an illustrated 3D adventure. Find the forgotten fragrance of First Ferry.">
   <title>The Wandering Alchemist · The Last Perfumer</title>
   <script src="./runtime-config.js"></script>
 </head>
 <body>
 <main id="title-screen">
-  <div class="book-spine"></div>
-  <section class="title-leaf" aria-label="Chapter selection">
-    <div class="edition"><span class="small-rule"></span> A cooperative field adventure <span class="small-rule"></span></div>
-    <div class="title-copy">
-      <div class="title-ornament" aria-hidden="true">❦</div>
-      <h1><em>The</em><span>Wandering</span><span>Alchemist</span></h1>
-      <div class="chapter-heading"><span>Chapter I</span><i></i><span>The Last Perfumer</span></div>
-      <p class="lead">A perfumer has forgotten the fragrance of the first ferry home. Her sister left clues all over the village.</p>
-      <div class="start-actions">
-        <button class="red-btn" id="solo">Begin the chapter <span aria-hidden="true">→</span></button>
-        <button class="outline-btn" id="coop">Play with friends <i data-icon="people"></i></button>
-      </div>
-      <p id="boot-status" role="status"></p>
+  <div class="frontispiece" role="img" aria-label="A traveller with a case of perfume bottles overlooks Mara’s lamplit village and the ferry river."></div>
+  <header class="cover-header">
+    <div class="cover-imprint"><i data-icon="imprint"></i><div><span>Chapter I</span><strong>The Last Perfumer</strong></div></div>
+    <nav aria-label="Game resources">
+      <button id="title-settings" class="cover-utility"><i data-icon="sound"></i><span>Sound &amp; controls</span></button>
+      <a href="./examples/guide.html" class="cover-utility">Classroom <i aria-hidden="true" data-icon="external"></i></a>
+    </nav>
+  </header>
+  <section class="cover-copy" aria-label="Chapter selection">
+    <h1><em>The</em><span>Wandering</span><span>Alchemist</span></h1>
+    <p class="cover-intro">Three scents hold the memory of the first ferry home. Follow a perfumer’s field notes through the village to bring it back.</p>
+    <div class="cover-actions">
+      <button class="cover-primary" id="solo">Begin the chapter <i data-icon="next"></i></button>
+      <button class="cover-secondary" id="coop">Play with friends <i data-icon="people"></i></button>
     </div>
-    <footer><button id="title-settings" class="quiet"><i data-icon="sound"></i> Sound &amp; controls</button><a href="./examples/guide.html">Classroom <span aria-hidden="true">↗︎</span></a></footer>
+    <p id="boot-status" role="status"></p>
+    <button id="title-wardrobe" class="cover-wardrobe" aria-label="Choose your traveller"><i data-icon="hanger"></i><span>Choose your traveller</span><i aria-hidden="true" data-icon="external"></i></button>
   </section>
-  <div class="frontispiece" role="img" aria-label="A cloaked traveller approaches a riverside perfumery village among lavender fields and olive trees."></div>
+  <div class="cover-edition"><i data-icon="people"></i><span>For 1–4 travellers</span></div>
 </main>
 <section id="play" hidden aria-label="The Last Perfumer game">
   <canvas id="village" tabindex="0" aria-label="Village. Use WASD or arrow keys to walk, Shift to run, E to interact, M for the map, J for the folio."></canvas>
