@@ -159,8 +159,33 @@ def main():
                 host.get_by_role("button",name="high tide").click()
                 expect(peer.locator("#read")).to_have_text("The basin is at high tide.")
             leave_both()
+        # Exercise the distributed module in two separate browser storage partitions.
+        init_rpg = """async endpoint => {
+          const { Classroom } = await import('/sdk/v1/classroom.js');
+          window.wardrobeSchool = new Classroom({endpoint, game:'wandering-alchemist', template:'rpg'});
+        }"""
+        for page in (host,peer):
+            enter(page,"/examples/tide-house/")
+            page.evaluate(init_rpg,endpoint)
+        invite=host.evaluate("async key => {window.rpg = await wardrobeSchool.create(key); return rpg.code}",key)
+        peer.evaluate("async code => {window.rpg = await wardrobeSchool.join(code)}",invite)
+        host.wait_for_function("rpg.state?.players[rpg.id]?.appearance")
+        outfit={"character":"boatwright","coat":"lichen","hat":"bare","kit":"roll"}
+        host_id=host.evaluate("rpg.id")
+        assert host.evaluate("look => rpg.setAppearance(look)",outfit)
+        peer.wait_for_function("id => rpg.state?.players[id]?.appearance.kit === 'roll'",arg=host_id)
+        assert peer.evaluate("id => rpg.state.players[id].appearance",host_id)==outfit
+        assert not host.evaluate("rpg.setAppearance({character:'wayfarer'})")
+        host.reload()
+        host.evaluate(init_rpg,endpoint)
+        host.evaluate("async () => {window.rpg=await wardrobeSchool.resume()}")
+        host.wait_for_function("rpg?.state?.players[rpg.id]?.appearance.kit === 'roll'")
+        assert host.evaluate("rpg.id")==host_id
+        assert host.evaluate("rpg.state.players[rpg.id].appearance")==outfit
+        host.evaluate("rpg.leave()")
+        peer.evaluate("rpg.leave()")
         assert not errors,errors
-        print("PASS · Tide House solo, two-client chapter, page reload resume, host reset, five two-client templates, explicit leave, no page errors.")
+        print("PASS · Tide House solo and co-op, host reset, five classroom templates, RPG wardrobe broadcast and restored appearance after reload, explicit leave, no page errors.")
 
 if __name__=="__main__":
     main()

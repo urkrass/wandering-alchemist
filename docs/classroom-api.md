@@ -1,6 +1,23 @@
-# Classroom SDK · v1.0.0
+# Classroom SDK · v1.1.0
 
 The ES module at `sdk/v1/classroom.js` contains the browser client and its pinned Colyseus transport. It runs in a static HTTPS page. To use it in a separate project, copy it alongside the project's source, or import the full URL of the deployed module. Match the room's game ID on every device. The school supplies one HTTPS service origin and authorizes the game's web origin on that service.
+
+## RPG wardrobe
+
+In the RPG, each `state.players[id].appearance` has four short wardrobe IDs. The player can change their own outfit after receiving the first room snapshot.
+
+```js
+session.setAppearance({character: "archivist", coat: "madder", hat: "cap", kit: "folio"});
+```
+
+| Field | Choices |
+| --- | --- |
+| character | `wayfarer`, `archivist`, `boatwright` |
+| coat | `petrol`, `madder`, `lichen` |
+| hat | `field`, `cap`, `bare` |
+| kit | `vials`, `folio`, `roll` |
+
+The server publishes accepted choices with the next shared snapshot. A reconnect within the seat grace period and a chapter reset both preserve the outfit. `setAppearance` returns `false` for an invalid selection, a disconnected session, or a server or template without wardrobe support. Existing student games can continue using the original v1 methods.
 
 ## First room
 
@@ -84,7 +101,7 @@ The server authorizes the caller, allowed message type, bounds, claim ownership,
 
 Use the template gallery for short, readable working clients. Use Tide House for an example with two roles, reconnect, three shared goals and local practice. The frontend can live on any school-approved HTTPS host. Ask the service operator to add the exact preview or published origin to ALLOWED_ORIGINS if your room form reports an origin error. A different origin cannot recover another site's seat. Test in two different browser profiles or devices.
 
-[Public SDK module v1.0.0](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js) · [Playable examples](https://urkrass.github.io/wandering-alchemist/examples/) · [Service health](https://wandering-alchemist-classroom-33wa.onrender.com/health). The full example distribution references `runtime-config.js` at the Pages root. A standalone game instead passes the service origin when creating Classroom.
+[Public SDK module v1.1.0](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js) · [Playable examples](https://urkrass.github.io/wandering-alchemist/examples/) · [Service health](https://wandering-alchemist-classroom-33wa.onrender.com/health). The full example distribution references `runtime-config.js` at the Pages root. A standalone game instead passes the service origin when creating Classroom.
 
 ## Rebuild the distribution
 

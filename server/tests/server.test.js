@@ -73,3 +73,34 @@ test('private rooms, coordinated actions, turns, score, reconnect, limits and st
   await wait(100);
   assert.equal((await api.admin()).body.rooms.length,0);
 });
+
+test('costumes are private-room player state and survive resets and reconnects', async t => {
+  const api = await localServer();
+  t.after(()=>api.stop());
+  const classKey = await api.open();
+  const host = await api.enter('wandering-alchemist',null,'rpg',classKey);
+  const peer = await api.enter('wandering-alchemist',host.code);
+  const hostId = host.room.sessionId, peerId = peer.room.sessionId;
+  await until(()=>peer.snapshot?.players[hostId] && host.snapshot?.players[peerId]);
+  const original = {...peer.snapshot.players[peerId].appearance};
+  const chosen = {character:'archivist',coat:'madder',hat:'cap',kit:'folio'};
+  assert.equal(original.character,'wayfarer');
+  host.room.send('act',{type:'appearance',appearance:chosen});
+  await until(()=>peer.snapshot.players[hostId].appearance.character==='archivist');
+  assert.deepEqual(peer.snapshot.players[hostId].appearance,chosen);
+  assert.deepEqual(peer.snapshot.players[peerId].appearance,original);
+
+  host.room.send('act',{type:'appearance',appearance:{...chosen,coat:'unknown'}});
+  await until(()=>host.notices.length>0);
+  host.room.send('act',{type:'reset'});
+  await until(()=>peer.events.some(e=>e.type==='reset'));
+  const token = host.room.reconnectionToken;
+  host.room.connection.close();
+  await until(()=>!peer.snapshot.players[hostId].connected);
+  const returned = watch(await host.client.reconnect(token),host.client,host.code);
+  const late = await api.enter('wandering-alchemist',host.code);
+  await until(()=>returned.snapshot?.players[hostId].connected && late.snapshot);
+  assert.deepEqual(returned.snapshot.players[hostId].appearance,chosen);
+  assert.deepEqual(late.snapshot.players[hostId].appearance,chosen);
+  await Promise.all([returned,peer,late].map(p=>p.room.leave()));
+});

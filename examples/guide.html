@@ -13,6 +13,6 @@
 <button id="copy" type="button">Copy prompt</button><output id="result" role="status"></output>
 <h2>Test together</h2>
 <p>Open one gate from each device. Check the garden on both screens. Refresh one tab, return to its seat, and check the gates again. Have the host reset the room. After everyone leaves, the room is released.</p>
-<p class="guide-foot"><a href="../docs/classroom-prompts.md">More prompts and authoring guidance</a> · <a href="../docs/classroom-api.md">API reference</a> · <a href="../sdk/v1/classroom.js" download>SDK v1.0.0</a></p></article></main><script>
+<p class="guide-foot"><a href="../docs/classroom-prompts.md">More prompts and authoring guidance</a> · <a href="../docs/classroom-api.md">API reference</a> · <a href="../sdk/v1/classroom.js" download>SDK v1.1.0</a></p></article></main><script>
 document.querySelector('#copy').onclick=async()=>{const out=document.querySelector('#result');try{await navigator.clipboard.writeText(document.querySelector('#prompt').textContent);out.textContent=' Copied.';}catch{const selection=getSelection(),r=document.createRange();r.selectNodeContents(document.querySelector('#prompt'));selection.removeAllRanges();selection.addRange(r);out.textContent=' Prompt selected. Use your browser’s copy command.';}};
 </script></body></html>

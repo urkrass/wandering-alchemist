@@ -10,7 +10,7 @@ export const templates = {
   turns: ['claim', 'set', 'turn'],
   scores: ['score', 'claim'],
   sandbox: ['claim', 'set', 'toggle'],
-  rpg: ['chapter'],
+  rpg: ['chapter', 'appearance'],
 };
 export const roomIndex = new Map();
 export const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value) && !ArrayBuffer.isView(value);

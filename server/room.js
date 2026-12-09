@@ -2,6 +2,7 @@ import { Room } from '@colyseus/core';
 import { limits, roomIndex, Budget, templates, isKey, isNumber, isRecord, isValue } from './policy.js';
 import { initialChapter, applyChapterAction } from '../shared/chapter.js';
 import { canWalk } from '../shared/terrain.js';
+import { DEFAULT_APPEARANCE, isValidAppearance } from '../shared/appearance.js';
 
 const aliases = ['Copper Finch', 'Juniper Hare', 'Saffron Moth', 'Silver Wren'];
 const motions = new Set(['idle', 'walk', 'run', 'interact']);
@@ -68,6 +69,7 @@ export class ClassroomRoom extends Room {
     const occupied = new Set(Object.values(players).map(p => p.slot));
     const slot = aliases.findIndex((_, i) => !occupied.has(i));
     players[id] = {slot, alias: aliases[slot], x: 0, z: template === 'rpg' ? 9 : 0, facing: 0, animation: 'idle', connected: true};
+    if (template === 'rpg') players[id].appearance = {...DEFAULT_APPEARANCE};
     this.motion.set(id, {time:Date.now(), allowance:0.45});
     this.data.scores[id] = 0;
     this.data.host ??= id;
@@ -203,6 +205,13 @@ export class ClassroomRoom extends Room {
           if (msg.delta !== 1 || now - (this.lastScore.get(id) || 0) < 500 || d.scores[id] >= 999) return;
           d.scores[id]++;
           this.lastScore.set(id, now);
+          break;
+        }
+        case 'appearance': {
+          if (!isValidAppearance(msg.appearance)) return reject('Choose an outfit from the travelling wardrobe.');
+          const actor = d.players[id];
+          if (Object.keys(DEFAULT_APPEARANCE).every(field => actor.appearance[field] === msg.appearance[field])) return;
+          actor.appearance = {...msg.appearance};
           break;
         }
         case 'chapter': {

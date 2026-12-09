@@ -1,6 +1,7 @@
 import { Client } from "colyseus.js";
+import { isValidAppearance } from "../../shared/appearance.js";
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
 const TEMPLATES = new Set(["exploration", "puzzle", "turns", "scores", "sandbox", "rpg"]);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -210,6 +211,10 @@ class Session {
   score() { return this.act("score", { delta: 1 }); }
   endTurn() { return this.act("turn"); }
   chapter(action) { return this.act("chapter", { action }); }
+  setAppearance(appearance) {
+    if (!this.state?.players?.[this.id]?.appearance || !isValidAppearance(appearance)) return false;
+    return this.act("appearance", { appearance });
+  }
   reset() { return this.act("reset"); }
   close() { return this.act("close"); }
   async leave() {
