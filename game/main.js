@@ -24,9 +24,10 @@ async function hideLoading(){
   loader.dataset.leaving='';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     await new Promise(resolve=>{
-      const finish=()=>{clearTimeout(timeout);loader.removeEventListener('transitionend',finish);resolve();};
+      const finish=()=>{clearTimeout(timeout);loader.removeEventListener('transitionend',onTransition);resolve();};
+      const onTransition=event=>{if(event.target===loader&&event.propertyName==='opacity')finish();};
       const timeout=setTimeout(finish,300);
-      loader.addEventListener('transitionend',finish);
+      loader.addEventListener('transitionend',onTransition);
     });
   }
   loader.hidden=true;

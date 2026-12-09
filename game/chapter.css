@@ -210,7 +210,11 @@
 .wa-receiver small { color: var(--wa-muted); font-size: 12px; }
 .wa-measures { display: flex; gap: 3px; margin: 3px 0; }
 .wa-measures i { width: 15px; height: 6px; border: 1px solid var(--wa-line); border-radius: 4px; background: var(--liquid); }
-.wa-map { width: 100%; border-radius: 12px; background: var(--wa-container); }
+.wa-map { display: block; width: 100%; border-radius: 12px; overflow: hidden; background: var(--wa-container); }
+.wa-map-clue circle { fill: #243a38; stroke: #fffdf5; stroke-width: 3.5; }
+.wa-map-clue text { fill: #172823; stroke: #fffdf5; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; font: 720 21px var(--md-font,system-ui,sans-serif); }
+.wa-map-clue-active circle { fill: #1769a1; stroke-width: 4.5; }
+.wa-map-clue-active text { fill: #135986; }
 .wa-map-opening p { margin-top: 5px; }
 .wa-chapter-tabs { gap: 2px; margin: 0 0 15px; border-bottom: 1px solid var(--wa-line); }
 .wa-chapter-tabs .wa-action { flex: 1; position: relative; padding: 5px 3px; min-height: 44px; border-radius: 8px 8px 0 0; color: var(--wa-muted); font-size: 13px; }
@@ -240,6 +244,10 @@
   .wa-mount { height: clamp(58px,10vh,77px); }
   .wa-comparator { gap: 5px; }
   .wa-die .wa-action { width: 23px; }
+}
+@media (max-width: 480px) {
+  .wa-map-opening { grid-template-columns: 1fr; }
+  .wa-map { width: min(100%, 240px); margin-inline: auto; }
 }
 @media (max-height: 620px) {
   .wa-chapter { max-height: calc(100dvh - 24px); }

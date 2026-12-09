@@ -2,9 +2,10 @@ import '@material/web/ripple/ripple.js';
 import './chapter.css';
 import {icon,plate,specimens,stitching,collection,specimenSheet,mechanism,crossSection,rubbings,routeButton} from './quest-plates.js';
 import {sites,nearestSite,objective,ingredients,ingredientIds,voices,gearActive} from '../shared/chapter.js';
+import {baseChart,chartX,chartY} from './village-map.js';
+import {chartWidth,chartHeight} from './art/chart-projection.js';
 
 const siteById = Object.fromEntries(sites.map(s=>[s.id,s]));
-const ink='#315546';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,kind,args='')=>`<button type="button" class="wa-action" data-kind="${kind}" ${args.includes('aria-label=')?'':'aria-label="'+esc(label)+'"'} ${args}>${label}</button>`;
 const action=(text,type,target,value)=>btn(text,'action',`data-type="${type}" data-target="${target}" ${value===undefined?'':`data-value="${value}"`}`);
@@ -26,12 +27,16 @@ function glass(id,fraction=0.65) {
   const shape='M30 16h16v10c0 9 14 17 14 26v21q0 7-7 7H23q-7 0-7-7V52c0-9 14-17 14-26z';
   return inkSvg(`<defs><clipPath id="fluid-${id}"><path d="${shape}"/></clipPath></defs><path fill="#eaf5f0" d="${shape}"/>${fluid}<path fill="none" stroke="currentColor" stroke-width="2.2" d="${shape}"/><path fill="#83aa97" stroke="currentColor" stroke-width="2" d="M29 8h18v9H29z"/><path d="M23 52v17" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>`,'0 0 76 90','Glass flacon','wa-flacon');
 }
-function sketchMap() {
-  const px=s=>[25+(s.x+15)*5.0,19+(s.z+14)*3.8];
-  let map='<path d="M12 64q30-20 29-49M13 56q18-13 20-43" fill="none" stroke="#79acb9" stroke-width="3"/><path d="M40 86L97 70 136 93 M96 70L139 44 M96 70L60 45 76 25 M95 70L84 111" fill="none" stroke="#b6c7b7" stroke-width="4"/>';
-  const labels={perfumer:[-6,16,'Perfumery'],market:[2,13,'Market'],garden:[4,-6,'Garden'],sluice:[-26,15,'River'],cedar:[2,-6,'Cedar'],fountain:[0,-6,'Square']};
-  for(const s of sites) if(labels[s.id]){const [x,y]=px(s),[dx,dy,l]=labels[s.id];map+=`<circle cx="${x}" cy="${y}" r="2.7" fill="${ink}"/>`+text(x+dx,y+dy,l,8.5);}
-  return inkSvg(map,'0 0 188 122','Village map showing the river and cedar northwest, garden northeast, market southeast, and perfumery southwest','wa-map');
+function villageDetail(focus) {
+  const clues={perfumer:['Perfumery',1,25],market:['Market',15,6],garden:['Garden',13,25],sluice:['River',-16,-14],cedar:['Cedar',15,7],fountain:['Square',15,7]};
+  const marks=Object.entries(clues).map(([id,[name,dx,dy]])=>{
+    const place=siteById[id],active=focus.includes(id);
+    return `<g class="wa-map-clue${active?' wa-map-clue-active':''}" transform="translate(${chartX(place.x)} ${chartY(place.z)})"><circle r="${active?10:6}"/><text x="${dx}" y="${dy}" text-anchor="${dx<0?'end':'start'}">${name}</text></g>`;
+  }).join('');
+  const featured=focus.map(id=>clues[id][0]).join(', ');
+  const label=`Village map showing the river and cedar northwest, garden northeast, market southeast, and perfumery southwest. Highlighted: ${featured}.`;
+  const inset=32;
+  return inkSvg(baseChart()+marks,`0 ${inset} ${chartWidth} ${chartHeight-2*inset}`,label,'wa-map');
 }
 function entry(id) {
   const m=ingredients[id];
@@ -127,7 +132,11 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       content=c.cedar?say('Elise','elise_cedar'):line('Take a rubbing from the old ferry board to recover Elise’s words.')+route('cedar','Trace the ferry board');
       if(c.observed.length) content+=c.observed.map(p=>`<h4 class="wa-period-title">${{fresh:'Early morning',noon:'Noon',dusk:'Dusk'}[p]}</h4>${strips(p)}`).join('');
     } else {
-      content=`<div class="wa-map-opening">${sketchMap()}<div><h3>The village route</h3>${line(objective(c))}</div></div>`+fieldCollection(c);
+      let focus=['perfumer'];
+      if(c.bottled)focus=['fountain'];
+      else if(c.started && c.items.length<3)focus=ingredientIds.filter(id=>!c.items.includes(id)).map(id=>specimens[id].site);
+      else if(c.started && !c.cedar)focus=['cedar'];
+      content=`<div class="wa-map-opening">${villageDetail(focus)}<div><h3>The village route</h3>${line(objective(c))}</div></div>`+fieldCollection(c);
     }
     return frontMatter('Elise’s notes','The field folio','<nav class="wa-chapter-tabs" aria-label="Folio pages">'+controls+'</nav>'+content);
   }
@@ -203,7 +212,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const intro=!c.started?say('Mara','mara_start'):c.items.length<3?line('Collect a specimen from each of the three locations.'):c.cedar?say('Mara','mara_still'):line('Elise cut the missing instructions into the ferry board beneath the cedar.');
       return frontMatter('Mara’s perfumery','The last perfumer',intro+fieldCollection(c),c.started?(c.items.length===3?route(c.cedar?'still':'cedar',c.cedar?'Trace the workbench':'Trace the ferry board'):'')+local('Return to the village','close'):action('Take Elise’s field folio','accept','perfumer'));
     }
-    if(!c.started)return frontMatter('Bourg des Saules',siteById[opened].name,'<div class="wa-map-opening">'+sketchMap()+line('Mara has your field folio. Find her west of the square.')+'</div>',route('perfumer','Trace the perfumery')+local('Return to the village','close'));
+    if(!c.started)return frontMatter('Bourg des Saules',siteById[opened].name,'<div class="wa-map-opening">'+villageDetail(['perfumer'])+line('Mara has your field folio. Find her west of the square.')+'</div>',route('perfumer','Trace the perfumery')+local('Return to the village','close'));
     if(opened==='market')return market(c);
     if(opened==='garden')return garden(c);
     if(opened==='wheel'||opened==='bellows')return station(c);
@@ -218,7 +227,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const record=`<div class="wa-homecoming">${plate('flask')}<div><h3>First Ferry</h3><ul>${formula}</ul></div></div>`;
       return frontMatter('Village square','The first ferry',record+say('Mara','mara_end')+pin(voices.ending),local('Stay in the village','close'));
     }
-    return frontMatter('Village square','At the fountain',c.bottled?finalBottle(line('Mara, Inès and Neri are waiting. Open the flacon for the crossing.')):('<div class="wa-map-opening">'+sketchMap()+line('Bring the finished fragrance here for the ferry’s departure.')+'</div>'),c.bottled?action('Unstopper First Ferry','offer','fountain'):local('Leave the fountain','close'));
+    return frontMatter('Village square','At the fountain',c.bottled?finalBottle(line('Mara, Inès and Neri are waiting. Open the flacon for the crossing.')):('<div class="wa-map-opening">'+villageDetail(['fountain'])+line('Bring the finished fragrance here for the ferry’s departure.')+'</div>'),c.bottled?action('Unstopper First Ferry','offer','fountain'):local('Leave the fountain','close'));
   }
   function draw(force=false) {
     if(!opened||!state?.chapter) return;

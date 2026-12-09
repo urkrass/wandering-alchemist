@@ -65,6 +65,10 @@ def check_map(page, width, height, url):
         expect(arrow).to_be_hidden()
         page.locator('.pocket-next').click()
         expect(label).to_have_text('Sluice wheel')
+        page.get_by_role('button', name='Field folio').click()
+        expect(page.get_by_role('heading', name='The village route')).to_be_visible()
+        expect(page.locator('.wa-map .chart-aerial')).to_have_attribute('href', plate)
+        expect(page.locator('.wa-map-clue-active text')).to_have_text(['Market', 'Garden', 'River'])
     assert not errors, errors
 
 
