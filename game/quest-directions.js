@@ -118,7 +118,8 @@ export function bearingFilter(){
       sector=null;
       const dt=Math.max(0,Math.min(.065,seconds));
       const change=shortestTurn(angle,desired)*(1-Math.exp(-dt*13));
-      const limit=dt*5.2;
+      // A dropped frame must not make the indicator skip across its arc.
+      const limit=Math.min(dt*5.2,8*Math.PI/180);
       angle+=Math.max(-limit,Math.min(limit,change));
     }
     return angle;

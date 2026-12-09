@@ -92,6 +92,16 @@ test('bearing takes the short turn across ±π and limits speed at different fra
     assert.ok(Math.abs(angle-.23)<.001);
   }
 });
+test('a delayed frame cannot spend the missed time in one visible turn',()=>{
+  const step=bearingFilter();
+  let previous=step(0,1/60,false);
+  for(const seconds of [.017,.075,.13,.3,.016]){
+    const angle=step(Math.PI,seconds,false);
+    assert.ok(angle>previous);
+    assert.ok(angle-previous<=8*Math.PI/180+1e-8);
+    previous=angle;
+  }
+});
 test('reduced bearings stay in one sector while direction fluctuates near its edge',()=>{
   const aim=bearingFilter();
   aim(0,1/60,true);

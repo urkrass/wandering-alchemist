@@ -21,10 +21,11 @@ The optional URL argument configures the links to the published edition. Omit it
 
 ## Material 3 edition
 
-The release file is 11,264,205 bytes (10.74 MiB). This build embeds the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `1099945c85ebecce7a6d12a07b60fa338db68b345f4511810415040117e943c1`.
+The release file is 11,264,229 bytes (10.74 MiB). This build embeds the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `3b0af07ffc238362dfb04bdc0122657b3a87dd681e450c417c5db614d48e0371`.
 
 | Browser check | Result |
 | --- | --- |
 | Direct file, software WebGL | Chromium loaded the title and one variable font, entered the village, opened the map and folio, and played audio. The browser made one file navigation and zero network requests. |
 | Wardrobe and field atlas | An offline player dressed the Archivist, turned the character, selected headwear directly, restored the outfit after reloading, inspected Mara’s specimens, tracked lavender and replayed the controls guide. |
 | Physical workbench | A saved workshop journey opened the 3D bench. All six physical pours reached the saved chapter in recipe order, and returning to the folio opened the stopper stage. |
+| Full solo chapter, Canvas 2D | The offline journey completed all three collections, the sluice, ferry board, drying strips, blend, stopper and fountain ending, then reloaded and restarted. |
