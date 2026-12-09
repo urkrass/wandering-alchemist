@@ -98,12 +98,13 @@ async function start(session=null){
     if(session&&!session.state){
       await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{off();reject(Error('The room did not send its village state.'));},14000);const off=session.on('state',()=>{clearTimeout(timeout);resolve();});});
     }
-    title.hidden=true;play.hidden=false;room=session;
+    title.hidden=true;play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;room=session;
     live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore:session?null:savedJourney()});
     coach=createControlsCoach({mount:$('#hud'),player:live.player});
+    play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';
   }catch(error){
-    if(session)await session.leave();live=null;room=null;title.hidden=false;play.hidden=true;status.textContent='The village could not open. '+(error?.message||'Try a browser with WebGL 2.');
+    if(session)await session.leave();live=null;room=null;title.hidden=false;play.hidden=true;play.inert=false;play.removeAttribute('aria-busy');status.textContent='The village could not open. '+(error?.message||'Try a browser with WebGL 2.');
     console.error(error);
   }finally{starting=false;label.disabled=false;$('#coop').disabled=false;}
 }

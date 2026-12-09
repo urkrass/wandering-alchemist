@@ -32,3 +32,6 @@
   .hud-tools button {min-width:34px;justify-content:center;}
   #sheet {padding:16px 19px 21px;}
 }
+#play.folio-open #heading,
+#play.folio-open #controls-hint,
+#hud:has(.controls-coach:not([hidden])) #controls-hint {visibility:hidden;}

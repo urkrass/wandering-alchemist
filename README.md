@@ -6,7 +6,7 @@
 
 ![Chapter I opens over the lantern-lit perfumery and ferry river](docs/media/title.webp)
 
-[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Open the wardrobe](docs/media/wardrobe.webp) · [See the pocket map and controls guide](docs/media/navigation-guide.webp)
+[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [See the pocket map and controls guide](docs/media/navigation-guide.webp)
 
 [Watch the gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
