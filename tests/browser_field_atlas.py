@@ -119,6 +119,7 @@ def run(save_images, source_file=None):
         }""")
         expect(page.locator('#interact')).to_be_hidden()
         press('Close folio')
+        beam = page.locator('#interaction-beam')
         prompt = page.locator('#interact')
         expect(prompt).to_be_visible()
         expect(prompt).to_have_text('E')
@@ -127,7 +128,10 @@ def run(save_images, source_file=None):
         bounds = prompt.bounding_box()
         assert bounds['width'] <= 52, bounds
         assert 0 < bounds['y'] < page.viewport_size['height'] * .76, bounds
+        expect(beam).to_be_visible()
+        assert bounds['x'] + bounds['width'] < beam.bounding_box()['x'], (bounds, beam.bounding_box())
         prompt.click()
+        expect(beam).to_be_hidden()
         page.get_by_role('heading', name='The last perfumer', exact=True).wait_for()
         press('Take Elise’s field folio')
         page.locator('.wa-specimen-button[data-value=lavender]').click()

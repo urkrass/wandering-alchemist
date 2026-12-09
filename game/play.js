@@ -66,7 +66,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   session?.setAppearance?.(initialOutfit);
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
   const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
-  const interactionButton=$('#interact'),partyLabel=$('#party');
+  const interactionButton=$('#interact'),interactionBeam=$('#interaction-beam'),partyLabel=$('#party');
+  const reduceInteractionMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let interactionPulse;
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
   function stopWalking(){route=[];approach=null;openGlasswareOnArrival=false;keys.clear();player.animation='idle';}
   function caption(id,words){
@@ -138,19 +140,44 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     return screen.project(world.camera);
   }
+  function hideInteraction(){
+    interactionButton.hidden=true;
+    interactionBeam.hidden=true;
+    interactionPulse?.cancel();
+    interactionPulse=null;
+  }
   function updateInteractionPrompt(){
     const site=nearestSite(player);
     if(!site||folio.isOpen||physical?.isOpen||isModal()||disconnected){
-      interactionButton.hidden=true;
+      hideInteraction();
       return;
     }
     const point=projectInteraction(site,true);
     const width=canvas.clientWidth,height=canvas.clientHeight;
-    const x=(point.x+1)*width/2,y=(1-point.y)*height/2;
-    interactionButton.hidden=point.z<-1||point.z>1||x<22||x>width-22||y<22||y>height-22;
-    if(interactionButton.hidden)return;
-    interactionButton.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
-    if(interactionButton.dataset.site!==site.id){
+    const x=(point.x+1)*width/2,top=(1-point.y)*height/2;
+    if(point.z<-1||point.z>1||x<22||x>width-22||top<22||top>height-22){
+      hideInteraction();
+      return;
+    }
+    const centerY=(1-projectInteraction(site).y)*height/2;
+    const beamHeight=Math.max(28,(centerY-top)*2);
+    const wasHidden=interactionBeam.hidden;
+    const targetChanged=interactionButton.dataset.site!==site.id;
+    interactionButton.hidden=false;
+    interactionBeam.hidden=false;
+    const buttonX=Math.max(22,x-42);
+    const buttonY=x<54?centerY+beamHeight/2+15:centerY;
+    interactionButton.style.transform=`translate3d(${buttonX.toFixed(1)}px,${Math.min(height-22,buttonY).toFixed(1)}px,0) translate(-50%,-50%)`;
+    interactionBeam.style.transform=`translate3d(${x.toFixed(1)}px,${top.toFixed(1)}px,0) translateX(-50%)`;
+    interactionBeam.style.height=beamHeight.toFixed(1)+'px';
+    if((wasHidden||targetChanged)&&!reduceInteractionMotion.matches){
+      interactionPulse?.cancel();
+      interactionPulse=interactionBeam.firstElementChild.animate(
+        [{opacity:.29},{opacity:.76},{opacity:.29}],
+        {duration:1180,iterations:2,easing:'ease-in-out'}
+      );
+    }
+    if(targetChanged){
       interactionButton.dataset.site=site.id;
       interactionButton.setAttribute('aria-label','Interact with '+site.name);
       interactionButton.title=site.name;
@@ -178,7 +205,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     $('#objective').textContent=objective(chapter);
     partyLabel.hidden=!session;
     partyLabel.textContent=session?(disconnected?'Connection interrupted':'Room '+session.code+' · '+activePlayers().length+'/4'):'';
-    if(folio.isOpen||physical?.isOpen||isModal()||disconnected)interactionButton.hidden=true;
+    if(folio.isOpen||physical?.isOpen||isModal()||disconnected)hideInteraction();
   }
   async function setRemote(id,p){
     const key=outfitKey(p.appearance);

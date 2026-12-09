@@ -15,7 +15,10 @@
 #interact kbd{display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid #4a6659;border-radius:8px;background:#f7faf4;box-shadow:0 2px 5px #1b30284d;font:650 14px/1 var(--md-font)}
 #interact:hover kbd,#interact:focus-visible kbd{background:var(--md-sys-color-primary-container)}
 #interact:focus-visible{outline-offset:-3px}
-#play.folio-open #interact,#play:has(.wa-chapter:not([hidden])) #interact,body:has(#sheet[open]) #interact{visibility:hidden}
+#interaction-beam{position:absolute;left:0;top:0;width:34px;pointer-events:none}
+#interaction-beam span{display:block;width:100%;height:100%;clip-path:polygon(43% 0,57% 0,100% 95%,73% 100%,27% 100%,0 95%);background:linear-gradient(180deg,transparent,#fff8bf 62%,#dff4a5);opacity:.29}
+@media(prefers-reduced-motion:reduce){#interaction-beam span{opacity:.46!important}}
+#play.folio-open :is(#interact,#interaction-beam),#play:has(.wa-chapter:not([hidden])) :is(#interact,#interaction-beam),body:has(#sheet[open]) :is(#interact,#interaction-beam){visibility:hidden}
 #caption{left:50%;bottom:30px;transform:translateX(-50%);width:max-content;max-width:min(660px,84vw);padding:9px 15px;border-radius:12px;text-align:center;background:rgba(32,40,35,.94);color:white;font:400 15px/1.45 var(--md-font)}
 #toasts{top:108px;left:16px;max-width:330px;border-radius:8px;padding:9px 14px;background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);font:400 14px/20px var(--md-font)}
 #toasts:empty{display:none}
