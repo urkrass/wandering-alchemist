@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eee4cd">
+  <meta name="description" content="Explore a perfumer’s village alone or with friends in an illustrated 3D adventure. Find the forgotten fragrance of First Ferry.">
+  <title>The Wandering Alchemist · The Last Perfumer</title>
+  <script src="./runtime-config.js"></script>
+</head>
+<body>
+<main id="title-screen">
+  <div class="book-spine"></div>
+  <section class="title-leaf" aria-label="Chapter selection">
+    <div class="edition"><span class="small-rule"></span> A cooperative field adventure <span class="small-rule"></span></div>
+    <div class="title-copy">
+      <div class="title-ornament" aria-hidden="true">❦</div>
+      <h1><em>The</em><span>Wandering</span><span>Alchemist</span></h1>
+      <div class="chapter-heading"><span>Chapter I</span><i></i><span>The Last Perfumer</span></div>
+      <p class="lead">A perfumer has forgotten the fragrance of the first ferry home. Her sister left clues all over the village.</p>
+      <div class="start-actions">
+        <button class="red-btn" id="solo">Begin the chapter <span aria-hidden="true">→</span></button>
+        <button class="outline-btn" id="coop">Play with friends <i data-icon="people"></i></button>
+      </div>
+      <p id="boot-status" role="status"></p>
+    </div>
+    <footer><button id="title-settings" class="quiet"><i data-icon="sound"></i> Sound &amp; controls</button><a href="./examples/guide.html">Classroom <span aria-hidden="true">↗︎</span></a></footer>
+  </section>
+  <div class="frontispiece" role="img" aria-label="A cloaked traveller approaches a riverside perfumery village among lavender fields and olive trees."></div>
+</main>
+<section id="play" hidden aria-label="The Last Perfumer game">
+  <canvas id="village" tabindex="0" aria-label="Village. Use WASD or arrow keys to walk, Shift to run, E to interact, M for the map, J for the folio."></canvas>
+  <div id="hud">
+    <div id="heading"><div class="chapter-id">Chapter I <span>·</span> The Last Perfumer</div><div id="objective"></div></div>
+    <div class="hud-tools">
+      <button id="map-btn" title="Village map (M)" aria-label="Village map"><i data-icon="map"></i><span>Map</span></button>
+      <button id="journal-btn" title="Field folio (J)" aria-label="Field folio"><i data-icon="book"></i><span>Folio</span></button>
+      <button id="settings-btn" title="Sound and session" aria-label="Sound and session"><i data-icon="settings"></i></button>
+    </div>
+    <button id="interact" hidden><kbd>E</kbd><span></span></button>
+    <div class="footbar"><span id="controls-hint"><kbd>WASD</kbd> Walk <kbd>Shift</kbd> Run <kbd>E</kbd> Interact</span><span id="party"></span></div>
+    <div id="caption" aria-live="polite" hidden></div>
+    <div id="toasts" role="status"></div>
+  </div>
+  <div id="chapter-root"></div>
+</section>
+<dialog id="sheet"><div class="dialog-top"><div class="section-tag" id="sheet-kicker"></div><button id="dismiss" aria-label="Close" class="icon-btn"><i data-icon="close"></i></button></div><h2 id="sheet-title"></h2><div id="sheet-body"></div></dialog>
+<script type="module" src="./game/main.js"></script>
+</body></html>

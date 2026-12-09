@@ -1,0 +1,11 @@
+{
+  "name": "alchemist-classroom-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Browser module for temporary classroom game rooms",
+  "scripts": {"build": "node build.mjs"},
+  "dependencies": {"colyseus.js": "0.16.22"},
+  "devDependencies": {"esbuild": "0.25.10"}
+}

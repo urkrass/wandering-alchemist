@@ -1,0 +1,56 @@
+{
+  "intro": {
+    "speaker": "Narrator",
+    "voice": "bm_fable",
+    "seconds": 7.506,
+    "text": "Every year, when the ferry came home, the village wore the same perfume. This spring, nobody can remember it."
+  },
+  "mara_start": {
+    "speaker": "Mara",
+    "voice": "bf_emma",
+    "seconds": 7.437,
+    "text": "My sister called it First Ferry. I kept the formula. She kept the margins. Find me what the ink forgot."
+  },
+  "mara_still": {
+    "speaker": "Mara",
+    "voice": "bf_emma",
+    "seconds": 6.52,
+    "text": "Set the strips on the brass rail. What stayed on paper longest goes in the bottle first. That was her way."
+  },
+  "mara_end": {
+    "speaker": "Mara",
+    "voice": "bf_emma",
+    "seconds": 6.927,
+    "text": "There. The rope is wet. The oranges are rolling. And my sister is laughing again."
+  },
+  "ines_garden": {
+    "speaker": "Ines",
+    "voice": "af_bella",
+    "seconds": 4.848,
+    "text": "Elise tied a thread round the lavender. Rub a flower head and the scent follows your thumb."
+  },
+  "neri_river": {
+    "speaker": "Neri",
+    "voice": "bm_daniel",
+    "seconds": 5.842,
+    "text": "Her vanilla is still in the flood chest. Wind the old wheel and lift the latch while the rope holds."
+  },
+  "neri_open": {
+    "speaker": "Neri",
+    "voice": "bm_daniel",
+    "seconds": 4.515,
+    "text": "Dry as the day she packed it. That woman could seal a jar."
+  },
+  "elise_cedar": {
+    "speaker": "Elise",
+    "voice": "bf_isabella",
+    "seconds": 5.385,
+    "text": "Begin with what the rain could not wash away. Finish with the spark that vanishes first."
+  },
+  "ending": {
+    "speaker": "Narrator",
+    "voice": "bm_fable",
+    "seconds": 6.143,
+    "text": "The next ferry carried no formula. A small bottle crossed in every coat."
+  }
+}

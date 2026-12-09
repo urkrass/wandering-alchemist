@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-09T11:26:49.773Z",
+  "node": "v24.22.3",
+  "environment": "Isolated local Node server process and local clients on the same Linux host; no external deployment or TLS.",
+  "measurements": [
+    {
+      "clients": 10,
+      "rooms": 3,
+      "seconds": 16,
+      "rttSamples": 150,
+      "medianRTTms": 0.6,
+      "p95RTTms": 1.34,
+      "snapshotsHz": 9.9,
+      "cpuPercentOneCore": 2.4,
+      "rssMiB": 61.5,
+      "inboundKiBps": 6.9,
+      "outboundKiBps": 68,
+      "movementCorrections": 0
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "seconds": 16,
+      "rttSamples": 300,
+      "medianRTTms": 0.76,
+      "p95RTTms": 4.2,
+      "snapshotsHz": 9.75,
+      "cpuPercentOneCore": 3.33,
+      "rssMiB": 62.4,
+      "inboundKiBps": 13.8,
+      "outboundKiBps": 142.5,
+      "movementCorrections": 0
+    },
+    {
+      "clients": 30,
+      "rooms": 8,
+      "seconds": 16,
+      "rttSamples": 450,
+      "medianRTTms": 0.57,
+      "p95RTTms": 1.24,
+      "snapshotsHz": 9.92,
+      "cpuPercentOneCore": 3.43,
+      "rssMiB": 62.1,
+      "inboundKiBps": 20.7,
+      "outboundKiBps": 213.2,
+      "movementCorrections": 0
+    }
+  ]
+}

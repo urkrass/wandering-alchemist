@@ -1,2 +1,51 @@
-# wandering-alchemist
-The Last Perfumer, an isometric cooperative adventure with reusable classroom multiplayer tools.
+# The Wandering Alchemist
+
+**Chapter I · The Last Perfumer** is a browser RPG for one to four travellers. Mara remembers her sister’s perfume but has lost the notes in its margins. Follow them through the market, lavender terrace and ferry landing. Compare drying strips at the blending bench and bring the finished fragrance back to the square.
+
+[Play the game](https://urkrass.github.io/wandering-alchemist/) · [Classroom guide](https://urkrass.github.io/wandering-alchemist/examples/guide.html) · [Tide House starter](https://urkrass.github.io/wandering-alchemist/examples/tide-house/) · [SDK v1](https://urkrass.github.io/wandering-alchemist/sdk/v1/classroom.js)
+
+## Play
+
+Choose **Begin the chapter** for solo play. Walk with WASD or arrow keys, hold Shift to run, or click the ground. Press **E** at an object or inhabitant. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The solo journey saves in this browser.
+
+For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle.
+
+## Make a student game
+
+Start with the [visual guide](examples/guide.html), use a [Google AI Studio prompt](docs/classroom-prompts.md), and choose from the [five room templates](examples/). The [versioned module and API reference](docs/classroom-api.md) work independently of the RPG. The [teacher-operated workflow](docs/classroom-prompts.md) lets younger students design mechanics and test the published game in their own browsers.
+
+## Run locally
+
+Use Node 22 or newer. Install from the repository root.
+
+```sh
+npm ci
+npm ci --prefix server
+npm run dev -- --host 127.0.0.1
+```
+
+Open the printed local address. Solo works immediately. For a disposable local classroom test, run the following in a second terminal. It opens a local creation gate and prints its temporary class key. For a production teacher login, use the server operations guide.
+
+```sh
+node server/tests/dev-room.js
+```
+
+The default development client looks for the school service on loopback port 2567. The static production client reads its public HTTPS origin from runtime-config.js or the VITE_MULTIPLAYER_URL build variable. The teacher credential exists only on the service.
+
+```sh
+npm test
+npm test --prefix server
+npm run test:chapter --prefix server
+npm run build
+```
+
+The dist directory contains the site, standalone SDK distribution, student guide and examples. The SDK is already bundled. To rebuild it, run npm ci and npm run build inside sdk. To generate a portable solo HTML file, run `node scripts/standalone.mjs /absolute/output/First-Ferry.html`.
+
+## Inside the project
+
+- [Architecture](docs/architecture.md), [production decisions](docs/production.md), [chapter design and references](shared/CHAPTER.md)
+- [Village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
+- [Server operations and teacher access](docs/server-operations.md), [Render deployment](docs/deployment.md)
+- [Server load measurements](docs/server-performance.md), [student SDK browser tests](docs/classroom-qa.md)
+
+The GitHub Actions workflow builds and tests the chapter and deploys the frontend to Pages. Render runs a single free Node service with in-memory rooms. A process restart clears those rooms. Paid infrastructure, live AI calls and student accounts are unnecessary for gameplay.

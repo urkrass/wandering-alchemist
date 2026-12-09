@@ -1,0 +1,225 @@
+import * as THREE from 'three';
+import {createWorld} from './world.js';
+import {newActor,openSound} from './presentation.js';
+import {createChapter} from './chapter.js';
+import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices} from '../shared/chapter.js';
+import {pathTo,clearSegment} from './navigation.js';
+import {saveJourney} from './persistence.js';
+
+const $=selector=>document.querySelector(selector);
+const npcIds=['perfumer','gardener','ferryman'];
+const idsForSite={perfumer:'perfumer',garden:'gardener',sluice:'ferryman'};
+const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
+function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
+
+export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd}) {
+  const canvas=$('#village'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
+  const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
+  let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
+  let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,stepTime=0,hudTime=0;
+  let route=[],approach=null,disconnected=false,dead=false,requestId=0,subTimer=0;
+  let lowFrames=0,frameWindow=0;
+  let clockOffset=snapshot?snapshot.time-Date.now():0;
+  const keys=new Set(),remotes=new Map(),unsub=[],requests=new Map();
+  const world=createWorld(canvas,{low:window.devicePixelRatio>2.6});
+  let hero,sound,folk=[];
+  try{
+    const variants=['traveller','traveller','traveller','traveller'];
+    const slot=snapshot?.players[session?.id]?.slot||0;
+    hero=await newActor(variants[slot],slot);
+    folk=await Promise.all(npcIds.map((id,i)=>newActor(id,i+4)));
+    sound=await openSound(volumes);
+  }catch(error){world.dispose();throw error;}
+  world.scene.add(hero.root,...folk.map(n=>n.root));
+  if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
+  const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
+  const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
+  function stopWalking(){route=[];approach=null;keys.clear();player.animation='idle';}
+  function caption(id,words){
+    if(dead)return;
+    clearTimeout(subTimer);const box=$('#caption');box.textContent=words||'';box.hidden=!words;
+    const voiceSeconds=sound.voice(id,words)||0;
+    subTimer=setTimeout(()=>{box.hidden=true;},Math.max(3200,voiceSeconds*1000+350, Math.min(12000,(words||'').length*62+800)));
+  }
+  function activePlayers(){return session?contacts(snapshot?.players):[{id:'solo',...player}];}
+  function folderState(){
+    folio.update({chapter,player,players:activePlayers(),clock:(Date.now()+clockOffset)/1000,hostId:snapshot?.host||'solo'});
+  }
+  function send(action){
+    interacting=performance.now()+760;
+    if(session){
+      if(session.status!=='connected')return {ok:false,reason:'Waiting for the school server.'};
+      const id=++requestId;
+      return new Promise(resolve=>{
+        const timeout=setTimeout(()=>{requests.delete(id);resolve({ok:false,reason:'No reply from the room. Check the folio before trying again.'});},6500);
+        requests.set(id,result=>{clearTimeout(timeout);resolve(result);});
+        session.act('chapter',{action,requestId:id});
+      });
+    }
+    const result=applyChapterAction(chapter,action,{id:'solo',x:player.x,z:player.z,players:activePlayers(),now:Date.now(),hostId:'solo'});
+    if(result.ok){chapter=result.chapter;folderState();autosave();refreshHud();}
+    return result;
+  }
+  const folio=createChapter({mount:$('#chapter-root'),send,voice:caption,onEffect:id=>sound.effect(id)});
+  function interact(siteId){
+    stopWalking();
+    if(disconnected || isModal())return;
+    interacting=performance.now()+700;
+    const site=sites.find(s=>s.id===siteId)||nearestSite(player);
+    if(site){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
+    else toast('Step closer to a person or object. The map shows the village stops.');
+    refreshHud();
+  }
+  function walkTo(x,z,siteId=null){
+    stopWalking();if(disconnected)return;
+    route=pathTo(player.x,player.z,x,z);approach=siteId;
+    if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
+  }
+  function refreshHud(){
+    $('#objective').textContent=objective(chapter);
+    const site=nearestSite(player),prompt=$('#interact');
+    prompt.hidden=!site||folio.isOpen||isModal()||disconnected;
+    if(site)prompt.querySelector('span').textContent=site.name;
+    $('#party').textContent=session?(disconnected?'Connection interrupted':'Room '+session.code+' · '+activePlayers().length+'/4'):'Solo journey';
+  }
+  async function setRemote(id,p){
+    if(remotes.has(id))return;
+    const entry={actor:null,x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);
+    try{const actor=await newActor('traveller',p.slot);
+      if(dead||remotes.get(id)!==entry){actor.dispose?.();return;}
+      entry.actor=actor;world.scene.add(actor.root);
+    }catch{remotes.delete(id);}
+  }
+  function reconcile(next) {
+    if(dead)return;
+    const previous=chapter;snapshot=next;chapter=next.quest||chapter;
+    clockOffset=next.time-Date.now();
+    if(previous.started&&!chapter.started){stopWalking();folio.close();}
+    const me=next.players[session.id];
+    if(me&&Math.hypot(me.x-player.x,me.z-player.z)>2){player.x=me.x;player.z=me.z;}
+    for(const [id,p] of Object.entries(next.players))if(id!==session.id&&p.connected)setRemote(id,p);
+    for(const [id,r] of remotes)if(!next.players[id]?.connected){
+      if(r.actor){world.scene.remove(r.actor.root);r.actor.dispose?.();}remotes.delete(id);
+    }
+    folderState();refreshHud();
+  }
+  if(session){
+    unsub.push(session.on('state',reconcile),session.on('event',e=>{
+      if(e.type==='chapter-result'&&requests.has(e.requestId)){requests.get(e.requestId)(e);requests.delete(e.requestId);}
+    }),session.on('correction',a=>{const goal=route.at(-1);player.x=a.x;player.z=a.z;route=goal?pathTo(a.x,a.z,goal.x,goal.z):[];if(!route.length)approach=null;}),
+    session.on('notice',e=>{if(e.message){toast(e.message);if(folio.isOpen)folio.notify(e.message);}}),
+    session.on('status',(s,why)=>{
+      if(dead)return;
+      disconnected=s!=='connected';
+      if(disconnected)stopWalking();
+      if(s==='reconnecting')toast('Connection interrupted. Reserving your place in the village…');
+      if(s==='closed'||s==='disconnected'){folio.close();onRoomEnd(why);}
+      refreshHud();
+    }));
+  }
+  function keydown(e){
+    if(isModal())return;
+    if(e.altKey||e.metaKey||e.ctrlKey)return;
+    if(folio.isOpen){if(e.code==='Escape'||(e.code==='KeyJ'&&!e.repeat)){e.preventDefault();folio.close();canvas.focus();}return;}
+    if(disconnected)return;
+    if(controlKeys.has(e.code)){e.preventDefault();keys.add(e.code);route=[];approach=null;return;}
+    if(e.repeat)return;
+    if(e.code==='KeyE'){e.preventDefault();interact();}
+    if(e.code==='KeyJ'){e.preventDefault();stopWalking();folio.openJournal();}
+    if(e.code==='KeyM'){e.preventDefault();onMap();}
+    if(e.code==='Escape'){e.preventDefault();onSettings();}
+  }
+  window.addEventListener('keydown',keydown,wiring);
+  window.addEventListener('keyup',e=>keys.delete(e.code),wiring);
+  window.addEventListener('blur',stopWalking,wiring);
+  window.addEventListener('pagehide',autosave,wiring);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopWalking();autosave();}},wiring);
+  canvas.addEventListener('pointerdown',event=>{
+    if(isModal()||folio.isOpen||disconnected||event.button!==0)return;
+    canvas.focus();
+    const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
+    let intended=null,min=24;
+    for(const site of sites){
+      const id=idsForSite[site.id],i=npcIds.indexOf(id),pos=i>=0?folk[i].root.position:site;
+      screen.set(pos.x,i>=0?1.0:.7,pos.z).project(world.camera);
+      const d=Math.hypot((screen.x*.5+.5)*rect.width-px,(.5-screen.y*.5)*rect.height-py);
+      if(d<min){min=d;intended=site;}
+    }
+    if(intended){if(Math.hypot(intended.x-player.x,intended.z-player.z)<2.1)interact(intended.id);
+      else walkTo(intended.x,intended.z,intended.id);return;}
+    const hit=world.screenToGround(event.clientX,event.clientY);if(hit)walkTo(hit.x,hit.z);
+  },wiring);
+  function movement(dt) {
+    let dx=0,dz=0;
+    const pressed=(...codes)=>codes.some(c=>keys.has(c));
+    const horizontal=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
+    const vertical=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown'));
+    if(horizontal||vertical){
+      world.camera.getWorldDirection(facingForward);facingForward.y=0;facingForward.normalize();
+      dx=vertical*facingForward.x-horizontal*facingForward.z;dz=vertical*facingForward.z+horizontal*facingForward.x;
+    }else if(route.length){
+      while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
+      if(approach){const site=sites.find(s=>s.id===approach);if(Math.hypot(site.x-player.x,site.z-player.z)<.7){interact(approach);return;}}
+      if(route.length){dx=route[0].x-player.x;dz=route[0].z-player.z;}
+    }
+    const length=Math.hypot(dx,dz),run=pressed('ShiftLeft','ShiftRight');
+    let moved=false;
+    if(length>.001){
+      const dist=Math.min((run?4.75:2.72)*dt,route.length?length:Infinity);
+      const x=player.x+dx/length*dist,z=player.z+dz/length*dist;
+      if(clearSegment(player.x,player.z,x,z)){player.x=x;player.z=z;moved=true;}
+      else if(clearSegment(player.x,player.z,x,player.z)){moved=Math.abs(x-player.x)>.001;player.x=x;}
+      else if(clearSegment(player.x,player.z,player.x,z)){moved=Math.abs(z-player.z)>.001;player.z=z;}
+      if(moved)player.facing+=shortestAngle(player.facing,Math.atan2(dx,dz))*(1-Math.exp(-dt*15));
+    }
+    player.animation=moved?(run?'run':'walk'):now<interacting?'interact':'idle';
+    if(moved&&now>stepTime){const surface=player.x>5&&player.z<-3?'grass':player.x<-5&&player.z<-5?'wood':'stone';sound.step(surface);stepTime=now+(run?290:400);}
+  }
+  function frame(time){
+    if(dead)return;raf=requestAnimationFrame(frame);now=time;
+    const wallDt=lastTime?(time-lastTime)/1000:.016;
+    const dt=Math.min(wallDt,.22);lastTime=time;elapsed+=dt;
+    if(wallDt>.055)lowFrames++;
+    if(++frameWindow>=48){
+      const scale=world.renderer.getPixelRatio();
+      if(lowFrames>30 && scale>.66)world.renderer.setPixelRatio(Math.max(.66,scale*.82));
+      frameWindow=0;lowFrames=0;
+    }
+    if(!isModal()&&!folio.isOpen&&!disconnected)movement(dt);else player.animation=now<interacting?'interact':'idle';
+    hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=player.facing;
+    hero.update(dt,player.animation,elapsed);
+    for(let i=0;i<folk.length;i++){
+      const pose=npcAt(npcIds[i],(Date.now()+clockOffset)/1000);
+      const listening=folio.isOpen && Math.hypot(player.x-pose.x,player.z-pose.z)<2.9;
+      const heading=listening?Math.atan2(player.x-pose.x,player.z-pose.z):pose.heading;
+      const a=folk[i];a.root.position.set(pose.x,world.groundAt(pose.x,pose.z),pose.z);
+      a.root.rotation.y+=shortestAngle(a.root.rotation.y,heading)*(1-Math.exp(-dt*5));a.update(dt,pose.moving?'walk':listening?'interact':'idle',elapsed);
+    }
+    for(const [id,entry] of remotes){
+      const p=snapshot?.players[id],a=entry.actor;if(!a||!p)continue;
+      const blend=1-Math.exp(-dt*14);
+      entry.x+=(p.x-entry.x)*blend;entry.z+=(p.z-entry.z)*blend;entry.facing+=shortestAngle(entry.facing,p.facing)*blend;
+      a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=entry.facing;a.update(dt,p.animation,elapsed);
+    }
+    if(session && now>networkTime&&!disconnected){
+      const signature=[player.x,player.z,player.facing,player.animation].join(':');
+      if(signature!==lastPacket){session.move(player);lastPacket=signature;}
+      networkTime=now+90;
+    }
+    if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
+    if(!session&&now>saveTime){autosave();saveTime=now+1800;}
+    world.update(dt,elapsed,player,chapter);world.render();
+  }
+  let lastPacket='';
+  world.update(0,0,player,chapter);folderState();refreshHud();raf=requestAnimationFrame(frame);
+  if(!chapter.started)caption('intro',voices.intro);
+  return {folio,player,session,interact,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+    exportSave:()=>({chapter,player:{...player}}),
+    reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
+    dispose(){
+      autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
+      requests.clear();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+    }
+  };
+}

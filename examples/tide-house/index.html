@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide House · Classroom workshop</title><link rel="stylesheet" href="style.css"><script src="../../runtime-config.js"></script><script type="module" src="game.js"></script></head>
+<body><main>
+<nav><a href="../../">The Wandering Alchemist</a><span>Classroom workshop</span><a href="../">All examples</a></nav>
+<header><div><p class="series">The Harbour Office</p><h1>Tide House</h1></div>
+<p>Gulls are circling the rocks. Read the tide chart and set the lighthouse lens to guide three boats home.</p></header>
+<figure><canvas id="bay" width="1200" height="450" role="img" aria-label="A cut-paper harbour with a lighthouse on a cliff and a fishing vessel at sea."></canvas><figcaption><span id="vessel"></span><span id="progress"></span></figcaption></figure>
+<div class="stations"><section><h2>Chart table</h2><p id="chart-hint"></p><div class="readout" id="chart"></div><button id="signal">Ring the signal bell</button></section>
+<section><h2>Lantern room</h2><p id="lantern-hint"></p><div class="controls"><label>Bearing<select id="bearing"><option>West</option><option>North</option><option>East</option></select></label><label>Throw<select id="focus"><option>Near</option><option>Middle</option><option>Far</option></select></label><button id="shine">Light the channel</button></div></section></div>
+<p class="response" id="feedback" role="status"></p><div class="session-panel"><div id="lobby"></div><button id="restart">Reset voyage</button></div>
+</main></body></html>
