@@ -79,6 +79,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(!opened) restoreFocus=document.activeElement;
     opened=id; tab=''; selected=''; inspected=''; sealTurn=0; memo=''; notify(''); frame.hidden=false;
     draw(true);
+    inner.scrollTop=0;
     frame.querySelector('h2')?.focus({preventScroll:true});
   }
   function openSite(id) {

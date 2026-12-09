@@ -1,5 +1,6 @@
 import {rng,mix} from './atelier.js';
 import {colors} from './architecture.js';
+import {fountainCenter} from './fountain.js';
 const {stone,timber,litWood,brass}=colors;
 const copper=0xc37554,darkMetal=0x376772;
 export function pot(b,x,z,y,s,col=0xb27356){
@@ -60,14 +61,14 @@ export function workshop(b){
     pot(b,-3.11,.55,0,1.38);pot(b,2.96,.56,0,1.15,0xb68a64);
   });
 }
-export function fountain(b){
-  const x=1.1,z=-1.57;
+export function fountain(b,{staticJets=false}={}){
+  const {x,z}=fountainCenter;
   b.cyl(x,.09,z,1.08,1.19,.18,0xb1bfb5,13);b.cyl(x,.30,z,1.01,.95,.32,0xd1d6ca,13);
   b.cyl(x,.47,z,1.10,1.0,.1,0xe6e8d7,13);b.cyl(x,.526,z,.944,.944,.009,0x2d989f,13,'metal');
   b.cyl(x,.69,z,.265,.39,.37,stone,10);b.cyl(x,.98,z,.17,.27,.25,0xb8c6bd,10);
   b.cyl(x,1.17,z,.50,.18,.16,stone,12);b.cyl(x,1.27,z,.47,.49,.064,0xe3e3d3,12);
   b.cyl(x,1.31,z,.39,.40,.011,0x4ab0b1,12,'metal');b.spindle(x,1.48,z,.135,.23,.135,0xdea45e,1,'metal');
-  for(let i=0;i<4;i++){const a=i*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<7;j++){let t=j/7,n=(j+1)/7;
+  if(staticJets)for(let i=0;i<4;i++){const a=i*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<7;j++){let t=j/7,n=(j+1)/7;
     const pt=f=>[x+ca*(.39+.31*f),1.28+.21*f-.92*f*f,z+sa*(.39+.31*f)];
     b.beam(pt(t),pt(n),.025,.026,0xb7e3de,true,'metal');
   }}

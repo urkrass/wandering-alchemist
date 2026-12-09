@@ -35,7 +35,7 @@
   </section>
 </main>
 <section id="play" hidden aria-label="The Last Perfumer game">
-  <canvas id="village" tabindex="0" aria-label="Village. Use WASD or arrow keys to walk, Shift to run, E to interact, M for the map, J for the folio."></canvas>
+  <canvas id="village" tabindex="0" aria-label="Village"></canvas>
   <div id="hud">
     <div id="heading"><div class="chapter-id"><i data-icon="route"></i> Current objective</div><div id="objective"></div></div>
     <div class="hud-tools">
@@ -43,8 +43,8 @@
       <button id="journal-btn" title="Field folio (J)" aria-label="Field folio"><i data-icon="book"></i><span>Folio</span></button>
       <button id="settings-btn" title="Sound and session" aria-label="Sound and session"><i data-icon="settings"></i></button>
     </div>
-    <button id="interact" hidden><kbd>E</kbd><span></span></button>
-    <div class="footbar"><span id="controls-hint"><kbd>WASD</kbd> Walk <kbd>Shift</kbd> Run <kbd>E</kbd> Interact</span><span id="party"></span></div>
+    <button id="interact" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd></button>
+    <div id="party" hidden></div>
     <div id="caption" aria-live="polite" hidden></div>
     <div id="toasts" role="status"></div>
   </div>

@@ -2,7 +2,7 @@
 #village{display:block;touch-action:none;outline:0}
 #hud{pointer-events:none;color:var(--md-sys-color-on-surface)}
 #hud button{pointer-events:auto}
-#heading,.hud-tools,.footbar,#interact,#caption,#toasts{position:absolute}
+#heading,.hud-tools,#party,#interact,#caption,#toasts{position:absolute}
 #heading{top:16px;left:16px;padding:12px 16px;max-width:min(366px,46vw);border-radius:16px;background:var(--md-sys-color-surface);box-shadow:var(--md-elevation-1);}
 .chapter-id{display:flex;align-items:center;gap:7px;color:var(--md-sys-color-primary);font:600 12px/16px var(--md-font);margin-bottom:5px}
 .chapter-id i svg{width:16px;height:16px}
@@ -10,24 +10,20 @@
 .hud-tools{top:16px;right:16px;display:flex;align-items:center;gap:0;padding:3px 5px;border-radius:24px;background:var(--md-sys-color-surface);box-shadow:var(--md-elevation-1)}
 .hud-tools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;height:42px;min-width:42px;border:0;border-radius:24px;background:transparent;color:var(--md-sys-color-primary);font:550 13px/18px var(--md-font)}
 .hud-tools button:hover{background:var(--md-sys-color-secondary-container)}
-.footbar{bottom:14px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:500 12px/16px var(--md-font)}
-.footbar>span{background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface-variant);padding:8px 12px;border-radius:20px;box-shadow:var(--md-elevation-1)}
-.footbar>span:empty{display:none}
-.footbar kbd{margin-right:3px}
-.footbar kbd:not(:first-child){margin-left:9px}
-#interact{left:50%;bottom:58px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:44px;max-width:76vw;border:0;border-radius:24px;padding:6px 17px 6px 9px;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);box-shadow:var(--md-elevation-1);font:550 15px/20px var(--md-font)}
-#interact kbd{border:0;padding:3px 7px;color:inherit;background:rgba(255,255,255,.7)}
-#caption{left:50%;bottom:112px;transform:translateX(-50%);width:max-content;max-width:min(660px,84vw);padding:9px 15px;border-radius:12px;text-align:center;background:rgba(32,40,35,.94);color:white;font:400 15px/1.45 var(--md-font)}
+#party{right:16px;bottom:14px;background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface-variant);padding:8px 12px;border-radius:20px;box-shadow:var(--md-elevation-1);font:500 12px/16px var(--md-font)}
+#interact{z-index:1;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#234a37;touch-action:manipulation}
+#interact kbd{display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid #4a6659;border-radius:8px;background:#f7faf4;box-shadow:0 2px 5px #1b30284d;font:650 14px/1 var(--md-font)}
+#interact:hover kbd,#interact:focus-visible kbd{background:var(--md-sys-color-primary-container)}
+#interact:focus-visible{outline-offset:-3px}
+#play.folio-open #interact,#play:has(.wa-chapter:not([hidden])) #interact,body:has(#sheet[open]) #interact{visibility:hidden}
+#caption{left:50%;bottom:30px;transform:translateX(-50%);width:max-content;max-width:min(660px,84vw);padding:9px 15px;border-radius:12px;text-align:center;background:rgba(32,40,35,.94);color:white;font:400 15px/1.45 var(--md-font)}
 #toasts{top:108px;left:16px;max-width:330px;border-radius:8px;padding:9px 14px;background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);font:400 14px/20px var(--md-font)}
 #toasts:empty{display:none}
-#play.folio-open #controls-hint,#hud:has(.controls-coach:not([hidden])) #controls-hint{visibility:hidden}
-#play.folio-open:has(.wa-collection) #heading{visibility:hidden}
-@media(min-width:800px){#play.folio-open #caption{left:16px;bottom:56px;right:calc(min(540px,47vw) + 32px);width:auto;transform:none;text-align:left}#play.folio-open #party{visibility:hidden}}
-@media(max-width:799px){#play.folio-open #caption{visibility:hidden}}
+#play.folio-open :is(#heading,#caption,#party){visibility:hidden}
 @media(max-width:700px){
  #heading{top:8px;left:8px;padding:8px 10px;max-width:calc(100% - 152px);border-radius:12px}
  #objective{font-size:13px;line-height:1.32}.chapter-id{font-size:11px;margin-bottom:2px}
  .hud-tools{top:8px;right:8px;padding:2px 3px}.hud-tools button{width:40px;height:40px;min-width:40px;padding:0}.hud-tools button span{display:none}
- .footbar{left:8px;right:8px;bottom:8px;font-size:11px}.footbar>span{padding:5px 9px}
- #interact{bottom:42px}#caption{bottom:92px;font-size:14px}
+ #party{right:8px;bottom:8px;padding:5px 9px}
+ #caption{bottom:24px;font-size:14px}
 }

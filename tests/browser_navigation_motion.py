@@ -11,7 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 class QuietFiles(SimpleHTTPRequestHandler):
@@ -39,19 +39,22 @@ def run(browser, url, reduced, compare):
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda error:errors.append(str(error)))
-    page.goto(url)
     # The saved gathering stage exposes all three legitimate tracking choices.
-    page.evaluate("""() => localStorage.setItem('first-ferry:solo:v1', JSON.stringify({
+    page.add_init_script("""(() => localStorage.setItem('first-ferry:solo:v1', JSON.stringify({
       chapter:{version:1,started:true,tide:'closed',items:[],seals:[],inscriptions:[],cedar:false,
                observed:[],blend:[],bottled:false,complete:false,wheel:null,air:null},
       player:{x:0,z:9,facing:Math.PI}
-    }))""")
-    page.reload()
-    page.locator('#solo').click()
-    arrow = page.locator('.quest-compass')
-    arrow.wait_for()
-    page.wait_for_timeout(250)
-    page.evaluate("""() => {
+    })))()""")
+    def open_scene():
+        page.goto(url)
+        page.locator('#solo').click()
+        expect(page.locator('#play:not([hidden]):not([aria-busy])')).to_be_visible()
+        if not compare:
+            expect(page.locator('.quest-compass')).to_be_hidden()
+        sample_frames()
+
+    def sample_frames():
+        page.evaluate("""() => {
       window.pointerFrames=[];
       const arrow=document.querySelector('.quest-compass');
       function sample(t){
@@ -63,20 +66,36 @@ def run(browser, url, reduced, compare):
       }
       requestAnimationFrame(sample);
     }""")
-    page.wait_for_timeout(100)
-    page.locator('.pocket-next').click()
-    page.wait_for_timeout(700)
-    page.locator('.pocket-next').click()
-    page.wait_for_timeout(1050)
-    reselection = measure(page.evaluate('pointerFrames.splice(0)'))
+    open_scene()
+    arrow = page.locator('.quest-compass')
+    if not compare:
+        page.locator('.pocket-next').click()
+        expect(arrow).to_be_hidden()
+        page.keyboard.down('ArrowUp')
+    try:
+        expect(arrow).to_be_visible()
+        page.wait_for_timeout(240)
+        page.locator('.pocket-next').click()
+        page.wait_for_timeout(700)
+        page.locator('.pocket-next').click()
+        page.wait_for_timeout(700)
+        reselection = measure(page.evaluate('pointerFrames.splice(0)'))
+    finally:
+        if not compare:
+            page.keyboard.up('ArrowUp')
+    if not compare:
+        expect(arrow).to_be_hidden()
+    open_scene()
     page.locator('#map-btn').click()
     page.locator('.map-list button[data-place=wheel]').focus()
     if not compare:
         assert page.locator('.atlas-route-summary').text_content().startswith('Sluice wheel')
         assert page.locator('.atlas-map .route-overlay').get_attribute('d').count('L') >= 3
-    page.keyboard.press('Enter')
     page.evaluate("pointerFrames.length=0")
+    page.keyboard.press('Enter')
+    expect(arrow).to_be_visible()
     page.get_by_role('heading', name='The sluice wheel', exact=True).wait_for(timeout=45000)
+    expect(arrow).to_be_hidden()
     walking = measure(page.evaluate('pointerFrames.splice(0)'))
     assert not errors, errors
     print(json.dumps({'reducedMotion':reduced,'reselection':reselection,'walking':walking}),flush=True)
@@ -90,7 +109,7 @@ def run(browser, url, reduced, compare):
                 assert result['maxStepPx'] < 16, result
                 assert result['movingFrames'] >= 7, result
         if reduced:
-            assert 1 <= reselection['movingFrames'] <= 2
+            assert reselection['movingFrames'] >= 1
     context.close()
 
 

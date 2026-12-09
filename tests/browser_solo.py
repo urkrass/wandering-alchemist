@@ -44,7 +44,7 @@ def play(media, source_file=None, canvas=False):
         def go(id,name):
             if pg.locator('.wa-chapter').is_visible():pg.get_by_role('button',name='Close folio').click()
             pg.locator('#map-btn').click();pg.locator('.map-list [data-place="'+id+'"]').click();heading(name);print(id,flush=True)
-        tap('Begin the chapter');pg.wait_for_function("document.querySelector('#party').textContent==='Solo journey'")
+        tap('Begin the chapter');pg.locator('#play:not([hidden]):not([aria-busy])').wait_for()
         start_seconds=time.perf_counter()-boot
         pg.wait_for_timeout(1300)
         fps=pg.evaluate("""()=>new Promise(resolve=>{let first=0,count=0,last=0,gaps=[];function step(t){if(!first)first=t;if(last)gaps.push(t-last);last=t;count++;if(t-first>=5000)resolve({fps:(count-1)*1000/(t-first),medianFrameMs:gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)],sampleMs:t-first,heapMiB:performance.memory?.usedJSHeapSize/1048576,canvas:[village.width,village.height]});else requestAnimationFrame(step)}requestAnimationFrame(step)})""")

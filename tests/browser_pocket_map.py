@@ -29,7 +29,7 @@ def check_map(page, width, height, url):
     if small:
         fold.click()
     expect(label).to_have_text('Mara')
-    expect(arrow).to_be_visible()
+    expect(arrow).to_be_hidden()
     expect(caption).to_be_visible()
     # Font load can alter the height of the objective and the opening subtitle.
     page.evaluate('document.fonts.ready')
@@ -59,7 +59,7 @@ def check_map(page, width, height, url):
         page.locator('.wa-chapter button[data-value=lavender]').click()
         page.locator('.wa-route[data-value=garden]').click()
         expect(label).to_have_text('Lavender terrace')
-        expect(arrow).to_be_visible()
+        expect(arrow).to_be_hidden()
         page.locator('.pocket-next').click()
         expect(label).to_have_text('Sluice wheel')
     assert not errors, errors

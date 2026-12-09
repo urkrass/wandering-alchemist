@@ -6,13 +6,13 @@
 
 ![The Last Perfumer chapter selection](docs/media/title.webp)
 
-[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [See the pocket map and controls guide](docs/media/navigation-guide.webp)
+[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [Explore the village plan](docs/media/village-plan.webp)
 
 [Watch the gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
 ## Play
 
-Open **Choose your traveller** to turn the character and try on clothes and equipment, then **Begin the chapter** for solo play. A short in-world controls guide appears on your first visit. You can replay it from **Sound and session**. Walk with WASD or arrow keys, hold Shift to run, or click the ground. Press **E** at an object or inhabitant. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The pocket map can be folded away. Its direction arrow follows the walking route around obstacles, including a destination picked in the folio. When the device requests reduced motion, the pointer stays in one place and changes heading. The solo journey saves in this browser.
+Open **Choose your traveller** to turn the character and try on clothes and equipment, then **Begin the chapter** for solo play. Walk with WASD or arrow keys, hold Shift to run, or click the ground. When you get close to a character or object, tap the **E** chip beside it or press **E**. **M** opens a village plan with walkable destinations, **J** opens the field folio and **Escape** closes a page. The pocket map can be folded away. A faint chevron follows the route around obstacles while you walk, including to a destination picked in the folio. When the device requests reduced motion, the chevron stays in one place and changes heading. The solo journey saves in this browser.
 
 For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle. After filing the three drying strips, approach the bench and choose **Handle the glassware** to lift and pour the bottles in 3D. The field folio also supports blending on devices without WebGL.
 

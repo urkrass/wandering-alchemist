@@ -6,6 +6,7 @@ import {workshop,fountain,market,garden,sluice,liftBasket,furnishings,interior} 
 import {landscapeDressing,flowersEnding,diegeticSign,villageEdges,backdrop} from './art/dressing.js';
 import {tree} from './art/foliage.js';
 import {landscape} from './art/landscape.js';
+import {makeFountainWater} from './art/fountain.js';
 import {HOUSES,TREES} from '../shared/terrain.js';
 
 export function createWorld(canvas,{low=false,bake=false}={}){
@@ -26,12 +27,14 @@ export function createWorld(canvas,{low=false,bake=false}={}){
   const camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
   const materials=surfaceMaterials(),land=landscape(scene,renderer,!plates);
   const built=new T.Group();scene.add(built);const roofs=[];
+  const fountainWater=bake?null:makeFountainWater({cached:plates});
+  if(fountainWater)scene.add(fountainWater.group);
   if(!plates){
     for(const [i,h] of HOUSES.entries()){
       const body=new Atelier(materials),top=new Atelier(materials);house(body,top,h,i);
       const shell=body.bake(built),roof=top.bake(built);roofs.push({h,roof,shell});
     }
-    const props=new Atelier(materials);workshop(props);fountain(props);market(props);garden(props);sluice(props);furnishings(props);interior(props);
+    const props=new Atelier(materials);workshop(props);fountain(props,{staticJets:bake});market(props);garden(props);sluice(props);furnishings(props);interior(props);
     landscapeDressing(props);villageEdges(props);landmarks(props);props.bake(built);
 
     for(const [i,t] of [...TREES,...backdrop].entries()){
@@ -73,6 +76,7 @@ export function createWorld(canvas,{low=false,bake=false}={}){
     resize();look.set(focus.x||0,.28,focus.z||0);
     if(!ready){center.copy(look);ready=true;}else center.lerp(look,1-Math.exp(-Math.min(dt,.2)*5));
     camera.position.copy(center).add(camOffset);camera.lookAt(center);camera.updateMatrixWorld();
+    fountainWater?.update(time);
     materials.leafTime.value=time;land.waterMat.uniforms.uTime.value=time;
     const chapter=state?.chapter||state||{};
     land.waterMat.uniforms.uFlow.value=chapter.tide==='open'?1:0;

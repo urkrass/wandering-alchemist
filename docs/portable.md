@@ -1,6 +1,6 @@
 # Offline classroom edition
 
-Save the game as `The-Wandering-Alchemist.html` and open it in desktop Chrome. The wardrobe, controls guide, illustrated folio, village map, voices and complete solo chapter work from this file. Keep it at the same path to continue a saved journey on the same browser profile. The title’s **Open online edition** button opens multiplayer, and **Classroom** opens the student guide when internet access is available. [Open the offline edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html)
+Save the game as `The-Wandering-Alchemist.html` and open it in desktop Chrome. The wardrobe, illustrated folio, village map, voices and complete solo chapter work from this file. Keep it at the same path to continue a saved journey on the same browser profile. The title’s **Open online edition** button opens multiplayer, and **Classroom** opens the student guide when internet access is available. [Open the offline edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html)
 
 ## Build and check
 
@@ -21,11 +21,11 @@ The optional URL argument configures the links to the published edition. Omit it
 
 ## Material 3 edition
 
-The release file is 11,264,229 bytes (10.74 MiB). This build embeds the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `3b0af07ffc238362dfb04bdc0122657b3a87dd681e450c417c5db614d48e0371`.
+The release file is 11,268,292 bytes (10.75 MiB). This build embeds the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `faa84d0fb4efee692b97d0ed1f4b02af5032fc9365da130983bdec7aca27a5f4`.
 
 | Browser check | Result |
 | --- | --- |
 | Direct file, software WebGL | Chromium loaded the title and one variable font, entered the village, opened the map and folio, and played audio. The browser made one file navigation and zero network requests. |
-| Wardrobe and field atlas | An offline player dressed the Archivist, turned the character, selected headwear directly, restored the outfit after reloading, inspected Mara’s specimens, tracked lavender and replayed the controls guide. |
+| Wardrobe and field atlas | An offline player dressed the Archivist, turned the character, selected headwear directly, restored the outfit after reloading, inspected Mara’s specimens, tracked lavender. |
 | Physical workbench | A saved workshop journey opened the 3D bench. All six physical pours reached the saved chapter in recipe order, and returning to the folio opened the stopper stage. |
 | Full solo chapter, Canvas 2D | The offline journey completed all three collections, the sluice, ferry board, drying strips, blend, stopper and fountain ending, then reloaded and restarted. |

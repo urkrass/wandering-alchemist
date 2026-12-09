@@ -15,10 +15,11 @@
 .pocket-dest circle:first-child{fill:var(--chart-route);stroke:#fff;stroke-width:2.5}.pocket-dest circle:last-child{fill:#fff}
 .pocket-bearing{min-height:42px;padding-inline-start:12px;gap:5px;background:var(--md-sys-color-surface-container-low,#f5f7f1);border-top:1px solid var(--md-sys-color-outline-variant,#bdcbc1)}
 .pocket-track-label{font-size:12px;font-weight:600;line-height:1.2}.pocket-range{margin-left:auto;white-space:nowrap;font-size:11px;margin-right:8px;color:var(--md-sys-color-on-surface-variant,#46534c)}.pocket-range:has(+button:not([hidden])){margin-right:0}
-.quest-compass{position:absolute;left:0;top:0;width:32px;height:32px;pointer-events:none;line-height:0;will-change:transform;filter:drop-shadow(0 2px 2px #15261c60)}
-.quest-compass svg{width:100%;height:100%}.compass-disc{fill:var(--md-sys-color-primary,#25675f);stroke:#fff;stroke-width:1.8}
-.compass-head{fill:#fff;stroke:#fff;stroke-width:1}
+.quest-compass{position:absolute;left:0;top:0;width:22px;height:22px;pointer-events:none;line-height:0;will-change:transform}
+.quest-compass svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.compass-halo{stroke:#f5f9ef;stroke-width:4.6;opacity:.82}
+.compass-head{stroke:#415d4f;stroke-width:2.2}
 #play.folio-open .pocket-plan,#play.folio-open .quest-compass,#play:has(.wa-chapter:not([hidden])) .pocket-plan,#play:has(.wa-chapter:not([hidden])) .quest-compass,body:has(#sheet[open]) .pocket-plan,body:has(#sheet[open]) .quest-compass{visibility:hidden}
-@media(max-width:700px){.pocket-plan{width:158px;right:9px}.pocket-folded{width:147px}.pocket-fold{padding-left:8px;gap:4px}.quest-compass{width:29px;height:29px}.pocket-bearing{padding-inline-start:8px}}
+@media(max-width:700px){.pocket-plan{width:158px;right:9px}.pocket-folded{width:147px}.pocket-fold{padding-left:8px;gap:4px}.quest-compass{width:19px;height:19px}.pocket-bearing{padding-inline-start:8px}}
 @media(max-height:460px){.pocket-plan{width:149px}.pocket-chart{height:74px}.pocket-bearing{min-height:34px}}
 .pocket-north{fill:#41594f;stroke:white;stroke-width:2;stroke-linejoin:round}

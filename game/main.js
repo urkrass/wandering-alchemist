@@ -6,7 +6,6 @@ import {readOutfit} from './wardrobe-state.js';
 import {getWardrobeItem} from './wardrobe-items.js';
 import './cover.css';
 import './field-interface.css';
-import {createControlsCoach} from './onboarding.js';
 import {installIcons} from './icons.js';
 import {savedJourney,clearJourney,saveJourney} from './persistence.js';
 import {drawAtlas} from './atlas.js';
@@ -36,7 +35,6 @@ function updateTraveller(){
 }
 window.addEventListener('alchemist:outfit', updateTraveller);
 updateTraveller();
-let coach=null;
 async function showWardrobe(){
   const origin=live?$('#settings-btn'):$('#title-wardrobe');
   live?.stopWalking();
@@ -105,12 +103,9 @@ function showSettings(){
   }
   if(live){
     const tools=document.createElement('div');
-    const guide=addButton(tools,'Replay controls guide',()=>{dismiss();coach?.replay();});
     const dress=addButton(tools,'Dress your traveller',showWardrobe);
-    for(const [button,icon] of [[guide,'help'],[dress,'hanger']]){
-      button.className='settings-row';
-      button.innerHTML=`<i data-icon="${icon}"></i><span>${button.textContent}</span><i data-icon="chevron"></i>`;
-    }
+    dress.className='settings-row';
+    dress.innerHTML=`<i data-icon="hanger"></i><span>Dress your traveller</span><i data-icon="chevron"></i>`;
     body.append(tools);
     const m=live.performanceStats();
     if(m.fps){
@@ -169,7 +164,6 @@ async function start(session=null){
     }
     title.hidden=true;play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;room=session;
     live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore:session?null:savedJourney()});
-    coach=createControlsCoach({mount:$('#hud'),player:live.player});
     play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';
   }catch(error){
@@ -187,7 +181,6 @@ function ended(message){
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }
 async function leaveGame(){
-  coach?.dispose();coach=null;
   const old=live,oldRoom=room;live=null;room=null;old?.dispose();dismiss();play.hidden=true;title.hidden=false;titleMode();
   if(oldRoom)await oldRoom.leave();
 }
@@ -254,5 +247,8 @@ $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();
 $('#title-wardrobe').onclick=showWardrobe;
 $('#title-settings').onclick=showSettings;$('#settings-btn').onclick=showSettings;
 $('#map-btn').onclick=showMap;$('#journal-btn').onclick=()=>{if(live){live.stopWalking();live.folio.openJournal();}};
-$('#interact').onclick=()=>live?.interact();
+$('#interact').onclick=event=>{
+  $('#village').focus({preventScroll:true});
+  live?.interact(event.currentTarget.dataset.site);
+};
 installIcons();titleMode();

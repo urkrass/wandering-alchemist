@@ -21,7 +21,7 @@ def profile(only_canvas=False):
                 begin=time.perf_counter();page.goto('http://127.0.0.1:'+str(host.server_port),wait_until='networkidle')
                 ready=time.perf_counter()
                 page.get_by_role('button',name='Begin the chapter').click()
-                page.wait_for_function("document.querySelector('#party').textContent==='Solo journey'",polling=150,timeout=90000)
+                page.locator('#play:not([hidden]):not([aria-busy])').wait_for(timeout=90000)
                 entered=time.perf_counter();page.wait_for_timeout(4500)
                 sample="""()=>new Promise(resolve=>{let first=null,frames=0;function tick(t){
                   if(first===null)first=t;frames++;

@@ -90,12 +90,19 @@ def run(save_images, source_file=None):
         press('Wear this outfit')
 
         press('Begin the chapter')
-        expect(page.get_by_role('heading', name='Walk the village')).to_be_visible()
-        expect(page.locator('.quest-compass')).to_be_visible()
+        expect(page.locator('#play:not([hidden]):not([aria-busy])')).to_be_visible()
+        expect(page.locator('.controls-coach, #controls-hint')).to_have_count(0)
+        expect(page.locator('#party')).to_be_hidden()
+        expect(page.get_by_text('Solo journey', exact=True)).to_have_count(0)
+        expect(page.locator('#interact')).to_be_hidden()
+        expect(page.locator('.quest-compass')).to_be_hidden()
         page.keyboard.down('ArrowUp')
-        expect(page.locator('.cc-count')).to_contain_text('2')
-        page.keyboard.up('ArrowUp')
-        capture('navigation-guide.webp')
+        try:
+            expect(page.locator('.quest-compass')).to_be_visible()
+            capture('navigation-guide.webp')
+        finally:
+            page.keyboard.up('ArrowUp')
+        expect(page.locator('.quest-compass')).to_be_hidden()
         press('Pocket map')
         expect(page.locator('.pocket-fold')).to_have_attribute('aria-expanded', 'false')
         press('Pocket map')
@@ -104,25 +111,38 @@ def run(save_images, source_file=None):
         press('Village map')
         page.locator('.map-list [data-place=perfumer]').click()
         page.get_by_role('heading', name='The last perfumer', exact=True).wait_for()
+        page.wait_for_function("""() => {
+            const sheet = document.querySelector('.wa-chapter').getBoundingClientRect();
+            return sheet.width >= 680 &&
+                Math.abs(sheet.left + sheet.width / 2 - innerWidth / 2) < 4 &&
+                Math.abs(sheet.top + sheet.height / 2 - innerHeight / 2) < 4;
+        }""")
+        expect(page.locator('#interact')).to_be_hidden()
+        press('Close folio')
+        prompt = page.locator('#interact')
+        expect(prompt).to_be_visible()
+        expect(prompt).to_have_text('E')
+        expect(prompt).to_have_attribute('data-site', 'perfumer')
+        expect(prompt).to_have_accessible_name('Interact with Mara, the perfumer')
+        bounds = prompt.bounding_box()
+        assert bounds['width'] <= 52, bounds
+        assert 0 < bounds['y'] < page.viewport_size['height'] * .76, bounds
+        prompt.click()
+        page.get_by_role('heading', name='The last perfumer', exact=True).wait_for()
         press('Take Elise’s field folio')
         page.locator('.wa-specimen-button[data-value=lavender]').click()
         expect(page.locator('.wa-mount img')).to_have_count(3)
         page.wait_for_function("Array.from(document.querySelectorAll('.wa-mount img')).every(i=>i.complete && i.naturalWidth>150)")
         page.locator('button[data-kind=track]').click()
         expect(page.locator('.pocket-track-label')).to_contain_text('Lavender')
-        expect(page.locator('.quest-compass')).to_be_visible()
+        expect(page.locator('.quest-compass')).to_be_hidden()
         press('Field folio')
         page.get_by_role('heading', name='The field folio', exact=True).wait_for()
-        page.wait_for_function("localStorage.getItem('first-ferry:controls-complete:v1')==='yes'")
         press('Close folio')
-        press('Sound and session')
-        press('Replay controls guide')
-        expect(page.get_by_role('heading', name='Walk the village')).to_be_visible()
-        press('Skip guide')
-
         page.reload()
         press('Continue the chapter')
-        expect(page.locator('.controls-coach')).to_be_hidden()
+        expect(page.locator('.controls-coach')).to_have_count(0)
+        expect(page.locator('#party')).to_be_hidden()
         press('Sound and session')
         press('Dress your traveller')
         for category, label in [('Traveller', 'Archivist'), ('Mantle', 'Madder'), ('Headwear', 'Work cap'), ('Kit', 'Field book')]:
@@ -131,7 +151,7 @@ def run(save_images, source_file=None):
         press('Close wardrobe')
         assert not errors, errors
         browser.close()
-        print('Wardrobe, controls, collection illustrations, route tracking and reload passed.')
+        print('Wardrobe, nearby E prompt, clean solo HUD, tasks, route tracking and reload passed.')
 
 
 if __name__ == '__main__':

@@ -27,7 +27,7 @@ export function createPocketMap({hud,onFullMap}){
     '<g class="pocket-dest"><circle r="9"/><circle r="3"/></g><g class="pocket-you"><g transform="scale(1.85)">'+playerPin+'</g></g><g class="pocket-north" transform="translate(382 25)"><path d="m0-12 8 17-8-4-8 4z"/><title>North</title></g></svg>'+
     '<div class="pocket-bearing"><span class="pocket-track-label" aria-live="polite"></span><span class="pocket-range"></span><button aria-label="Track next ingredient" type="button" class="pocket-next">'+glyph('cycle',18)+'</button></div></div>';
   const arrow=document.createElement('div');arrow.className='quest-compass';arrow.hidden=true;arrow.setAttribute('aria-hidden','true');
-  arrow.innerHTML='<svg viewBox="0 0 36 36"><circle class="compass-disc" cx="18" cy="18" r="16.2"/><path class="compass-head" d="m9 11 19 7-19 7 3.6-7z" stroke-linejoin="round"/></svg>';
+  arrow.innerHTML='<svg viewBox="0 0 24 24"><path class="compass-halo" d="m8 5 8 7-8 7"/><path class="compass-head" d="m8 5 8 7-8 7"/></svg>';
   hud.append(panel,arrow);
   const q=s=>panel.querySelector(s),paper=q('#pocket-paper'),fold=q('.pocket-fold'),turn=q('.pocket-next');
   const routes=panel.querySelectorAll('.chart-itinerary'),goal=q('.pocket-dest'),you=q('.pocket-you');
@@ -35,7 +35,7 @@ export function createPocketMap({hud,onFullMap}){
   const guide=routeGuide(),filter=bearingFilter(),position=new Vector3(),aim=new Vector3();
   const media=matchMedia('(prefers-reduced-motion:reduce)');
   let folded=readFolded(),options=[],selected='',manual=null,target=null,blocked=true;
-  let signature='',width=0,height=0;
+  let signature='',width=0,height=0,linger=0;
   function showFold(){
     paper.hidden=folded;panel.classList.toggle('pocket-folded',folded);
     fold.setAttribute('aria-expanded',String(!folded));fold.title=folded?'Unfold pocket map':'Fold pocket map';
@@ -71,7 +71,7 @@ export function createPocketMap({hud,onFullMap}){
   };
   function update({chapter,player,party,playerId,now,blocked:isBlocked}){
     blocked=isBlocked;panel.hidden=blocked;
-    if(blocked){arrow.hidden=true;return;}
+    if(blocked){arrow.hidden=true;linger=0;return;}
     options=questStops(chapter,playerId,party,now);
     const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
     if(nextSignature!==signature){manual=null;signature=nextSignature;}
@@ -96,15 +96,21 @@ export function createPocketMap({hud,onFullMap}){
       for(const r of routes)if(r.getAttribute('d')!==path)r.setAttribute('d',path);
       you.setAttribute('transform',shift(player.x,player.z)+' rotate('+(180-(player.facing||0)*180/Math.PI).toFixed(2)+')');
     }
-    arrow.hidden=!next||near;
-    if(arrow.hidden||!width||!height)return;
+    if(!next||near||!width||!height){
+      arrow.hidden=true;linger=0;return;
+    }
+    const moving=player.animation==='walk'||player.animation==='run';
+    const reduced=media.matches;
+    linger=moving ? .35 : reduced ? 0 : Math.max(0,linger-dt);
+    arrow.hidden=!linger;
+    arrow.style.opacity=moving?'1':String(linger/.35);
     position.set(player.x,.14,player.z).project(camera);aim.set(next.x,.14,next.z).project(camera);
     const dx=(aim.x-position.x)*width,dy=(position.y-aim.y)*height;
     if(Math.hypot(dx,dy)<.01)return;
-    const angle=filter(Math.atan2(dy,dx),dt,media.matches);
-    const radius=Math.max(37,Math.min(57,Math.min(width,height)*.077));
-    const x=media.matches?width/2:(position.x+1)*width/2+Math.cos(angle)*radius;
-    const y=media.matches?height/2+radius:(1-position.y)*height/2+Math.sin(angle)*radius;
+    const angle=filter(Math.atan2(dy,dx),dt,reduced);
+    if(arrow.hidden)return;
+    const x=reduced?width/2:(position.x+1)*width/2;
+    const y=(reduced?height/2:(1-position.y)*height/2)+21;
     arrow.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%) rotate('+angle.toFixed(5)+'rad)';
   }
   return {update,frame,track,current:()=>target,dispose(){observer.disconnect();panel.remove();arrow.remove();}};
