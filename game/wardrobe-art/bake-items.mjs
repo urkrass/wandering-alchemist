@@ -44,8 +44,8 @@ function hanger(mantle){
   mantle.add(wire([[-.27,.18,0],[-.12,.24,0],[0,.28,0],[.12,.24,0],[.27,.18,0]],.024,oak));
   mantle.add(wire([[0,.262,0],[0,.326,0],[.048,.373,0],[.05,.417,0],[.018,.439,0],[-.022,.428,0],[-.036,.40,0]],.011,brass));
 }
-function outfitObject(id){
-  const outfit={character:'wayfarer',coat:livery[id]?id:'petrol',hat:id==='cap'?'cap':'field',kit:['folio','roll'].includes(id)?id:'vials'};
+function outfitObject(id,coat='petrol'){
+  const outfit={character:'wayfarer',coat:livery[id]?id:coat,hat:id==='cap'?'cap':'field',kit:['folio','roll'].includes(id)?id:'vials'};
   const {head,frame}=cutCostume(outfit);
   if(id==='field'||id==='cap'){
     const hat=head.children[0];hat.position.set(0,0,0);
@@ -83,18 +83,18 @@ function bustView() {
   const target=new T.Vector3(0,1.23,0);
   view.position.set(.0,1.77,4.0);view.lookAt(target);view.updateProjectionMatrix();view.updateMatrixWorld();
 }
-async function portrait(id){
+async function portrait(id,selectedCharacter='wayfarer'){
   // A cropped, hatless portrait makes the three native silhouettes identifiable.
-  const character=id==='bare'?'wayfarer':id;
+  const character=id==='bare'?selectedCharacter:id;
   const coat=({wayfarer:'petrol',archivist:'madder',boatwright:'lichen'})[character];
   const actor=await newActor('traveller',0,{character,coat,hat:'bare',kit:character==='boatwright'?'roll':character==='archivist'?'folio':'vials'});
   actor.root.rotation.y=id==='bare'?-1.02:({wayfarer:.30,archivist:-.28,boatwright:.20})[character];
   actor.update(.22,'idle');actor.root.updateMatrixWorld(true);scene.add(actor.root);bustView();
   renderer.render(scene,view);const png=renderer.domElement.toDataURL();scene.remove(actor.root);actor.dispose();return png;
 }
-export async function renderItem(id){
-  if(id in bodies||id==='bare')return portrait(id);
-  const {object,direction,fill}=outfitObject(id);
+export async function renderItem(id,variant){
+  if(id in bodies||id==='bare')return portrait(id,variant);
+  const {object,direction,fill}=outfitObject(id,variant);
   scene.add(object);fit(object,direction,fill);renderer.render(scene,view);
   const png=renderer.domElement.toDataURL();scene.remove(object);return png;
 }

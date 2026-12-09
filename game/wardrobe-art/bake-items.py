@@ -7,6 +7,7 @@ import base64
 import io
 import os
 import socket
+import sys
 import subprocess
 import time
 from pathlib import Path
@@ -17,7 +18,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = Path(__file__).resolve().parent / 'items'
-ITEMS = ('wayfarer','archivist','boatwright','petrol','madder','lichen','field','cap','bare','vials','folio','roll')
+ITEMS = ('wayfarer','archivist','boatwright','petrol','madder','lichen','field','cap','bare','vials','folio','roll',
+         'field-madder','field-lichen','cap-madder','cap-lichen','bare-archivist','bare-boatwright')
 
 
 def main():
@@ -39,8 +41,10 @@ def main():
             page=browser.new_page()
             page.route(base + "/wardrobe-bake", lambda route: route.fulfill(content_type="text/html",body="<title>Wardrobe catalogue</title>"))
             page.goto(base + "/wardrobe-bake")
-            for item in ITEMS:
-                png=page.evaluate("async id=>(await import('/game/wardrobe-art/bake-items.mjs')).renderItem(id)",item)
+            for item in sys.argv[1:] or ITEMS:
+                if item not in ITEMS:
+                    raise ValueError(f"Unknown wardrobe plate {item}")
+                png=page.evaluate("async args=>(await import('/game/wardrobe-art/bake-items.mjs')).renderItem(...args)",item.split("-",1))
                 image=Image.open(io.BytesIO(base64.b64decode(png.split(',')[1]))).convert('RGBA')
                 image=image.resize((264,264),Image.Resampling.LANCZOS)
                 image.save(OUTPUT/(item+'.webp'),quality=94,method=6)
