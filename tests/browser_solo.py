@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietFiles(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 
-def play(media):
+def play(media, source_file=None, canvas=False):
     folder=ROOT/'docs/media'
     def shot(page,name):
         if media:
@@ -23,15 +23,20 @@ def play(media):
             im=Image.open(io.BytesIO(page.screenshot(timeout=60000))).convert('RGB')
             im.save(folder/(name+'.webp'),quality=89,method=6)
     with ExitStack() as stack:
-        http=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietFiles,directory=ROOT/'dist'))
-        threading.Thread(target=http.serve_forever,daemon=True).start();stack.callback(http.server_close);stack.callback(http.shutdown)
+        if source_file:
+            url=source_file.resolve().as_uri()
+        else:
+            http=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietFiles,directory=ROOT/'dist'))
+            threading.Thread(target=http.serve_forever,daemon=True).start();stack.callback(http.server_close);stack.callback(http.shutdown)
+            url='http://127.0.0.1:'+str(http.server_port)
+        graphics=['--disable-webgl','--disable-gpu'] if canvas else ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
         pw=stack.enter_context(sync_playwright())
-        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage',*graphics])
         stack.callback(browser.close)
-        pg=browser.new_page(viewport={'width':960,'height':635})
+        pg=browser.new_page(offline=bool(source_file),viewport={'width':960,'height':635})
         pg.set_default_timeout(35000)
         errors=[];pg.on('pageerror',lambda error:errors.append(str(error)))
-        pg.goto('http://127.0.0.1:'+str(http.server_port))
+        pg.goto(url)
         pg.evaluate('document.fonts.ready')
         boot=time.perf_counter()
         def tap(label): pg.get_by_role('button',name=label,exact=True).click()
@@ -79,4 +84,9 @@ def play(media):
         print('Solo complete, reload and restart passed.',flush=True)
 
 if __name__=='__main__':
-    ap=argparse.ArgumentParser();ap.add_argument('--media',action='store_true');play(ap.parse_args().media)
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--media',action='store_true')
+    ap.add_argument('--file',type=Path,help='Open a single-file build from disk with networking disabled.')
+    ap.add_argument('--canvas',action='store_true',help='Disable WebGL to exercise the Canvas 2D renderer.')
+    args=ap.parse_args()
+    play(args.media,args.file,args.canvas)

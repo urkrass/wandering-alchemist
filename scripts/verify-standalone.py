@@ -33,6 +33,7 @@ async def verify(file):
         page = await context.new_page()
         requests, errors = [], []
         page.on('request', lambda request: requests.append(request.url.split(':', 1)[0]))
+        page.on('websocket', lambda socket: requests.append(socket.url.split(':', 1)[0]))
         page.on('pageerror', lambda err: errors.append(str(err)))
         opened=time.perf_counter()
         await page.goto(file.as_uri(), timeout=120_000)

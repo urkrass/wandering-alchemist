@@ -1,5 +1,6 @@
 """Check the cover, clothes, illustrated tasks, controls and tracking through their normal entry points."""
 import argparse
+from contextlib import nullcontext
 import io
 import os
 from pathlib import Path
@@ -12,13 +13,14 @@ from browser_coop import classroom
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(save_images):
-    with classroom() as (base, _), sync_playwright() as pw:
+def run(save_images, source_file=None):
+    host = nullcontext((source_file.resolve().as_uri(), None)) if source_file else classroom()
+    with host as (base, _), sync_playwright() as pw:
         browser = pw.chromium.launch(
             executable_path=os.environ.get('CHROMIUM_PATH'),
             args=['--no-sandbox', '--disable-dev-shm-usage', '--disable-webgl', '--disable-gpu'],
         )
-        page = browser.new_page(viewport={'width': 1280, 'height': 800})
+        page = browser.new_page(offline=bool(source_file), viewport={'width': 1280, 'height': 800})
         page.set_default_timeout(35000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -90,4 +92,6 @@ def run(save_images):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--media', action='store_true')
-    run(parser.parse_args().media)
+    parser.add_argument('--file', type=Path, help='Open a single-file build from disk with networking disabled.')
+    args = parser.parse_args()
+    run(args.media, args.file)
