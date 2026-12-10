@@ -24,6 +24,7 @@ const sealViewboxes={orange:'-12 5 165 116',lavender:'2 3 165 116',vanilla:'23 0
 export const moleculeDrawing=(id,viewbox='0 0 175 116',label=ingredients[id].molecule+' skeletal structure')=>
   inkSvg(etch(moleculePaths[id]),viewbox,label,'wa-molecule');
 const colors={orange:'#dc762d',lavender:'#856b9e',vanilla:'#765b48'};
+const specimenClues={orange:'Flex the coloured rind.',lavender:'Rub the violet-threaded flower.',vanilla:'Wind the sluice wheel.'};
 function glass(id,fraction=0.65) {
   const color=colors[id]||'#64a38b';
   const level=77-32*fraction;
@@ -142,6 +143,32 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       body+=`<div class="wa-field-note"><div><h4>${s.who}</h4><p>${c.items.includes(inspected)?ingredients[inspected].description:s.hint}</p></div>${c.started&&!c.items.includes(inspected)?route(s.site,'Trace route'):''}</div>`;
     }
     return body;
+  }
+  function specimenPrompt(c) {
+    if(inspected){
+      const compound=ingredients[inspected];
+      return c.items.includes(inspected)?`${compound.molecule} · ${compound.formula}`:specimenClues[inspected];
+    }
+    if(!c.started)return 'Help me remake First Ferry.';
+    if(c.items.length<ingredientIds.length)return 'Gather three scents for First Ferry.';
+    return c.cedar?'Blend First Ferry at the workbench.':'Read Elise’s old ferry board.';
+  }
+  function perfumer(c) {
+    const label='Mara’s perfumery',title='The last perfumer',leave=local('Return to the village','close');
+    if(c.bottled||c.complete)return frontMatter(label,title,finalBottle(say('Mara','mara_end')),route('fountain','Trace the fountain')+leave);
+    const total=ingredientIds.length, collected=c.items.length;
+    const count=c.started?`<span class="wa-specimen-count" role="img" aria-label="${collected} of ${total} specimens collected">${collected} / ${total}</span>`:'';
+    const body=`<section class="wa-specimen-stage" aria-label="Elise’s specimens">
+      ${collection(c,inspected,{summary:false})}
+      <div class="wa-specimen-status"><p class="wa-specimen-prompt">${specimenPrompt(c)}</p>${count}</div>
+    </section>`;
+    let next='';
+    if(c.started){
+      if(collected===total)next=c.cedar?route('still','Trace the workbench'):route('cedar','Trace the ferry board');
+      else if(inspected&&!c.items.includes(inspected))next=route(specimens[inspected].site,'Trace route');
+    }
+    const buttons=c.started?(next||leave):action('Take Elise’s field folio','accept','perfumer');
+    return frontMatter(label,title,body,buttons,'specimens');
   }
   function journal(c) {
     const pages=[['map','Village plan'],['samples','Sample case · '+c.items.length],['leaves','Paper witnesses']];
@@ -315,11 +342,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   }
   function content(c) {
     if(opened==='journal')return journal(c);
-    if(opened==='perfumer'){
-      if(c.bottled||c.complete)return frontMatter('Mara’s perfumery','The last perfumer',finalBottle(say('Mara','mara_end')),route('fountain','Trace the fountain')+local('Return to the village','close'));
-      const intro=!c.started?say('Mara','mara_start'):c.items.length<3?line('Collect a specimen from each of the three locations.'):c.cedar?say('Mara','mara_still'):line('Elise cut the missing instructions into the ferry board beneath the cedar.');
-      return frontMatter('Mara’s perfumery','The last perfumer',intro+fieldCollection(c),c.started?(c.items.length===3?route(c.cedar?'still':'cedar',c.cedar?'Trace the workbench':'Trace the ferry board'):'')+local('Return to the village','close'):action('Take Elise’s field folio','accept','perfumer'));
-    }
+    if(opened==='perfumer')return perfumer(c);
     if(opened==='market')return market(c);
     if(opened==='garden')return garden(c);
     if(opened==='wheel')return wheel(c);
@@ -392,6 +415,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     }
     frame.classList.toggle('wa-seal-quest',page.stage==='seal');
     frame.classList.toggle('wa-river-quest',page.stage==='river');
+    frame.classList.toggle('wa-specimen-quest',page.stage==='specimens');
     if(stageChanged)copy.scrollTop=0;
     if(hadFocus&&!active.isConnected){
       const buttons=[...copy.querySelectorAll('button'),...footer.querySelectorAll('button')];
@@ -442,7 +466,13 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(kind==='close'){close();return;}
     if(kind==='track'){close();onTrack?.(value);return;}
     if(kind==='walk'){close();onWalk?.(value);return;}
-    if(kind==='inspect-sample'){inspected=inspected===value?'':value;onEffect('paper');}
+    if(kind==='inspect-sample'){
+      inspected=inspected===value?'':value;
+      onEffect('paper');
+      notify(opened==='perfumer'?specimenPrompt(state.chapter):'','announcement');
+      draw();
+      return;
+    }
     if(kind==='glassware'){onBench?.();return;}
     if(kind==='witness') {selected=value;onEffect('paper');}
     if(kind==='review-witnesses') {reviewing=!reviewing;onEffect('paper');}

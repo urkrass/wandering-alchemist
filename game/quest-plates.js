@@ -42,8 +42,9 @@ export function stitching(id){
   const s=specimens[id];
   return `<span class="wa-stitches" style="--thread:${s.tone}" aria-label="${s.stitches} ${s.stitches===1?'stitch':'stitches'}">${'<i aria-hidden="true"></i>'.repeat(s.stitches)}</span>`;
 }
-export function collection(c,selected='') {
-  return `<div class="wa-collection"><div class="wa-subhead"><h3>Elise’s specimens</h3><span>${c.items.length} of 3 collected</span></div><div class="wa-triptych">${Object.entries(specimens).map(([id,s])=>{
+export function collection(c,selected='',{summary=true}={}) {
+  const heading=summary?`<div class="wa-subhead"><h3>Elise’s specimens</h3><span>${c.items.length} of 3 collected</span></div>`:'';
+  return `<div class="wa-collection">${heading}<div class="wa-triptych">${Object.entries(specimens).map(([id,s])=>{
     const has=c.items.includes(id);
     return `<button type="button" class="wa-specimen-button ${id===selected?'is-selected':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}" ${has?'aria-description="Collected"':''}><span class="wa-mount">${plate(id)}${has?'<span class="wa-taken">'+icon('check')+'</span>':''}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
   }).join('')}</div></div>`;
