@@ -13,13 +13,13 @@ from browser_joystick import activate, enter_village, game_url
 QUESTS = (
     dict(ingredient='orange', site='market', x=7, z=6, heading='The orange barrow',
          expose='Flex the coloured rind', target='Limonene', initial='Linalool', direction='left',
-         collect='Fold the peel into the case', filed='The peel remembers'),
+         collect='Fold the peel into the case', filed='Orange peel is in the shared case.'),
     dict(ingredient='lavender', site='garden', x=9, z=-7, heading='The lavender terrace',
          expose='Rub the illustrated lavender sprig', target='Linalool', initial='Vanillin', direction='left',
-         collect='Wrap the flowering sprig', filed='A double thread'),
-    dict(ingredient='vanilla', site='sluice', x=-8, z=-7, heading='Inside the ferry chest',
+         collect='Wrap the flowering sprig', filed='Lavender is in the shared case.'),
+    dict(ingredient='vanilla', site='sluice', x=-8, z=-7, heading='The flood chest',
          expose=None, target='Vanillin', initial='Limonene', direction='right',
-         collect='Pack the sealed jar', filed='A parcel from upriver'),
+         collect='Pack the sealed jar', filed='Vanilla pod is in the shared case.'),
 )
 VIEWPORTS = ((1366, 768, 160), (320, 568, 110), (568, 320, 75))
 
@@ -46,12 +46,12 @@ def set_viewport(page, width, height):
 def check_layout(page, stamp, viewport):
     width, height, face_height = viewport
     set_viewport(page, width, height)
-    seal = page.locator('.wa-seal-quest')
+    seal = page.locator('.wa-seal[data-seal-state=matching]')
     expect(seal).to_be_visible()
     bounds = page.locator('.wa-chapter').bounding_box()
     assert -1 <= bounds['x'] < bounds['x'] + bounds['width'] <= width + 1, bounds
     assert -1 <= bounds['y'] < bounds['y'] + bounds['height'] <= height + 1, bounds
-    assert page.locator('.wa-inner').evaluate('node => node.scrollWidth <= node.clientWidth + 1')
+    assert page.locator('.wa-copy').evaluate('node => node.scrollWidth <= node.clientWidth + 1')
     expect(seal.locator('.wa-seal-clue')).to_be_in_viewport(ratio=.95)
 
     for diagram in (seal.locator('.wa-rubbing-print svg'), stamp.locator('svg')):
@@ -91,7 +91,7 @@ def check_quest(browser, url, quest, interaction_viewport):
             page.keyboard.press('KeyE')
         expect(page.get_by_role('heading', name=quest['heading'], exact=True)).to_be_visible()
         if quest['expose']:
-            expect(page.locator('.wa-seal-quest')).to_have_count(0)
+            expect(page.locator('.wa-seal')).to_have_count(0)
             activate(page.get_by_role('button', name=quest['expose'], exact=True), touch)
 
         wrong = page.get_by_role('button', name=f"Stamp the {quest['initial']} impression", exact=True)
@@ -123,11 +123,14 @@ def check_quest(browser, url, quest, interaction_viewport):
         expect(correct).to_be_visible()
         activate(correct, touch)
         expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
+        expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matched')
         assert quest['ingredient'] in note_state(page)['seals']
 
         activate(page.get_by_role('button', name=quest['collect'], exact=True), touch)
-        expect(page.get_by_role('heading', name=quest['filed'], exact=True)).to_be_visible()
-        expect(page.locator('.wa-stamp-face')).to_have_count(0)
+        expect(page.get_by_text(quest['filed'], exact=True)).to_be_visible()
+        expect(page.get_by_role('heading', name=quest['heading'], exact=True)).to_be_visible()
+        expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'collected')
+        expect(page.locator('.wa-rubbing-print .wa-molecule, .wa-die .wa-molecule')).to_have_count(2)
         assert quest['ingredient'] in note_state(page)['items']
         assert not errors, errors
         print(f"{quest['ingredient']} seal fits all three viewports. Error, rotation and collection worked at {width}×{height}.", flush=True)

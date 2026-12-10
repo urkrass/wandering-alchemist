@@ -101,7 +101,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   function folderState(){
     if(physical?.isOpen){if(!chapter.started||chapter.complete)physical.hide();else physical.update(chapter);}
-    folio.update({chapter,player,players:activePlayers(),clock:(Date.now()+clockOffset)/1000,hostId:snapshot?.host||'solo'});
+    folio.update({chapter,player,players:activePlayers(),playerId:session?.id||'solo',clock:(Date.now()+clockOffset)/1000});
   }
   function send(action){
     interacting=performance.now()+760;
@@ -137,7 +137,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const pocket=createPocketMap({hud,onFullMap:onMap});
   const folio=createChapter({
     onTrack:pocket.track,onWalk:id=>walkToSite(id,id==='still'&&!world.compatibility),
-    mount:$('#chapter-root'),send,voice:caption,
+    mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
   });
   const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;

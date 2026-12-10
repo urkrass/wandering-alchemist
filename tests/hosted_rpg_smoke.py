@@ -98,7 +98,7 @@ def run(key_path):
         go(guest,'market','The orange barrow')
         tap(guest,'Flex the coloured rind');tap(guest,'Turn the seal drum left')
         tap(guest,'Press the wax seal');tap(guest,'Fold the peel into the case')
-        guest.get_by_role('heading',name='The peel remembers').wait_for()
+        guest.get_by_text('Orange peel is in the shared case.',exact=True).wait_for()
         host.wait_for_function("""()=>{const t=document.querySelector('#objective').textContent;
             return t.includes('lavender in the garden')&&!t.includes('orange peel');}""",polling=150)
         results['orangeShared']=True

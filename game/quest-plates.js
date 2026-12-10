@@ -58,7 +58,7 @@ export function mechanism(left,right,active,labels,control) {
     if(control?.id!==id)return plate(id);
     return `<button type="button" class="wa-instrument" data-kind="action" data-type="${control.type}" data-target="${control.target}" aria-label="${control.label}">${plate(id)}<span class="wa-touch-tip">${icon('touch')}</span></button>`;
   }
-  return `<div class="wa-mechanism ${active?'is-working':''}"><figure>${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true">${icon('arrow')}</span><figure>${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
+  return `<div class="wa-mechanism ${active?'is-working':''}"><figure class="${control?.id===left?'is-local':''}">${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true">${icon('arrow')}</span><figure class="${control?.id===right?'is-local':''}">${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
 }
 export function crossSection(pressed){
   const parts=[['flesh','Flesh','Press the flesh'],['pith','Pith','Press the pith'],['rind','Rind','Flex the coloured rind']];

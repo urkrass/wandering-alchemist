@@ -51,51 +51,66 @@ function strips(period) {
   const readings=samples[period];
   return `<div class="wa-strip-rail" aria-label="Recorded scent strength">${ingredientIds.map((id,i)=>`<div class="wa-witness-row"><span>${specimens[id].title}</span><div class="wa-blotter" aria-hidden="true" style="--thread:${colors[id]}">${Array.from({length:5},(_,k)=>`<i class="${k<readings[i]?'inked':''}"></i>`).join('')}</div><b>${['gone','trace','faint','light','clear','strong'][readings[i]]}</b></div>`).join('')}</div>`;
 }
-function frontMatter(label,title,body,buttons='') {
-  return `<div class="wa-leaf"><header class="wa-leaf-head"><div class="wa-location">${icon(label==='Elise’s notes'?'book':'location')}${label}</div><h2 tabindex="-1">${title}</h2></header><div class="wa-copy">${body}</div>${buttons?`<footer class="wa-page-actions">${buttons}</footer>`:''}</div>`;
-}
+const frontMatter=(label,title,body,buttons='',stage='')=>({label,title,body,buttons,stage});
 const say=(who,id)=>`<blockquote class="wa-speech"><b>${who}</b><span>“${voices[id]}”</span></blockquote>`;
 const pin=str=>`<p class="wa-pencilled">${str}</p>`;
 const line=str=>`<p class="wa-instruction">${str}</p>`;
 const ticket=(text,kind='')=>`<div class="wa-ticket ${kind}">${icon(kind==='wa-success'?'check':'info')}<span>${text}</span></div>`;
-export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null}) {
+export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null,onGuide=()=>{}}) {
   const frame=document.createElement('section');
   frame.className='wa-chapter';
-  frame.setAttribute('aria-label','Perfumer’s field folio');
+  frame.setAttribute('role','dialog');
+  frame.setAttribute('aria-labelledby','wa-page-title');
   frame.hidden=true;
-  frame.innerHTML=`<button type="button" class="wa-exit game-button game-button--quiet" aria-label="Close folio">${icon('close')}</button><div class="wa-inner"></div><div class="wa-message" role="status"></div>`;
+  frame.innerHTML=`<button type="button" class="wa-exit game-button game-button--quiet" aria-label="Close folio">${icon('close')}</button>
+    <div class="wa-inner"><div class="wa-leaf">
+      <header class="wa-leaf-head"><div class="wa-location"></div><h2 id="wa-page-title" tabindex="-1"></h2></header>
+      <div class="wa-copy"></div><footer class="wa-page-actions"></footer>
+    </div></div><div class="wa-message" role="status" hidden></div>`;
   mount.appendChild(frame);
-  const inner=frame.querySelector('.wa-inner'), note=frame.querySelector('.wa-message');
-  let state=null, opened='', tab='', memo='', feedback='', selected='', restoreFocus=null, activeDrop='', sealTurn=0;
-  let recordedNow=0, lastContent='', inspected='';
+  const location=frame.querySelector('.wa-location'), heading=frame.querySelector('h2');
+  const copy=frame.querySelector('.wa-copy'), footer=frame.querySelector('.wa-page-actions'), note=frame.querySelector('.wa-message');
+  let state=null, opened='', tab='', memo='', selected='', restoreFocus=null, activeDrop='', sealTurn=0;
+  let recordedNow=0, rendered=null, inspected='', reviewing=false, viewVersion=0;
   const route=(id,label)=>onTrack?routeButton(id,label):'';
   const sound=(id)=>voice(id,voices[id]);
   const near=()=>nearestSite(state?.player);
   const serverNow=()=>Number.isFinite(state?.clock)?state.clock*1000:Date.now();
   const solo=()=>!state?.players || (Array.isArray(state.players)?state.players.length:Object.keys(state.players).length)<2;
   const notify=(message='',kind='info')=>{
-    feedback=typeof message==='string'?message:'';
-    note.dataset.kind=kind;note.textContent=feedback;note.hidden=!feedback;
+    const words=typeof message==='string'?message:'';
+    note.dataset.kind=kind;note.textContent=words;note.hidden=!words;
   };
   function close() {
-    opened=''; tab=''; memo=''; selected=''; frame.hidden=true; notify('');
+    viewVersion++; opened=''; memo=''; frame.hidden=true; notify('');
     if(restoreFocus?.isConnected) restoreFocus.focus({preventScroll:true});
     restoreFocus=null;
   }
   function show(id) {
     if(!state?.chapter) return;
     if(!opened) restoreFocus=document.activeElement;
-    opened=id; tab=''; selected=''; inspected=''; sealTurn=0; memo=''; notify(''); frame.hidden=false;
+    viewVersion++; opened=id; tab=''; selected=''; inspected=''; sealTurn=0; reviewing=false; memo=''; notify('');
     draw(true);
-    inner.scrollTop=0;
-    frame.querySelector('h2')?.focus({preventScroll:true});
+    frame.hidden=false;
+    copy.scrollTop=0;
+    heading.focus({preventScroll:true});
   }
   function openSite(id) {
     if(!Object.hasOwn(siteById,id) || !state?.player) return false;
     const s=siteById[id],p=state.player;
     if(Math.hypot(p.x-s.x,p.z-s.z)>2.65) return false;
-    show(id);
     const c=state.chapter;
+    if(!c) return false;
+    if(!c.started && id!=='perfumer'){
+      onTrack?.('perfumer');
+      onGuide('Find Mara at the perfumery to start the chapter.');
+      return true;
+    }
+    if(id==='fountain' && !c.bottled && !c.complete){
+      onGuide('Bring First Ferry here once you’ve blended and stoppered it.');
+      return true;
+    }
+    show(id);
     if(id==='perfumer'){
       if(c.bottled||c.complete)sound('mara_end');
       else if(!c.started)sound('mara_start');
@@ -139,21 +154,24 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       if(c.bottled)focus=['fountain'];
       else if(c.started && c.items.length<3)focus=ingredientIds.filter(id=>!c.items.includes(id)).map(id=>specimens[id].site);
       else if(c.started && !c.cedar)focus=['cedar'];
-      content=`<div class="wa-map-opening">${villageDetail(focus)}<div><h3>The village route</h3>${line(objective(c))}</div></div>`+fieldCollection(c);
+      content=`<div class="wa-map-opening">${villageDetail(focus)}<div><h3>The village route</h3>${line(objective(c))}</div></div>`;
     }
-    return frontMatter('Elise’s notes','The field folio','<nav class="wa-chapter-tabs" aria-label="Folio pages">'+controls+'</nav>'+content);
+    return frontMatter('Elise’s notes','The field folio','<nav class="wa-chapter-tabs" aria-label="Folio pages">'+controls+'</nav>'+content,'',tab||'map');
   }
-  function seal(c,id,target,sampleText) {
+  function seal(c,id,target,label,title,sampleText,packLabel) {
+    const matched=c.seals.includes(id), collected=c.items.includes(id);
+    const stage=collected?'collected':matched?'matched':'matching';
     const sampleNote=`<p class="wa-seal-note${id==='lavender'?' wa-pressed-wrap':''}">${stitching(id)}<span>${sampleText}</span></p>`;
-    if(c.seals.includes(id))return ticket('Wax impression matched. Pack the sample.','wa-success')+sampleNote;
     const sequence={orange:['lavender','vanilla','orange'],lavender:['vanilla','orange','lavender'],vanilla:['orange','vanilla','lavender']}[id];
     const index=(sealTurn%sequence.length+sequence.length)%sequence.length;
-    const chosen=sequence[index], candidate=ingredients[chosen], value=candidate.molecule.toLowerCase();
+    const chosen=matched||collected?id:sequence[index], candidate=ingredients[chosen], value=candidate.molecule.toLowerCase();
     const clue={orange:'A ring, two C=C bonds and no oxygen.',lavender:'An open chain with an OH and a short branch on the same carbon.',vanilla:'A ring bearing CHO, OH and OCH₃.'}[id];
-    return `<section class="wa-seal" aria-labelledby="wa-seal-title">
+    const status=collected?`${ingredients[id].name} is in the shared case.`:matched?'Wax impression matched. Pack the sample.':'Use the arrows to find the matching seal.';
+    const stamp=moleculeDrawing(chosen,sealViewboxes[chosen]);
+    const body=`<section class="wa-seal" data-seal-state="${stage}" aria-labelledby="wa-seal-title">
       <div class="wa-seal-heading">
         <h3 id="wa-seal-title" tabindex="-1">Match the structures</h3>
-        <p>Use the arrows to find the matching seal.</p>
+        <p>${stage==='matching'?'':icon('check')}${status}</p>
       </div>
       <div class="wa-comparator">
         <figure class="wa-rubbing-print">
@@ -162,85 +180,115 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
         </figure>
         <figure class="wa-die">
           <span class="wa-diagram-title">Seal drum</span>
-          <button type="button" class="wa-stamp-face" data-kind="action" data-type="imprint" data-target="${target}" data-value="${value}" aria-label="Stamp the ${candidate.molecule} impression">
-            ${moleculeDrawing(chosen,sealViewboxes[chosen])}
-          </button>
+          ${stage==='matching'
+            ?`<button type="button" class="wa-stamp-face" data-kind="action" data-type="imprint" data-target="${target}" data-value="${value}" aria-label="Stamp the ${candidate.molecule} impression">${stamp}</button>`
+            :`<div class="wa-stamp-face wa-stamp-matched">${stamp}</div>`}
           <figcaption class="wa-stamp-caption">${candidate.molecule} · ${candidate.formula}</figcaption>
         </figure>
       </div>
-      <div class="wa-seal-footer">
-        <div class="wa-seal-tools">
-          <div class="wa-drum-controls" role="group" aria-label="Rotate the seal drum">
-            ${btn(icon('left'),'turn','data-value="-1" aria-label="Turn the seal drum left"')}
-            <span class="wa-drum-index" aria-label="Stamp ${index+1} of ${sequence.length}">${index+1} / ${sequence.length}</span>
-            ${btn(icon('right'),'turn','data-value="1" aria-label="Turn the seal drum right"')}
-          </div>
-          ${action('Press the wax seal','imprint',target,value)}
-        </div>
-        <div class="wa-seal-notes">
-          <p class="wa-seal-clue">${clue}</p>
-          ${sampleNote}
-        </div>
+      <div class="wa-seal-notes">
+        <p class="wa-seal-clue">${clue}</p>
+        ${sampleNote}
       </div>
     </section>`;
-  }
-  function filed(c,id,title,note,exit) {
-    return frontMatter(note,title,`<div class="wa-filed-heading">${plate(id)}<div><span class="wa-mini-label">In the shared case</span><h3>${specimens[id].title}</h3></div></div>`+entry(id),local(exit,'close'));
+    const controls=`<div class="wa-drum-controls" role="group" aria-label="Rotate the seal drum">
+      ${btn(icon('left'),'turn','data-value="-1" aria-label="Turn the seal drum left"')}
+      <span class="wa-drum-index" aria-label="Stamp ${index+1} of ${sequence.length}">${index+1} / ${sequence.length}</span>
+      ${btn(icon('right'),'turn','data-value="1" aria-label="Turn the seal drum right"')}
+    </div>`;
+    const buttons=collected?local('Return to the village','close','','primary'):
+      matched?action(packLabel,'collect',target,id):controls+action('Press the wax seal','imprint',target,value);
+    return frontMatter(label,title,body,`<div class="wa-seal-tools">${buttons}</div>`,'seal');
   }
   function market(c){
-    if(c.items.includes('orange'))return filed(c,'orange','The peel remembers','Market square','Put away the folio');
-    if(tab==='rind')return frontMatter('Market square','The orange barrow',seal(c,'orange','market','Oil from the rind · three orange stitches'),c.seals.includes('orange')?action('Fold the peel into the case','collect','market','orange'):'');
+    if(tab==='rind'||c.seals.includes('orange')||c.items.includes('orange'))return seal(c,'orange','market','Market square','The orange barrow','Oil from the rind · three orange stitches','Fold the peel into the case');
     const instruction={flesh:'Juice wets the paper. Elise’s red thread marks the skin.',pith:'The white pith bends without leaving an oil spot.'}[tab]||'Press a part of the fruit. Find where the fragrant oil beads on paper.';
-    return frontMatter('Market square','The orange barrow',specimenSheet('orange','Where is the oil?',line(instruction)+crossSection(tab)));
+    return frontMatter('Market square','The orange barrow',`<div class="wa-spread wa-fruit-task"><div class="wa-fruit-stage">${crossSection(tab)}</div><div class="wa-annotation"><h3>Where is the oil?</h3>${line(instruction)}</div></div>`);
   }
   function garden(c){
-    if(c.items.includes('lavender'))return filed(c,'lavender','A double thread','Kitchen garden','Put away the folio');
-    if(tab==='rub')return frontMatter('Kitchen garden','The lavender terrace',seal(c,'lavender','garden','Rubbed flower head · two violet stitches'),c.seals.includes('lavender')?action('Wrap the flowering sprig','collect','garden','lavender'):'');
-    return frontMatter('Kitchen garden','The lavender terrace',specimenSheet('lavender','The marked sprig',say('Inès','ines_garden'),local('Rub the marked flower head','tab','rub','primary')));
+    if(tab==='rub'||c.seals.includes('lavender')||c.items.includes('lavender'))return seal(c,'lavender','garden','Kitchen garden','The lavender terrace','Rubbed flower head · two violet stitches','Wrap the flowering sprig');
+    return frontMatter('Kitchen garden','The lavender terrace',specimenSheet('lavender','The marked sprig',say('Inès','ines_garden')),local('Rub the marked flower head','tab','rub','primary'));
   }
   function station(c){
     const west=opened==='wheel',key=west?'wheel':'air',ready=west?c.tide==='open':c.bottled;
     const label=west?'River landing':'Mara’s workshop',name=west?'The sluice wheel':'The air treadle';
     const active=gearActive(c,key,serverNow()), first=west?'sluice':'treadle',second=west?'chest':'flask';
-    const returning=Boolean(!west&&active&&solo()&&c.air?.wedged&&onWalk);
-    const control=!returning&&!ready&&(west||c.blend.length===6)?{id:first,type:'engage',target:opened,label:west?'Turn the illustrated wheel':'Work the illustrated treadle'}:null;
+    const carrying=active&&solo()&&c[key]?.wedged;
+    const blocked=!west&&c.blend.length<6;
+    const control=!carrying&&!ready&&!blocked?{id:first,type:'engage',target:opened,label:west?'Turn the illustrated wheel':'Work the illustrated treadle'}:null;
     const picture=mechanism(first,second,active||ready,west?['Wheel','Hold the rope','Chest latch','Lift at the landing']:['Treadle','Keep air flowing','Flacon','Fit the stopper'],control);
-    if(ready)return frontMatter(label,name,picture+ticket(west?'The catch is up. The ferry chest is open.':'The stopper is fitted. First Ferry can travel.','wa-success'),(west?route('sluice','Trace the landing'):route('fountain','Trace the fountain'))+local('Step back','close'));
-    if(!west && c.blend.length<6)return frontMatter(label,name,picture+ticket('Fill the flacon with all six measures before working the treadle.'),route('still','Trace the workbench')+local('Step back','close'));
-    const instruction=west?(solo()?'Set the iron pawl. While it holds, go east to lift the chest latch.':'Stay beside the wheel. A companion at the landing lifts the latch.'):(solo()?'Hang the weight from the treadle, then return to the bench to fit the stopper.':'Stay on the treadle. A companion at the bench fits the stopper.');
-    const holding=c[key]?.id===state?.player?.id;
-    const activeStatus=solo()
-      ?(west?'The weight is holding. Reach the other end.':'The weight is holding the treadle. Return to the bench and fit the stopper.')
-      :holding?'You are holding the mechanism. Your companion can finish.':'Your companion is holding the mechanism. Work the other end.';
-    const status=active?ticket(activeStatus,'wa-success'):line(instruction);
-    const main=returning
-      ?local('Walk back to the blending bench','walk','still')
+    if(ready)return frontMatter(label,name,picture+line(west?'The ferry chest is open.':c.complete?'First Ferry has crossed the water.':'The stopper is fitted. First Ferry can travel.'),west?route('sluice','Trace the landing'):route('fountain','Trace the fountain'));
+    if(blocked)return frontMatter(label,name,picture+line('Fill the flacon with six measures before working the treadle.'),route('still','Trace the workbench'));
+    const instruction=west?(solo()?'Wind the wheel to set the pawl. Then go east to lift the chest latch.':'Wind the wheel and stay beside it while your companion lifts the chest latch.'):(solo()?'Hang the weight from the treadle, then return to fit the stopper.':'Press the treadle and stay here while your companion fits the stopper.');
+    const holding=c[key]?.id===state?.playerId;
+    const status=active
+      ?carrying?(west?'The pawl is holding. Head east to lift the latch.':'The weight is holding. Return to the bench and fit the stopper.')
+        :holding?'Hold your place while your companion acts.':'Your companion is holding the mechanism.'
+      :instruction;
+    const main=carrying&&onWalk
+      ?local(west?'Walk to the ferry chest':'Walk back to the blending bench','walk',west?'sluice':'still')
       :action(west?'Wind the wheel':'Press the treadle','engage',opened);
-    return frontMatter(label,name,picture+status,main+(west&&active&&solo()?route('sluice','Trace the other end'):'')+local('Step back','close'));
+    return frontMatter(label,name,picture+`<p class="wa-mechanism-status${active?' is-ready':''}">${active?icon('check'):''}${status}</p>`,main);
   }
   function chest(c) {
-    if(c.items.includes('vanilla'))return filed(c,'vanilla','A parcel from upriver','River landing','Close the chest');
-    if(c.tide==='closed')return frontMatter('River landing','The flood chest',mechanism('sluice','chest',gearActive(c,'wheel',serverNow()),['Sluice wheel','West of the landing','Flood chest','Lift the latch here'],{id:'chest',type:'unlatch',target:'sluice',label:'Lift the illustrated chest latch'})+say('Neri','neri_river'),action('Lift the chest latch','unlatch','sluice')+route('wheel','Trace the wheel')+local('Step back','close'));
-    return frontMatter('River landing','Inside the ferry chest',seal(c,'vanilla','sluice','Vanilla pod · one umber stitch'),c.seals.includes('vanilla')?action('Pack the sealed jar','collect','sluice','vanilla'):'');
+    if(c.tide==='open')return seal(c,'vanilla','sluice','River landing','The flood chest','Vanilla pod · one umber stitch','Pack the sealed jar');
+    const winding=gearActive(c,'wheel',serverNow());
+    const picture=mechanism('sluice','chest',winding,['Sluice wheel','West of the landing','Flood chest','Lift the latch here'],{id:'chest',type:'unlatch',target:'sluice',label:'Lift the illustrated chest latch'});
+    return frontMatter('River landing','The flood chest',picture+line(winding?'The wheel is holding. Lift the chest latch.':'Wind the sluice wheel before lifting the latch.'),action('Lift the chest latch','unlatch','sluice')+(!winding?route('wheel','Trace the wheel'):''));
   }
   function board(c) {
-    return frontMatter('Old ferry landing','The old ferry board',line('Press paper onto each carving to recover the words.')+rubbings(c)+`<div class="wa-count-note">${c.inscriptions.length} of 3 rubbings recovered</div>`,c.cedar?route('still','Trace the blending bench')+local('Keep the rubbing','close'):'');
+    const instruction=c.cedar?'Elise’s instructions are in your folio. Compare the strips at Mara’s bench.':'Press paper onto each carving to recover the words.';
+    return frontMatter('Old ferry landing','The old ferry board',`<div class="wa-board-task">${line(instruction)}<span class="wa-count-note">${c.inscriptions.length} of 3 rubbings recovered</span></div>`+rubbings(c),c.cedar?route('still','Trace the blending bench')+local('Keep the rubbing','close'):'');
   }
   function finalBottle(words,caption='First Ferry'){
     return `<div class="wa-final-bottle">${plate('flask')}<div><h3>${caption}</h3>${words}</div></div>`;
   }
+  const periods={fresh:'Morning',noon:'Noon',dusk:'Dusk'};
+  function witnessRail(c,chosen){
+    const controls=Object.entries(periods).map(([p,label])=>`<button type="button" class="wa-time game-button game-button--${p===chosen?'secondary is-selected':'quiet'}" data-kind="witness" data-value="${p}" aria-pressed="${p===chosen}"><i class="wa-sun-${p}" aria-hidden="true"></i><span>${label}</span>${c.observed.includes(p)?'<small aria-label="Filed">✓</small>':''}</button>`).join('');
+    return `<div class="wa-times" role="group" aria-label="Time of day">${controls}</div>${strips(chosen)}`;
+  }
   function bench(c) {
-    if(c.bottled)return frontMatter('Mara’s workshop','First Ferry',finalBottle(line('Carry the stoppered flacon to the fountain.'),'The signed flacon'),route('fountain','Trace the fountain')+local('Carry the flacon','close'));
-    if(c.items.length<3 || !c.cedar)return frontMatter('Mara’s workshop','The drying cabinet',fieldCollection(c)+ticket(c.cedar?'The ferry-board rubbing is filed.':'Bring back a rubbing of Elise’s old ferry board.'),(!c.cedar?route('cedar','Trace the ferry board'):'')+local('Step back','close'));
-    if(c.observed.length<3 || tab==='archive'){
-      const chosen=selected||'fresh',labels={fresh:'Morning',noon:'Noon',dusk:'Dusk'};
-      const controls=Object.entries(labels).map(([p,l])=>`<button type="button" class="wa-time game-button game-button--${p===chosen?'secondary is-selected':'quiet'}" data-kind="witness" data-value="${p}" aria-pressed="${p===chosen}"><i class="wa-sun-${p}" aria-hidden="true"></i><span>${l}</span>${c.observed.includes(p)?'<small aria-label="Filed">✓</small>':''}</button>`).join('');
-      return frontMatter('Mara’s workshop','Paper witnesses',line('Compare how much scent remains on each strip through the day.')+'<div class="wa-times">'+controls+'</div>'+strips(chosen)+(c.observed.includes(chosen)?ticket('This witness is in the folio.','wa-success'):''),!c.observed.includes(chosen)?action('File the '+labels[chosen].toLowerCase()+' witness','observe','still',chosen):c.observed.length===3?local('Return to the flacon','tab','mix'):'');
+    if(c.items.length<3 || !c.cedar){
+      const guide=c.items.length<3?'Bring all three samples before blending.':'The samples are ready. Bring Elise’s instructions from the ferry board.';
+      return frontMatter('Mara’s workshop','The blending bench',line(guide)+fieldCollection(c),!c.cedar?route('cedar','Trace the ferry board'):'','workshop-lock');
     }
-    if(c.blend.length===6)return frontMatter('Mara’s workshop','Fit the glass stopper',mechanism('treadle','flask',gearActive(c,'air',serverNow()),['Air treadle','West of the bench','Glass stopper','Fit here'],{id:'flask',type:'stopper',target:'still',label:'Stopper the illustrated flacon'})+line('All six measures are in the flacon.'),(onBench?local('Handle the glassware','glassware','','secondary'):'')+action('Fit the stopper','stopper','still')+local('Leave the bench','close'));
-    const bottles=ingredientIds.map(id=>`<button class="wa-sample" draggable="true" data-kind="action" data-type="dose" data-target="still" data-value="${id}" aria-label="Add one measure of ${ingredients[id].name}">${glass(id)}<span>${ingredients[id].name}</span>${stitching(id)}</button>`).join('');
+    const chosen=selected||Object.keys(periods).find(p=>!c.observed.includes(p))||'dusk';
+    const reading=c.observed.length<3, filling=c.blend.length<6, stopper=!filling&&!c.bottled;
+    const glassware=onBench?local('Handle the glassware','glassware','','secondary'):'';
+    const review=btn(reviewing?'Hide paper witnesses':'Review paper witnesses','review-witnesses',`aria-expanded="${reviewing}" aria-controls="wa-witness-reference"`);
+    let title,task,actions;
+    if(c.bottled){
+      title='First Ferry is ready';
+      task=line(c.complete?'First Ferry crossed the water.':'Carry the stoppered flacon to the fountain.');
+      actions=route('fountain','Trace the fountain');
+    } else if(reading){
+      title='Paper witnesses';
+      task=line('Compare the scent left on each strip through the day.')+witnessRail(c,chosen);
+      actions=c.observed.includes(chosen)?line('This witness is already filed.'):
+        action(`File the ${periods[chosen].toLowerCase()} witness`,'observe','still',chosen);
+    } else if(filling){
+      title='Blend First Ferry';
+      const bottles=ingredientIds.map(id=>`<button type="button" class="wa-sample" draggable="true" data-kind="action" data-type="dose" data-target="still" data-value="${id}" aria-label="Add one measure of ${ingredients[id].name}">${glass(id)}<span>${ingredients[id].name}</span>${stitching(id)}</button>`).join('');
+      task=line('Start with the longest-lasting scent. The stitches tell you how many measures to pour.')+`<div class="wa-bottles">${bottles}</div>`;
+      actions=review+glassware;
+    } else {
+      title='Fit the glass stopper';
+      const aired=gearActive(c,'air',serverNow());
+      const guide=aired?'The air treadle is working. Fit the stopper now.':solo()?'Hang the weight from the air treadle west of the bench, then return to fit the stopper.':'Have a companion work the air treadle west of the bench while you fit the stopper.';
+      task=line(guide)+(aired?'':route('bellows','Trace the air treadle'));
+      actions=glassware+action('Fit the stopper','stopper','still');
+    }
     const measures=Array.from({length:6},(_,i)=>`<i style="--liquid:${colors[c.blend[i]]||'transparent'}"></i>`).join('');
-    return frontMatter('Mara’s workshop','Blend First Ferry',line('Add the longest-lasting sample first. Follow the stitch count on each wrap.')+`<div class="wa-bottles">${bottles}</div><div class="wa-receiver" data-receiver="1">${glass('blend',c.blend.length/6)}<div><strong>First Ferry</strong><span class="wa-measures">${measures}</span><small>${c.blend.length} of 6 measures</small></div></div>`,(onBench?local('Handle the glassware','glassware'):'')+local('Reopen the paper witnesses','tab','archive'));
+    const flacon=c.bottled?plate('flask'):glass('blend',c.blend.length/6);
+    const receiver=`<div class="wa-receiver" data-receiver="1">
+      ${stopper?`<button type="button" class="wa-receiver-flask" data-kind="action" data-type="stopper" data-target="still" aria-label="Stopper the illustrated flacon">${flacon}</button>`:flacon}
+      <div><strong>First Ferry</strong><span class="wa-measures" aria-hidden="true">${measures}</span><small>${c.blend.length} of 6 measures</small></div>
+    </div>`;
+    const reference=!reading&&filling?`<section class="wa-workbench-reference" id="wa-witness-reference" aria-labelledby="wa-reference-title" ${reviewing?'':'hidden'}><h3 id="wa-reference-title">Paper witnesses</h3>${reviewing?witnessRail(c,chosen):''}</section>`:'';
+    const stage=reading?'witnesses':filling?'blend':stopper?'stopper':'bottled';
+    const body=`<div class="wa-workbench" data-workbench-stage="${stage}"><section class="wa-workbench-task"><h3 tabindex="-1">${title}</h3>${task}</section>${receiver}${reference}</div>`;
+    return frontMatter('Mara’s workshop','The blending bench',body,actions,stage);
   }
   function content(c) {
     if(opened==='journal')return journal(c);
@@ -249,63 +297,100 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const intro=!c.started?say('Mara','mara_start'):c.items.length<3?line('Collect a specimen from each of the three locations.'):c.cedar?say('Mara','mara_still'):line('Elise cut the missing instructions into the ferry board beneath the cedar.');
       return frontMatter('Mara’s perfumery','The last perfumer',intro+fieldCollection(c),c.started?(c.items.length===3?route(c.cedar?'still':'cedar',c.cedar?'Trace the workbench':'Trace the ferry board'):'')+local('Return to the village','close'):action('Take Elise’s field folio','accept','perfumer'));
     }
-    if(!c.started)return frontMatter('Bourg des Saules',siteById[opened].name,'<div class="wa-map-opening">'+villageDetail(['perfumer'])+line('Mara has your field folio. Find her west of the square.')+'</div>',route('perfumer','Trace the perfumery')+local('Return to the village','close'));
     if(opened==='market')return market(c);
     if(opened==='garden')return garden(c);
     if(opened==='wheel'||opened==='bellows')return station(c);
     if(opened==='sluice')return chest(c);
     if(opened==='cedar')return board(c);
     if(opened==='still')return bench(c);
-    if(c.complete){
-      const formula=[...new Set(c.blend)].map(id=>{
-        const count=c.blend.filter(sample=>sample===id).length;
-        return `<li><span class="wa-formula-marker" style="--thread:${colors[id]}"></span><span>${specimens[id].title}</span><b>${count} ${count===1?'measure':'measures'}</b></li>`;
-      }).join('');
-      const record=`<div class="wa-homecoming">${plate('flask')}<div><h3>First Ferry</h3><ul>${formula}</ul></div></div>`;
-      return frontMatter('Village square','The first ferry',record+say('Mara','mara_end')+pin(voices.ending),local('Stay in the village','close'));
+    const formula=[...new Set(c.blend)].map(id=>{
+      const count=c.blend.filter(sample=>sample===id).length;
+      return `<li><span class="wa-formula-marker" style="--thread:${colors[id]}"></span><span>${specimens[id].title}</span><b>${count} ${count===1?'measure':'measures'}</b></li>`;
+    }).join('');
+    const record=`<div class="wa-homecoming">${plate('flask')}<div><h3>${c.complete?'The first ferry':'First Ferry'}</h3>
+      ${c.complete?say('Mara','mara_end')+pin(voices.ending):line('Mara, Inès and Neri are waiting. Open the flacon for the crossing.')}
+      <ul>${formula}</ul></div></div>`;
+    return frontMatter('Village square','At the fountain',record,c.complete?local('Stay in the village','close','','primary'):action('Unstopper First Ferry','offer','fountain'));
+  }
+  function drawBody(body) {
+    const current=copy.firstElementChild;
+    if(rendered?.site!==opened||!current?.matches('.wa-seal, .wa-workbench, .wa-homecoming')){
+      copy.innerHTML=body;
+      return;
     }
-    return frontMatter('Village square','At the fountain',c.bottled?finalBottle(line('Mara, Inès and Neri are waiting. Open the flacon for the crossing.')):('<div class="wa-map-opening">'+villageDetail(['fountain'])+line('Bring the finished fragrance here for the ferry’s departure.')+'</div>'),c.bottled?action('Unstopper First Ferry','offer','fountain'):local('Leave the fountain','close'));
+    const template=document.createElement('template');
+    template.innerHTML=body;
+    const next=template.content.firstElementChild;
+    if(current.matches('.wa-seal')&&next.matches('.wa-seal')){
+      current.dataset.sealState=next.dataset.sealState;
+      current.querySelector('.wa-seal-heading p').replaceWith(next.querySelector('.wa-seal-heading p'));
+      current.querySelector('.wa-die').replaceWith(next.querySelector('.wa-die'));
+    } else if(current.matches('.wa-workbench')&&next.matches('.wa-workbench')){
+      current.dataset.workbenchStage=next.dataset.workbenchStage;
+      const task=current.querySelector('.wa-workbench-task'), nextTask=next.querySelector('.wa-workbench-task');
+      if(!task.isEqualNode(nextTask))task.replaceWith(nextTask);
+      const receiver=current.querySelector('.wa-receiver'), nextReceiver=next.querySelector('.wa-receiver');
+      if(!receiver.isEqualNode(nextReceiver))receiver.replaceChildren(...nextReceiver.childNodes);
+      const reference=current.querySelector('.wa-workbench-reference'), nextReference=next.querySelector('.wa-workbench-reference');
+      if(!reference?.isEqualNode(nextReference)){
+        reference?.remove();
+        if(nextReference)current.append(nextReference);
+      }
+    } else if(current.matches('.wa-homecoming')&&next.matches('.wa-homecoming')){
+      current.lastElementChild.replaceWith(next.lastElementChild);
+    } else {
+      copy.replaceChildren(template.content);
+    }
   }
   function draw(force=false) {
     if(!opened||!state?.chapter) return;
     const c=state.chapter;
-    const fp=JSON.stringify([opened,tab,selected,inspected,sealTurn,c,solo(),gearActive(c,'wheel',serverNow()),gearActive(c,'air',serverNow())]);
+    const fp=JSON.stringify([opened,tab,selected,inspected,sealTurn,reviewing,c,solo(),gearActive(c,'wheel',serverNow()),gearActive(c,'air',serverNow())]);
     if(!force && fp===memo) return;
     memo=fp;
     const page=content(c);
-    if(page!==lastContent){
-      const active=document.activeElement;
-      const hadFocus=active instanceof HTMLButtonElement && inner.contains(active);
-      const previous=hadFocus?JSON.stringify(active.dataset):null;
-      inner.innerHTML=page;
-      lastContent=page;
-      const sealHeading=inner.querySelector('#wa-seal-title');
-      const enteringSeal=sealHeading && !frame.classList.contains('wa-seal-quest');
-      frame.classList.toggle('wa-seal-quest',Boolean(sealHeading));
-      if(enteringSeal){
-        inner.scrollTop=0;
-        if(hadFocus)sealHeading.focus({preventScroll:true});
-      } else if(hadFocus){
-        const buttons=[...inner.querySelectorAll('button')];
-        const next=buttons.find(b=>JSON.stringify(b.dataset)===previous)
-          ||buttons.find(b=>b.dataset.kind==='walk')||buttons[0]||inner.querySelector('h2');
-        next?.focus({preventScroll:true});
+    const active=document.activeElement;
+    const bodyChanged=rendered?.body!==page.body, actionsChanged=rendered?.buttons!==page.buttons;
+    const stageChanged=rendered?.site!==opened||rendered?.stage!==page.stage;
+    const hadFocus=copy.contains(active)||footer.contains(active);
+    const control=hadFocus&&active.matches('button')?JSON.stringify(active.dataset):null;
+    const startingSeal=stageChanged&&page.stage==='seal';
+    if(rendered?.label!==page.label)location.innerHTML=icon(opened==='journal'?'book':'location')+page.label;
+    if(rendered?.title!==page.title)heading.textContent=page.title;
+    if(bodyChanged)drawBody(page.body);
+    if(actionsChanged){
+      footer.innerHTML=page.buttons;
+      footer.hidden=!page.buttons;
+    }
+    frame.classList.toggle('wa-seal-quest',page.stage==='seal');
+    if(stageChanged)copy.scrollTop=0;
+    if(hadFocus&&!active.isConnected){
+      const buttons=[...copy.querySelectorAll('button'),...footer.querySelectorAll('button')];
+      const next=(startingSeal&&copy.querySelector('#wa-seal-title'))
+        ||(control&&buttons.find(b=>JSON.stringify(b.dataset)===control))
+        ||footer.querySelector('button')||copy.querySelector('button')||heading;
+      next.focus({preventScroll:true});
+      if(copy.contains(next)){
+        const bounds=next.getBoundingClientRect(), visible=copy.getBoundingClientRect();
+        if(bounds.top<visible.top||bounds.bottom>visible.bottom)next.scrollIntoView({block:'nearest'});
       }
     }
-    frame.classList.toggle('wa-workshop',opened==='still');
+    rendered={...page,site:opened};
   }
   async function act(type,target,value) {
+    const origin=viewVersion;
     notify('');
     const out=await send({type,target,...(value?{value}:{})});
+    if(viewVersion!==origin)return;
     if(out?.ok===false) {notify(out.reason,'error');return;}
     onEffect(({dose:'pour',engage:'grind',rubbing:'paper',observe:'paper',unlatch:'wood',collect:'glass',offer:'discovery',stopper:'glass',accept:'paper'})[type]||'glass');
     if(type==='observe' && opened==='still') {
-      const next=['fresh','noon','dusk'].find(p=>p!==value && !state?.chapter?.observed.includes(p));
+      const next=Object.keys(periods).find(p=>p!==value && !state?.chapter?.observed.includes(p));
       if(next)selected=next;
     }
-    if(type==='engage'&&(target!=='bellows'||!solo()))notify(solo()?'The weight holds. Step back and reach the other end.':'Hold your place while your companion acts.');
-    else if(type==='accept')notify('The village plan and sample case are in your field folio.');
-    else if(type==='collect')notify('Added to the shared sample case.');
+    if(type==='accept')notify('The village plan and sample case are in your field folio.','announcement');
+    else if(type==='imprint')notify('Correct stamp. Choose the packing action.','announcement');
+    else if(type==='collect')notify('Sample added to the case.','announcement');
     draw();
   }
   function dispatch(e) {
@@ -321,10 +406,12 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(kind==='glassware'){onBench?.();return;}
     if(kind==='turn') {sealTurn+=Number(value);onEffect('grind');}
     if(kind==='witness') {selected=value;onEffect('paper');}
+    if(kind==='review-witnesses') {reviewing=!reviewing;onEffect('paper');}
     if(kind==='tab'){tab=value;onEffect('paper');}
     const outcome=kind==='tab'?{flesh:'Juice from the flesh wets the paper.',pith:'The white pith leaves no oil spot.',rind:'Rind oil marks the wrap. Compare the two molecular structures.',rub:'The rubbed flower releases its scent. Compare the two molecular structures.'}[value]:'';
     notify(outcome,'announcement');draw();
-    if(kind==='turn')notify(inner.querySelector('.wa-stamp-caption')?.textContent,'announcement');
+    if(kind==='turn')notify(copy.querySelector('.wa-stamp-caption')?.textContent,'announcement');
+    if(kind==='review-witnesses'&&reviewing)copy.querySelector('.wa-workbench-reference')?.scrollIntoView({block:'nearest'});
   }
   frame.addEventListener('click',dispatch);
   frame.addEventListener('dragstart',e=>{
@@ -340,7 +427,10 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       if(prev && s.chapter){
         if(!prev.cedar && s.chapter.cedar && opened==='cedar') sound('elise_cedar');
         if(prev.tide==='closed' && s.chapter.tide==='open' && opened==='sluice') sound('neri_open');
-        if(!prev.complete && s.chapter.complete) {sound('ending');show('fountain');}
+        if(!prev.complete && s.chapter.complete){
+          if(opened==='fountain')sound('ending');
+          else onGuide('First Ferry has crossed the water.');
+        }
         if(prev.started&&!s.chapter.started)close();
       }
       const t=performance.now();

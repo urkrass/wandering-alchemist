@@ -1,0 +1,240 @@
+"""Exercise consecutive quest stages and detect visible changes to their shared shell."""
+
+import json
+import os
+from argparse import ArgumentParser
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_joystick import enter_village, game_url
+from browser_seal import QUESTS
+
+
+MONITOR_SHELL = """() => {
+    const selector = '#chapter-root > .wa-chapter';
+    const shell = document.querySelector(selector);
+    const anchors = ['.wa-leaf-head', '.wa-copy', '.wa-page-actions'].map(name => [name, shell.querySelector(name)]);
+    const bounds = element => {
+        const {x, y, width, height} = element.getBoundingClientRect();
+        return [x, y, width, height];
+    };
+    const baseline = bounds(shell);
+    const issues = new Set(anchors.filter(([, element]) => !element).map(([name]) => `Missing ${name}`));
+    let id, frames = 0;
+    function inspect() {
+        frames++;
+        if (document.querySelector(selector) !== shell) issues.add('Quest shell was replaced');
+        for (const [name, element] of anchors) {
+            if (shell.querySelector(name) !== element) issues.add(`${name} was replaced`);
+        }
+        const style = getComputedStyle(shell);
+        if (shell.hidden || style.visibility !== 'visible' || Number(style.opacity) < .99)
+            issues.add('Quest shell flashed or disappeared');
+        if (!shell.querySelector('.wa-leaf h2')?.textContent.trim())
+            issues.add('Quest content was empty');
+        const current = bounds(shell);
+        if (current.some((value, index) => Math.abs(value - baseline[index]) > 1))
+            issues.add(`Quest shell bounds changed from ${baseline} to ${current}`);
+        id = requestAnimationFrame(inspect);
+    }
+    id = requestAnimationFrame(inspect);
+    window.questShellResult = () => {
+        cancelAnimationFrame(id);
+        return {frames, issues: [...issues]};
+    };
+}"""
+
+
+def seed_quest(page, site_position, **progress):
+    x, z = site_position
+    chapter = dict(version=1, started=True, tide='closed', items=[], seals=[], inscriptions=[],
+                   cedar=False, observed=[], blend=[], bottled=False, complete=False, wheel=None, air=None)
+    chapter.update(progress)
+    save = {'chapter': chapter, 'player': {'x': x, 'z': z, 'facing': 0}}
+    page.add_init_script(f"localStorage.setItem('first-ferry:solo:v1', {json.dumps(json.dumps(save))})")
+
+
+def quest_button(page, name, touch=False):
+    button = page.get_by_role('button', name=name, exact=True)
+    if touch:
+        button.tap()
+    else:
+        button.press('Enter')
+
+
+def start_monitor(page):
+    page.evaluate(MONITOR_SHELL)
+
+
+def finish_monitor(page):
+    page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    result = page.evaluate('window.questShellResult()')
+    assert result['frames'] >= 2, result
+    assert not result['issues'], result['issues']
+
+
+def interact(page, site, touch):
+    prompt = page.locator('#interact')
+    expect(prompt).to_have_attribute('data-site', site)
+    if touch:
+        prompt.tap()
+    else:
+        page.keyboard.press('KeyE')
+
+
+def expect_site_heading(page, name, focus=False):
+    heading = page.get_by_role('heading', name=name, exact=True, level=2)
+    expect(heading).to_be_visible()
+    if focus:
+        expect(heading).to_be_focused()
+
+
+def expect_focus_inside(page):
+    assert page.locator('.wa-chapter').evaluate('shell => shell.contains(document.activeElement)')
+
+
+def check_ingredient(page, url, quest, touch):
+    seed_quest(page, (quest['x'], quest['z']), tide='open' if quest['site'] == 'sluice' else 'closed')
+    page.goto(url)
+    enter_village(page, via_touch=touch)
+    interact(page, quest['site'], touch)
+    expect_site_heading(page, quest['heading'], focus=not touch)
+    start_monitor(page)
+
+    if quest['expose']:
+        quest_button(page, quest['expose'], touch)
+    seal = page.locator('.wa-seal')
+    expect(seal).to_have_attribute('data-seal-state', 'matching')
+    paper = seal.locator('.wa-rubbing-print svg')
+    paper.evaluate('node => { window.originalPaper = node; }')
+    quest_button(page, 'Press the wax seal', touch)
+    expect(page.locator('.wa-message')).to_contain_text('The impression misses the cut lines')
+    expect(seal).to_have_attribute('data-seal-state', 'matching')
+    quest_button(page, f"Turn the seal drum {quest['direction']}", touch)
+    quest_button(page, f"Stamp the {quest['target']} impression", touch)
+    expect(seal).to_have_attribute('data-seal-state', 'matched')
+    expect(seal.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
+    expect(seal.locator('.wa-rubbing-print svg, .wa-die .wa-molecule')).to_have_count(2)
+    expect_site_heading(page, quest['heading'])
+    if not touch:
+        expect_focus_inside(page)
+
+    quest_button(page, quest['collect'], touch)
+    expect(seal).to_have_attribute('data-seal-state', 'collected')
+    expect(seal.get_by_text(quest['filed'], exact=True)).to_be_visible()
+    expect(seal.locator('.wa-rubbing-print svg, .wa-die .wa-molecule')).to_have_count(2)
+    assert paper.evaluate('node => node === window.originalPaper')
+    expect_site_heading(page, quest['heading'])
+    if not touch:
+        expect_focus_inside(page)
+    finish_monitor(page)
+
+
+SAMPLES = ['vanilla', 'lavender', 'orange']
+RECIPE = ['vanilla', 'lavender', 'lavender', 'orange', 'orange', 'orange']
+RUBBINGS = ['rain', 'paper', 'spark']
+
+
+def check_workbench(page, url, touch):
+    seed_quest(page, (-8, 2), tide='open', items=SAMPLES, seals=SAMPLES, cedar=True, inscriptions=RUBBINGS)
+    page.goto(url)
+    enter_village(page, via_touch=touch)
+    interact(page, 'still', touch)
+    expect_site_heading(page, 'The blending bench', focus=not touch)
+    expect(page.get_by_role('heading', name='Paper witnesses', exact=True, level=3)).to_be_visible()
+    flacon = page.locator('.wa-receiver')
+    flacon.evaluate('node => { window.originalReceiver = node; }')
+    start_monitor(page)
+
+    for period in ('morning', 'noon', 'dusk'):
+        quest_button(page, f'File the {period} witness', touch)
+    expect(page.get_by_role('heading', name='Blend First Ferry', exact=True, level=3)).to_be_visible()
+    expect_site_heading(page, 'The blending bench')
+    if not touch:
+        expect_focus_inside(page)
+
+    reference = page.locator('.wa-workbench-reference')
+    expect(flacon).to_be_visible()
+    expect(reference).to_have_attribute('id', 'wa-witness-reference')
+    expect(reference).to_be_hidden()
+    review = page.get_by_role('button', name='Review paper witnesses', exact=True)
+    expect(review).to_have_attribute('aria-expanded', 'false')
+    expect(review).to_have_attribute('aria-controls', 'wa-witness-reference')
+    quest_button(page, 'Review paper witnesses', touch)
+    expect(reference).to_be_visible()
+    expect(flacon).to_be_visible()
+    expect(page.get_by_role('button', name='Hide paper witnesses', exact=True)).to_have_attribute('aria-expanded', 'true')
+    quest_button(page, 'Hide paper witnesses', touch)
+    expect(reference).to_be_hidden()
+    expect(flacon).to_be_visible()
+
+    for sample in ('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel'):
+        quest_button(page, f'Add one measure of {sample}', touch)
+    expect(page.get_by_role('heading', name='Fit the glass stopper', exact=True, level=3)).to_be_visible()
+    expect_site_heading(page, 'The blending bench')
+    quest_button(page, 'Fit the stopper', touch)
+    expect(page.locator('.wa-message')).to_contain_text('Hang the workshop weight from the air treadle')
+    expect(page.get_by_role('heading', name='Fit the glass stopper', exact=True, level=3)).to_be_visible()
+    assert flacon.evaluate('node => node === window.originalReceiver')
+    finish_monitor(page)
+
+
+def check_fountain(page, url, touch):
+    seed_quest(page, (1, 0), tide='open', items=SAMPLES, seals=SAMPLES, cedar=True,
+               inscriptions=RUBBINGS, observed=['fresh', 'noon', 'dusk'], blend=RECIPE, bottled=True)
+    page.goto(url)
+    enter_village(page, via_touch=touch)
+    interact(page, 'fountain', touch)
+    expect_site_heading(page, 'At the fountain', focus=not touch)
+    expect(page.locator('.wa-homecoming')).to_be_visible()
+    page.evaluate("window.originalHomecoming = document.querySelector('.wa-homecoming')")
+    start_monitor(page)
+    quest_button(page, 'Unstopper First Ferry', touch)
+    expect(page.locator('.wa-homecoming').get_by_role('heading', name='The first ferry', exact=True, level=3)).to_be_visible()
+    expect_site_heading(page, 'At the fountain')
+    assert page.evaluate("window.originalHomecoming === document.querySelector('.wa-homecoming')")
+    expect(page.locator('#objective')).to_have_text('First Ferry has crossed the water.')
+    finish_monitor(page)
+
+
+def check_early_gate(page, url, site, coordinates, message, progress, touch):
+    seed_quest(page, coordinates, **progress)
+    page.goto(url)
+    enter_village(page, via_touch=touch)
+    interact(page, site, touch)
+    expect(page.locator('#toasts')).to_have_text(message)
+    expect(page.locator('.wa-chapter')).to_be_hidden()
+
+
+def run_case(browser, url, viewport, exercise, *args):
+    width, height = viewport
+    touch = width < 600
+    with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=touch, has_touch=touch) as context:
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        exercise(page, url, *args, touch=touch)
+        assert not errors, errors
+    print(f'{exercise.__name__} passed at {width}×{height}.', flush=True)
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=Path(__file__).resolve().parents[1] / 'dist')
+    parser.add_argument('--url', help='Test a deployed URL instead of the local build.')
+    args = parser.parse_args()
+    with game_url(args.url, args.dist) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),
+                                             args=['--no-sandbox', '--disable-webgl'])
+        viewports = ((1366, 768), (320, 568), (568, 320))
+        for quest, viewport in zip(QUESTS, viewports):
+            run_case(browser, url, viewport, check_ingredient, quest)
+        for viewport in (viewports[0], viewports[2]):
+            run_case(browser, url, viewport, check_workbench)
+        run_case(browser, url, viewports[1], check_fountain)
+        run_case(browser, url, viewports[0], check_early_gate, 'market', (7, 6),
+                 'Find Mara at the perfumery to start the chapter.', {'started': False})
+        run_case(browser, url, viewports[2], check_early_gate, 'fountain', (1, 0),
+                 'Bring First Ferry here once you’ve blended and stoppered it.', {})
+        browser.close()
