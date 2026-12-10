@@ -24,13 +24,13 @@ export function playOpeningCinematic({
       </div>
       <header class="opening-header"><span aria-hidden="true">First Ferry</span>
         <div class="opening-controls">
-          <button type="button" class="opening-listen" hidden>Play narration</button>
-          <button type="button" class="opening-pause" hidden>Pause</button>
+          <button type="button" class="opening-listen game-button game-button--secondary" hidden>Play narration</button>
+          <button type="button" class="opening-pause game-button game-button--quiet" hidden>Pause</button>
         </div>
       </header>
       <footer class="opening-footer">
         <p class="opening-caption" aria-live="polite"></p>
-        <button type="button" class="opening-skip">Skip opening</button>
+        <button type="button" class="opening-skip game-button game-button--quiet">Skip opening</button>
       </footer>`;
     let canvas=dialog.querySelector('canvas');
     const caption=dialog.querySelector('.opening-caption');

@@ -1,4 +1,3 @@
-import '@material/web/ripple/ripple.js';
 import './onboarding.css';
 
 const completionKey = 'first-ferry:controls-complete:v1';
@@ -10,18 +9,18 @@ const directions = [
   },
   {
     title: 'Look closer',
-    copy: 'Walk up to a person or object. Tap its name or press E.',
-    drawing: '<path d="M4 7h28a5 5 0 0 1 5 5v1h-7a3 3 0 0 0-3 3v7H13l-7 5v-6a4 4 0 0 1-4-4v-7a4 4 0 0 1 2-4z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle fill="currentColor" cx="11" cy="15" r="1.5"/><circle fill="currentColor" cx="17" cy="15" r="1.5"/><circle fill="currentColor" cx="23" cy="15" r="1.5"/><rect x="29" y="15" width="17" height="17" rx="4" fill="currentColor"/><text x="37.5" y="27.5" fill="var(--md-sys-color-primary-container)" text-anchor="middle" font-size="12" font-weight="650">E</text>'
+    copy: 'Walk up to a person or object. Tap its E prompt or press E.',
+    drawing: '<path d="M4 7h28a5 5 0 0 1 5 5v1h-7a3 3 0 0 0-3 3v7H13l-7 5v-6a4 4 0 0 1-4-4v-7a4 4 0 0 1 2-4z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle fill="currentColor" cx="11" cy="15" r="1.5"/><circle fill="currentColor" cx="17" cy="15" r="1.5"/><circle fill="currentColor" cx="23" cy="15" r="1.5"/><rect x="29" y="15" width="17" height="17" rx="4" fill="currentColor"/><text x="37.5" y="27.5" fill="var(--ui-sand)" text-anchor="middle" font-size="12" font-weight="650">E</text>'
   },
   {
     title: 'Find your way',
     copy: 'Open the village map or your field folio.',
-    drawing: '<path d="m5 7 10-3 10 4 11-3v21l-10 4-11-4-10 3zM15 4v22m10-18v22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M40 14c0 3-4.2 7.4-4.2 7.4S31.5 17 31.5 14a4.25 4.25 0 1 1 8.5 0z" fill="currentColor" stroke="var(--md-sys-color-primary-container)" stroke-width="1.3"/><circle cx="35.75" cy="13.6" r="1.2" fill="var(--md-sys-color-primary-container)"/>'
+    drawing: '<path d="m5 7 10-3 10 4 11-3v21l-10 4-11-4-10 3zM15 4v22m10-18v22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M40 14c0 3-4.2 7.4-4.2 7.4S31.5 17 31.5 14a4.25 4.25 0 1 1 8.5 0z" fill="currentColor" stroke="var(--ui-sand)" stroke-width="1.3"/><circle cx="35.75" cy="13.6" r="1.2" fill="var(--ui-sand)"/>'
   }
 ];
 const svg = paths => '<svg viewBox="0 0 48 34" aria-hidden="true" focusable="false">' + paths + '</svg>';
 function shortcut(label,key,target) {
-  return '<button class="cc-shortcut" type="button" data-trigger="' + target + '" aria-label="Open ' + label.toLowerCase() + ' from guide">' + label + '<kbd>' + key + '</kbd><md-ripple></md-ripple></button>';
+  return '<button class="cc-shortcut game-button game-button--quiet" type="button" data-trigger="' + target + '" aria-label="Open ' + label.toLowerCase() + ' from guide">' + label + '<kbd>' + key + '</kbd></button>';
 }
 function completed() {
   try { return localStorage.getItem(completionKey) === 'yes'; } catch { return false; }
@@ -34,8 +33,8 @@ export function createControlsCoach({mount,player}) {
   card.innerHTML = '<header><div class="cc-figure" aria-hidden="true"></div><span class="cc-count"></span></header>' +
     '<div class="cc-instructions" aria-live="polite" aria-atomic="true"><h3></h3><p></p></div>' +
     '<div class="cc-shortcuts" hidden>' + shortcut('Map','M','#map-btn') + shortcut('Folio','J','#journal-btn') + '</div>' +
-    '<footer><button type="button" class="cc-skip md-action">Skip guide<md-ripple></md-ripple></button>' +
-    '<button type="button" class="cc-next md-action tonal"><span></span><md-ripple></md-ripple></button></footer>';
+    '<footer><button type="button" class="cc-skip game-button game-button--quiet">Skip guide</button>' +
+    '<button type="button" class="cc-next game-button game-button--primary"><span></span></button></footer>';
   mount.append(card);
   const find = selector => card.querySelector(selector);
   const heading = document.querySelector('#heading');

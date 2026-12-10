@@ -9,8 +9,8 @@
 | Village atlas, structures and interactive folio | Original diagrams and maps. The map reads coordinates and traversable paths from the game. | MIT project licence |
 | Dialogue and narration | Original scripts. Seven prerecorded character tracks use Kokoro, and three narrator tracks use a Kyutai Pocket TTS preset. [Voice production record](../game/voices/README.md) | See voice production record |
 | Music, foley and environmental beds | Original offline score and physically modelled plucked strings, flute, bowed bass and struck glass. Seventeen Vorbis files include three music cues, five location beds and nine interaction or footstep effects. No sampled commercial soundtrack. Reproduce using scripts/compose.py. | MIT project licence |
-| Roboto Variable | The Roboto Project Authors, distributed through Fontsource. | [SIL Open Font License 1.1](licenses/Roboto-OFL.txt) |
-| Material Web and Lit | Google Material components and their web component runtime. | [Apache 2.0](licenses/Material-Web-Apache.txt), [BSD 3-Clause](licenses/Lit-BSD.txt) |
+| Overpass Variable | The Overpass Project Authors, distributed through Fontsource for the game's interface. | [SIL Open Font License 1.1](licenses/Overpass-OFL.txt) |
+| Roboto | The Roboto Project Authors, used in the separate classroom examples and teacher console. | [SIL Open Font License 1.1](../examples/type/OFL.txt) |
 | Three.js | Three.js authors | MIT |
 | Classroom client | Colyseus.js and its bundled dependencies | See sdk/v1/LICENSES.txt |
 

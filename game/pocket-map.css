@@ -1,17 +1,22 @@
 .pocket-plan{
   position:absolute;
-  right:20px;
+  right:var(--hud-right,16px);
   width:176px;
   overflow:hidden;
-  border:1px solid #d9e1d9;
-  border-radius:10px;
-  background:var(--md-sys-color-surface,#f8faf7);
-  color:#303a32;
-  box-shadow:0 1px 4px #1c302329;
-  font-family:var(--md-font,system-ui,sans-serif);
+  border:1px solid var(--ui-line);
+  border-radius:12px;
+  background:var(--ui-paper);
+  box-shadow:var(--hud-plaque-shadow);
+  color:var(--ui-ink);
+  font-family:var(--ui-font,system-ui,sans-serif);
 }
 .pocket-bar,.pocket-bearing{display:flex;align-items:center}
-.pocket-bar{border-bottom:1px solid #d9e1d9}
+.pocket-bar{
+  border-bottom:1px solid var(--ui-teal-dark);
+  background:var(--ui-teal);
+  color:var(--ui-cream);
+  box-shadow:inset 0 -2px 0 var(--hud-glaze-rim);
+}
 .pocket-folded .pocket-bar{border-bottom:0}
 .pocket-plan button{
   display:inline-flex;
@@ -23,44 +28,51 @@
   color:inherit;
   cursor:pointer;
 }
-.pocket-plan button:hover{background:#ecece2}
-.pocket-plan button:focus-visible{outline:2px solid #216d62;outline-offset:-3px}
+.pocket-bar button:hover{background:var(--hud-glaze-hover)}
+.pocket-bar button:active{background:var(--ui-teal-dark)}
+.pocket-bar button:focus-visible{outline:2px solid var(--ui-cream);outline-offset:-3px}
 .pocket-fold{
   flex:1;
   gap:6px;
   min-width:0;
   padding:0 6px 0 10px;
   white-space:nowrap;
-  font:640 12px/1.2 var(--md-font,system-ui,sans-serif);
+  font:680 12px/1.2 var(--ui-font,system-ui,sans-serif);
 }
-.pocket-fold svg:first-child{width:16px;color:#526257}
-.pocket-fold svg:last-child{margin-left:auto;color:#526257}
+.pocket-fold svg:first-child{width:16px}
+.pocket-fold svg:last-child{margin-left:auto}
 .pocket-folded .pocket-fold svg:last-child{transform:rotate(180deg)}
-.pocket-expand,.pocket-next{width:42px;flex:none;color:#216258!important}
+.pocket-expand,.pocket-next{width:42px;flex:none}
+.pocket-plan .pocket-expand{border-inline-start:1px solid var(--hud-glaze-shine)}
 .pocket-folded{width:157px}
 .pocket-chart{width:100%;max-height:var(--chart-room,100dvh)}
 .pocket-chart .chart-itinerary.route-overlay{stroke-width:5}
 .pocket-chart .chart-itinerary.route-underlay{stroke-width:8.5}
-.pocket-other-goals circle{r:4.2;fill:#f1ecdf;stroke:var(--chart-route);stroke-width:2.5}
-.pocket-friends circle{r:6;fill:#795f94;stroke:#f1ecdf;stroke-width:2}
-.pocket-dest circle:first-child{fill:var(--chart-route);stroke:#faf8f1;stroke-width:2.5}
-.pocket-dest circle:last-child{fill:#faf8f1}
-.pocket-bearing{min-height:42px;padding-inline-start:10px;gap:5px;border-top:1px solid #d9e1d9}
-.pocket-track-label{font-size:12px;font-weight:610;line-height:1.2}
+.pocket-other-goals circle{r:4.2;fill:var(--chart-halo);stroke:var(--chart-route);stroke-width:2.5}
+.pocket-friends circle{r:6;fill:var(--ui-clay);stroke:var(--chart-halo);stroke-width:2}
+.pocket-dest circle:first-child{fill:var(--chart-route);stroke:var(--chart-halo);stroke-width:2.5}
+.pocket-dest circle:last-child{fill:var(--ui-cream)}
+.pocket-bearing{min-height:42px;padding-inline-start:10px;gap:5px;border-top:1px solid var(--ui-line)}
+.pocket-track-label{font-size:12px;font-weight:680;line-height:1.2}
 .pocket-range{
   margin-left:auto;
   margin-right:8px;
-  color:#51584e;
+  color:var(--ui-muted);
   white-space:nowrap;
   font-size:11px;
   font-variant-numeric:tabular-nums;
 }
 .pocket-range:has(+button:not([hidden])){margin-right:0}
+.pocket-plan .pocket-next{color:var(--ui-teal);border-inline-start:1px solid var(--ui-line)}
+.pocket-next:hover{background:var(--ui-glaze)}
+.pocket-next:active{background:var(--ui-sand)}
+.pocket-next:focus-visible{outline:2px solid var(--ui-brass-ink);outline-offset:-3px}
+
 .quest-compass{position:absolute;left:0;top:0;width:22px;height:22px;pointer-events:none;line-height:0;will-change:transform}
 .quest-compass svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.compass-halo{stroke:#f5f9ef;stroke-width:4.6;opacity:.82}
-.compass-head{stroke:#415d4f;stroke-width:2.2}
+.compass-halo{stroke:var(--ui-cream);stroke-width:4.6;opacity:.82}
+.compass-head{stroke:var(--ui-teal-dark);stroke-width:2.2}
 #play.folio-open .pocket-plan,#play.folio-open .quest-compass,#play:has(.wa-chapter:not([hidden])) .pocket-plan,#play:has(.wa-chapter:not([hidden])) .quest-compass,body:has(#sheet[open]) .pocket-plan,body:has(#sheet[open]) .quest-compass{visibility:hidden}
-@media(max-width:700px){.pocket-plan{width:158px;right:9px}.pocket-folded{width:147px}.pocket-fold{padding-left:8px;gap:4px}.quest-compass{width:19px;height:19px}.pocket-bearing{padding-inline-start:8px}}
+@media(max-width:700px){.pocket-plan{width:158px}.pocket-folded{width:147px}.pocket-fold{padding-left:8px;gap:4px}.quest-compass{width:19px;height:19px}.pocket-bearing{padding-inline-start:8px}}
 @media(max-height:460px){.pocket-plan{width:149px}.pocket-chart{height:74px}.pocket-bearing{min-height:34px}}
-.pocket-north{fill:#233e48;stroke:var(--chart-halo);stroke-width:2.1;stroke-linejoin:round}
+.pocket-north{fill:var(--ui-teal-dark);stroke:var(--chart-halo);stroke-width:2.1;stroke-linejoin:round}

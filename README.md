@@ -50,7 +50,7 @@ The dist directory contains the site, standalone SDK distribution, student guide
 ## Inside the project
 
 - [Architecture](docs/architecture.md), [production decisions](docs/production.md), [chapter design and references](shared/CHAPTER.md)
-- [Material 3 design and visual references](docs/field-atlas.md), [village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
+- [Game interface and colour palette](docs/field-atlas.md), [village art direction](docs/environment-art.md), [asset and licence inventory](docs/assets.md), [voice production](game/voices/README.md)
 - [Server operations and teacher access](docs/server-operations.md), [Render deployment](docs/deployment.md)
 - [Public RPG test](docs/hosted-rpg-smoke.json), [public 10-, 20- and 30-player trials](docs/hosted-classroom-qa.md), [workshop instruments](docs/media/instruments.webp)
 - [Browser playthrough and performance](docs/browser-qa.md), [server load measurements](docs/server-performance.md), [student SDK browser tests](docs/classroom-qa.md)

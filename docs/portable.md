@@ -19,9 +19,9 @@ python tests/browser_solo.py --file dist/offline/The-Wandering-Alchemist.html --
 
 The optional URL argument configures the links to the published edition. Omit it for a solo-only title page. To use an existing Chromium installation, set `CHROMIUM_EXECUTABLE` for the first check and `CHROMIUM_PATH` for the remaining checks.
 
-## Material 3 edition
+## Release details
 
-The release file is 11,955,823 bytes (11.40 MiB). This build embeds the live 3D opening and its narration, both loading illustrations, the aerial map, the touch joystick, the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `df8fd95082b4fb88a3393f5f6f527f69656fff37b184179d809921cfdb227cfd`.
+The release file is 11,858,640 bytes (11.31 MiB). This build embeds the live 3D opening and its narration, both loading illustrations, the aerial map, the touch joystick, the village cover and completed perfume, Overpass Variable, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `8c47097fb3756572dc6454973d5214a21a9460635745af8d340d7d400b6c24c8`.
 
 | Browser check | Result |
 | --- | --- |

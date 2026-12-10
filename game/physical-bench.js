@@ -1,5 +1,4 @@
 import * as T from 'three';
-import '@material/web/ripple/ripple.js';
 import './physical-bench.css';
 import {nextBlendSample} from '../shared/chapter.js';
 
@@ -30,7 +29,7 @@ function woodTexture(){
 function bottleLabel({name,mark},swatch){
   return surface(384,160,(c,w,h)=>{
     const rand=random(50);
-    c.fillStyle='#f1e8d2';
+    c.fillStyle='#f6eddb';
     c.fillRect(0,0,w,h);
     for(let i=0;i<700;i++){
       c.fillStyle=i%2?'#8c744412':'#fffdf33d';
@@ -42,11 +41,11 @@ function bottleLabel({name,mark},swatch){
     c.lineWidth=2;
     c.strokeRect(15,22,w-30,h-34);
     c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle='#30433c';
-    c.font='650 39px "Roboto Variable",Arial,sans-serif';
+    c.fillStyle='#182d2e';
+    c.font='650 39px "Overpass Variable",Arial,sans-serif';
     c.fillText(name,w/2,69);
     c.fillStyle=swatch;
-    c.font='600 20px "Roboto Variable",Arial,sans-serif';
+    c.font='600 20px "Overpass Variable",Arial,sans-serif';
     c.fillText(mark,w/2,115);
   });
 }
@@ -246,9 +245,9 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{},onFin
   const el=document.createElement('section');el.hidden=true;el.className='physical-bench';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Mara’s blending bench');
   el.innerHTML='<canvas aria-label="Three sample bottles and the receiving flacon"></canvas>'+
     '<div class="pb-marker" aria-hidden="true" hidden><span></span></div>'+
-    '<div class="pb-header"><button type="button" class="pb-close md-icon" aria-label="Return to the village" title="Return to the village">'+symbol('back')+'<md-ripple></md-ripple></button><h2>Mara’s blending bench</h2></div>'+
+    '<div class="pb-header"><button type="button" class="pb-close game-button game-button--quiet" aria-label="Return to the village" title="Return to the village">'+symbol('back')+'</button><h2>Mara’s blending bench</h2></div>'+
     '<div class="pb-desk"><div class="pb-guide" aria-live="polite" aria-atomic="true"><strong></strong><span></span></div><div class="pb-reading"><div class="pb-meter" role="progressbar" aria-label="Flacon measures" aria-valuemin="0" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="pb-caption"><b></b><span></span></p></div>'+
-    '<div class="pb-controls"><div class="pb-keys" role="group" aria-label="Sample bottles"></div><button type="button" class="pb-pour md-action filled"><i></i><span></span><md-ripple></md-ripple></button></div>'+
+    '<div class="pb-controls"><div class="pb-keys" role="group" aria-label="Sample bottles"></div><button type="button" class="pb-pour game-button game-button--craft"><i></i><span></span></button></div>'+
     '<p class="pb-status" role="status"></p></div>';
   mount.append(el);const $=s=>el.querySelector(s),canvas=$('canvas'),actions=$('.pb-keys'),info=$('.pb-status');
   let table,chapter,selected=null,busy=false,anim=0,pointer=null,previous=null,gen=0;
@@ -266,8 +265,8 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{},onFin
   }
   const controls={};
   for(const sample of samples){
-    const button=document.createElement('button');button.type='button';button.className='pb-sample';
-    button.innerHTML=symbol(sample.id)+'<span>'+sample.name+'</span><md-ripple></md-ripple>';
+    const button=document.createElement('button');button.type='button';button.className='pb-sample game-button game-button--secondary';
+    button.innerHTML=symbol(sample.id)+'<span>'+sample.name+'</span>';
     button.setAttribute('aria-label','Select '+sample.name);button.dataset.sample=sample.id;
     actions.append(button);controls[sample.id]=button;button.onclick=()=>select(sample.id);
   }
@@ -320,6 +319,9 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{},onFin
     }
     action.querySelector('i').innerHTML=symbol(full?(chapter.bottled?'back':ready?'stopper':'find'):'pour');
     setText(action.querySelector('span'),primary);
+    const craft=!full||(ready&&!chapter.bottled);
+    action.classList.toggle('game-button--craft',craft);
+    action.classList.toggle('game-button--primary',!craft);
     action.disabled=(!full&&selected!==target)||(full&&!chapter.bottled&&!ready&&!solo);
     action.setAttribute('aria-disabled',String(busy||action.disabled));
     if(!el.hidden&&table){

@@ -38,10 +38,11 @@ def run(save_images, source_file=None):
         capture('title.webp')
         press('Sound & controls')
         music = page.locator('#volume-music')
-        music.locator('input[type=range]').focus()
+        music.focus()
         page.keyboard.press('ArrowRight')
         expect(page.locator('.slider-row output').first).to_have_text('49%')
-        page.get_by_role('tab', name='Controls', exact=True).click()
+        page.get_by_role('tab', name='Sound', exact=True).press('ArrowRight')
+        expect(page.get_by_role('tab', name='Controls', exact=True)).to_be_focused()
         expect(page.locator('#controls-panel')).to_be_visible()
         page.keyboard.press('Escape')
 

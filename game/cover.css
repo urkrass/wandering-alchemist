@@ -1,64 +1,65 @@
 #title-screen {
   min-height:100%;height:100dvh;overflow:auto;
   display:flex;flex-direction:column;align-items:center;
-  color:var(--md-sys-color-on-surface);background:var(--md-sys-color-surface);
+  color:var(--ui-ink);background:var(--ui-paper);
 }
 .cover-header {
   width:100%;max-width:1760px;min-height:76px;flex:none;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:12px clamp(20px,4vw,68px);
+  border-bottom:1px solid color-mix(in srgb,var(--ui-line) 50%,transparent);
 }
 .game-brand,.cover-header nav,.cover-tool,.chapter-meta,.chapter-meta>span,.cover-actions,.cover-wardrobe{display:flex;align-items:center}
-.game-brand{gap:12px;font-weight:650;letter-spacing:-.035em;font-size:clamp(16px,1.4vw,23px)}
-.game-brand>i{color:var(--md-sys-color-on-primary-container);background:var(--md-sys-color-primary-container);width:38px;height:38px;border-radius:12px}
+.game-brand{gap:12px;font:400 clamp(16px,1.6vw,25px)/1.2 var(--ui-display);letter-spacing:-.02em;color:var(--ui-teal-dark)}
+.game-brand>i{width:38px;height:38px;color:var(--ui-cream);background:var(--ui-teal);border:1px solid var(--ui-teal-dark);border-radius:10px;box-shadow:inset 0 1px #ffffff36,0 2px var(--ui-teal-dark)}
 .game-brand>i svg{width:24px;height:24px}
-.cover-header nav{gap:4px}
-.cover-tool{justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:0;border-radius:24px;background:transparent;font:550 14px/1.2 var(--md-font);color:var(--md-sys-color-on-surface-variant);text-decoration:none}
-.cover-tool:hover,.cover-wardrobe:hover{background:var(--md-sys-color-surface-container-high)}
+.cover-header nav{gap:8px}
+.cover-tool{justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid transparent;border-radius:9px;background:transparent;font:650 14px/1.2 var(--ui-font);color:var(--ui-teal-dark);text-decoration:none}
+.cover-tool:hover,.cover-wardrobe:hover{background:var(--ui-glaze);border-color:var(--ui-line)}
 .cover-tool svg{width:16px;height:16px}
 .chapter-select {
   flex:1;min-height:530px;width:100%;max-width:1760px;display:grid;
   grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:stretch;
-  padding:8px clamp(16px,2vw,36px) clamp(16px,2vw,36px);
+  padding:clamp(12px,1.5vw,24px) clamp(16px,2vw,36px) clamp(16px,2vw,36px);
 }
 .cover-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(18px,5.5vw,104px);padding-right:clamp(12px,2vw,36px)}
-.chapter-meta{gap:15px;margin:0 0 clamp(20px,2.5vh,32px);font:550 14px/20px var(--md-font);color:var(--md-sys-color-on-surface-variant)}
+.chapter-meta{gap:15px;margin:0 0 clamp(18px,2.5vh,30px);font:650 14px/20px var(--ui-font);color:var(--ui-brass-ink)}
 .chapter-meta>span{gap:6px}
-.chapter-meta>span+span{border-left:1px solid var(--md-sys-color-outline-variant);padding-left:14px}
+.chapter-meta>span+span{border-left:1px solid var(--ui-line);padding-left:14px;color:var(--ui-muted)}
 .chapter-meta i svg{width:17px;height:17px}
-.cover-copy h1{font:560 clamp(68px,7.8vw,140px)/.94 var(--md-font);letter-spacing:-.067em;margin:0;color:var(--md-sys-color-on-primary-container)}
-.cover-intro{font:400 clamp(16px,1.25vw,22px)/1.53 var(--md-font);letter-spacing:-.012em;max-width:35ch;margin:clamp(19px,3vh,32px) 0 0;color:var(--md-sys-color-on-surface-variant)}
-.cover-actions{gap:8px;flex-wrap:wrap;margin-top:clamp(18px,3.8vh,42px)}
-.cover-actions .md-action{min-height:48px}
+.cover-copy h1{font:400 clamp(56px,7.52vw,132px)/.93 var(--ui-display);letter-spacing:-.06em;margin:0;color:var(--ui-teal-dark)}
+.cover-intro{font:450 clamp(16px,1.25vw,22px)/1.5 var(--ui-font);max-width:35ch;margin:clamp(19px,3vh,32px) 0 0;color:var(--ui-muted)}
+.cover-actions{gap:10px;flex-wrap:wrap;margin-top:clamp(18px,3.8vh,42px)}
+.cover-actions .game-button{min-height:48px}
 .cover-actions svg{width:18px;height:18px}
-#boot-status{margin:6px 0;font:500 14px/1.4 var(--md-font);color:var(--md-sys-color-on-surface-variant)}
+#boot-status{margin:6px 0;font:600 14px/1.4 var(--ui-font);color:var(--ui-clay)}
 #boot-status:empty{display:none}
-.cover-wardrobe {margin-top:clamp(20px,4.8vh,60px);gap:11px;padding:5px 10px 5px 5px;background:transparent;border:0;border-radius:12px;text-align:left}
-.traveller-portrait{display:grid;place-items:center;background:var(--md-sys-color-surface-container-high);width:46px;height:46px;overflow:hidden;border-radius:12px}
+.cover-wardrobe {margin-top:clamp(20px,4.8vh,60px);gap:11px;padding:5px 10px 5px 5px;background:transparent;border:1px solid color-mix(in srgb,var(--ui-line) 72%,transparent);border-radius:12px;text-align:left}
+.traveller-portrait{display:grid;place-items:center;background:var(--ui-sand);width:46px;height:46px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ui-line) 55%,transparent);border-radius:8px}
 .traveller-portrait img{width:100%;height:100%;object-fit:contain}
 .wardrobe-entry {display:grid;line-height:1.4}
-.wardrobe-entry strong{font-size:14px;font-weight:600}
-#equipped-name{font-size:12px;color:var(--md-sys-color-on-surface-variant)}
-.cover-wardrobe>i{margin:0 4px 0 8px;color:var(--md-sys-color-primary)}
-.frontispiece{min-width:0;border-radius:28px;background:var(--md-sys-color-secondary-container) url('./art/chapter-village.webp') center/cover no-repeat}
+.wardrobe-entry strong{font-size:14px;font-weight:680}
+#equipped-name{font-size:12px;color:var(--ui-muted)}
+.cover-wardrobe>i{margin:0 4px 0 8px;color:var(--ui-brass-ink)}
+.frontispiece{min-width:0;border:1px solid var(--ui-line);border-radius:22px;background:var(--ui-sand) url('./art/chapter-village.webp') center/cover no-repeat;box-shadow:inset 0 0 0 1px #fff7e84d,0 3px 0 #c1ad8861}
 @media(min-width:1600px){.chapter-select{max-height:1020px;margin:auto 0}}
 @media(max-width:740px) and (min-height:520px) {
  .cover-header{min-height:64px;padding:8px 15px}
  .cover-tool{padding:0 8px;font-size:13px}.cover-tool span{display:none}
  .game-brand{gap:7px}.game-brand>i{width:32px;height:32px;border-radius:8px}
- .chapter-select{min-height:auto;display:flex;flex-direction:column;padding:0 12px 20px}
- .frontispiece{order:-1;min-height:190px;height:clamp(195px,32dvh,365px);background-position:50% 55%;border-radius:24px}
+ .chapter-select{min-height:auto;display:flex;flex-direction:column;padding:10px 12px 20px}
+ .frontispiece{order:-1;min-height:190px;height:clamp(195px,32dvh,365px);background-position:50% 55%;border-radius:18px}
  .cover-copy{padding:20px 9px 2px}.chapter-meta{margin-bottom:9px;font-size:13px;gap:10px}
  .cover-copy h1{font-size:clamp(37px,9.3vw,66px);line-height:1.02;letter-spacing:-.055em}.cover-copy h1 br{display:none}.cover-copy h1 br::after{content:' '}
  .cover-intro{max-width:41ch;font-size:15px;line-height:1.45;margin-top:13px}
- .cover-actions{margin-top:18px}.cover-actions .md-action{padding:0 15px;min-height:44px}
+ .cover-actions{gap:8px;margin-top:18px}.cover-actions .game-button{padding:0 12px;min-height:44px}
  .cover-wardrobe{margin-top:14px}
 }
-@media(max-width:370px){.cover-header .cover-tool{padding:0 5px}.cover-actions{gap:6px}.cover-actions .md-action{font-size:13px;padding:0 11px}.game-brand{font-size:14px}}
+@media(max-width:370px){.cover-header .cover-tool{padding:0 5px}.cover-actions{gap:6px}.cover-actions .game-button{font-size:13px;padding:0 11px}.game-brand{font-size:14px}}
 @media(max-height:540px) and (min-width:500px) {
- .cover-header{min-height:48px;padding:3px 18px}.chapter-select{min-height:0;padding:0 12px 10px;grid-template-columns:1.08fr 1fr}
+ .cover-header{min-height:48px;padding:3px 18px}.chapter-select{min-height:0;padding:6px 12px 10px;grid-template-columns:1.08fr 1fr}
  .cover-copy{padding:7px 12px}.chapter-meta{margin:0 0 5px}.cover-copy h1{font-size:clamp(32px,6.6vw,66px);line-height:1}.cover-copy h1 br{display:none}
- .cover-intro{font-size:14px;line-height:1.38;margin:7px 0;max-width:42ch}.cover-actions{gap:5px;margin:4px 0}.cover-actions .md-action{min-height:38px;padding:0 12px;font-size:13px}
+ .cover-intro{font-size:14px;line-height:1.38;margin:7px 0;max-width:42ch}.cover-actions{gap:5px;margin:4px 0}.cover-actions .game-button{min-height:38px;padding:0 12px;font-size:13px}
  .cover-wardrobe{margin-top:3px;padding:3px}.traveller-portrait{width:31px;height:31px}.frontispiece{border-radius:16px}
 }
 

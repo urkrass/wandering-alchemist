@@ -1,6 +1,6 @@
 # Designing The Last Perfumer
 
-A class can enter the village solo or gather a room of four. Once inside, the player needs to recognise a sample, operate an instrument or find a person. The same mineral-green selection colour, Roboto type and Material 3 focus treatment carry those actions from the title to the final bottle. The village, scent materials and characters supply the colour and detail.
+A class can enter the village solo or gather a room of four. Once inside, the player needs to recognise a sample, operate an instrument or find a person. The clay roofs, blue-green shutters and brass fittings give the interface its colour palette. Overpass makes short commands easy to scan and Georgia marks chapter and panel titles.
 
 | Screen | What leads | What the player can do |
 | --- | --- | --- |
@@ -13,13 +13,23 @@ A class can enter the village solo or gather a room of four. Once inside, the pl
 
 ## Shared controls
 
-The role palette and font are defined in [game/style.css](../game/style.css). The primary ink is #276350. Green-grey surfaces distinguish a sheet from the scene behind it. Scent colours, positional markers and error red retain specific meanings. A selected option also has text, a check or an outline. Material Web supplies the sliders, tabs and touch feedback. The font and runtime are packaged with the game for offline use.
+| Colour | Hex | Role |
+| --- | --- | --- |
+| Warm plaster | `#F6EDDB` | Main sheets and secondary actions |
+| Ivory glaze | `#FFF7E8` | Raised control faces and bright edges |
+| Sand | `#E5D7BD` | Recessed trays and tracks |
+| Glazed teal | `#23545A` | Main actions, active selections and routes |
+| Deep teal | `#15383C` | Button rims and dark surfaces |
+| Terracotta | `#9E4434` | Physical workshop actions and warnings |
+| Aged brass | `#B47B34` | Waypoints, focal details and hardware |
+| Dark brass | `#805218` | Focus outlines and small labels on light surfaces |
+| Ink | `#182D2E` | Text |
+
+Action buttons have a softly rounded face and a thicker lower rim. They settle one pixel when pressed. Quiet actions use a flat inset, and a deeper clay colour marks destructive confirmations. Selected items carry text, a check or an outline alongside colour. Sliders, tabs and buttons are built with native HTML controls. Overpass and the styles ship offline. [Styles](../game/style.css)
 
 ## Visual decisions
 
-Google’s Material 3 guidance informs the hierarchy, component states, typography, shape and motion. Uizze’s free UI Design and Anti-UI-Slop workflows guided the review of the main action, empty/error states, phone composition and live interactions. The wardrobe’s spatial controls draw on the way the Pedestal Studio configurator in Refero lets a person choose a part on the model while keeping the catalogue alongside it. The character, meshes, controls and game layout are original to this project.
-
-[Material 3](https://m3.material.io/) · [Material Web](https://material-web.dev/) · [Uizze’s public workflows](https://github.com/uizze/uizze/tree/main/skills) · [Refero configurator reference](https://refero.design/pages/f7d25d2b-5ce5-4d0d-b369-8c65b9e18254)
+The HUD pairs a plaster objective plaque with a compact row of glazed controls. The folio and wardrobe carry the same materials into larger panels. The wardrobe lets a player choose a part on the model while keeping the corresponding catalogue within reach.
 
 The title opens on the playable village. After completing the solo chapter, returning players see the bottle they blended. The perfume still is built from a hollow, fluted glass bottle, a separate liquid mesh, lavender stems and a two-sided orange peel. [Render source](../scripts/render-chapter-cover.py)
 

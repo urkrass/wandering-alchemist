@@ -56,7 +56,7 @@ export function specimenSheet(id,caption,body='',action=''){
 export function mechanism(left,right,active,labels,control) {
   function instrument(id){
     if(control?.id!==id)return plate(id);
-    return `<button type="button" class="wa-instrument" data-kind="action" data-type="${control.type}" data-target="${control.target}" aria-label="${control.label}">${plate(id)}</button>`;
+    return `<button type="button" class="wa-instrument" data-kind="action" data-type="${control.type}" data-target="${control.target}" aria-label="${control.label}">${plate(id)}<span class="wa-touch-tip">${icon('touch')}</span></button>`;
   }
   return `<div class="wa-mechanism ${active?'is-working':''}"><figure>${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true">${icon('arrow')}</span><figure>${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
 }
@@ -72,4 +72,4 @@ const cedarLines={
 export function rubbings(c) {
   return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>c.inscriptions.includes(id)?`<div class="wa-rub revealed"><span class="wa-rub-symbol">${icon(id)}</span><span><strong>${name}</strong><span class="wa-rub-words">${words}</span></span>${icon('check')}</div>`:`<button type="button" class="wa-rub latent" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}"><span class="wa-rub-symbol">${icon(id)}</span><strong>${name}</strong><span class="wa-rub-verb">Rub carving ${icon('right')}</span></button>`).join('')}</div>`;
 }
-export function routeButton(id,label){return `<button class="wa-route" data-kind="track" data-value="${id}" type="button">${icon('route')}${label}</button>`;}
+export function routeButton(id,label){return `<button class="wa-route game-button game-button--secondary" data-kind="track" data-value="${id}" type="button">${icon('route')}${label}</button>`;}

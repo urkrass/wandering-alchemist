@@ -1,7 +1,4 @@
 import './style.css';
-import '@material/web/slider/slider.js';
-import '@material/web/tabs/tabs.js';
-import '@material/web/tabs/primary-tab.js';
 import {readOutfit} from './wardrobe-state.js';
 import {getWardrobeItem} from './wardrobe-items.js';
 import './cover.css';
@@ -97,17 +94,17 @@ sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundin
 function showSettings(){
   if(live?.folio.isOpen)live.folio.close();
   openSheet('settings', live?.session ? 'Sound & session' : 'Sound & controls');
-  body.innerHTML = `<md-tabs role="tablist" class="settings-tabs" aria-label="Settings">
-      <md-primary-tab role="tab" aria-label="Sound" id="audio-tab" aria-controls="audio-panel">Sound</md-primary-tab>
-      <md-primary-tab role="tab" aria-label="Controls" id="controls-tab" aria-controls="controls-panel">Controls</md-primary-tab>
-    </md-tabs>
+  body.innerHTML = `<div role="tablist" class="frame-tabs settings-tabs" aria-label="Settings">
+      <button type="button" role="tab" id="audio-tab" aria-selected="true" aria-controls="audio-panel">Sound</button>
+      <button type="button" role="tab" id="controls-tab" aria-selected="false" aria-controls="controls-panel" tabindex="-1">Controls</button>
+    </div>
     <div class="settings-tabpanel" id="audio-panel" role="tabpanel" aria-labelledby="audio-tab"></div>
     <div class="settings-tabpanel" id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
       <fieldset class="joystick-setting">
         <legend>Joystick side</legend>
         <div>
-          <label><input type="radio" name="joystick-side" value="left">Left</label>
-          <label><input type="radio" name="joystick-side" value="right">Right</label>
+          <label class="game-button game-button--secondary"><input type="radio" name="joystick-side" value="left">Left</label>
+          <label class="game-button game-button--secondary"><input type="radio" name="joystick-side" value="right">Right</label>
         </div>
       </fieldset>
       <ul class="key-list">
@@ -126,11 +123,25 @@ function showSettings(){
       try{localStorage.setItem(joystickSideKey,input.value);}catch{}
     });
   }
-  const tabs=body.querySelector('md-tabs');
-  tabs.addEventListener('change',()=>{
-    audio.hidden=tabs.activeTabIndex!==0;
-    controls.hidden=tabs.activeTabIndex!==1;
-  });
+  const panels=[audio,controls], tabs=[...body.querySelectorAll('.settings-tabs > button')];
+  function selectSettings(index){
+    for(const [i,tab] of tabs.entries()){
+      const active=i===index;
+      tab.setAttribute('aria-selected',String(active));
+      tab.tabIndex=active?0:-1;
+      panels[i].hidden=!active;
+    }
+  }
+  for(const [index,tab] of tabs.entries()){
+    tab.onclick=()=>selectSettings(index);
+    tab.onkeydown=event=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:1-index;
+      selectSettings(next);
+      tabs[next].focus();
+    };
+  }
   const channels=[
     ['music','Music','music'],['ambience','Village ambience','ambience'],
     ['sfx','Sound effects','effects'],['dialogue','Voices','voice']
@@ -139,13 +150,19 @@ function showSettings(){
     const row=document.createElement('div');
     row.className='slider-row';
     row.innerHTML=`<i data-icon="${icon}"></i><label for="volume-${key}">${label}</label>
-      <output></output><md-slider id="volume-${key}" aria-label="${label}" min="0" max="100" step="1"></md-slider>`;
-    const slider=row.querySelector('md-slider'),out=row.querySelector('output');
+      <output for="volume-${key}"></output><input type="range" id="volume-${key}" min="0" max="100">`;
+    const slider=row.querySelector('input'),out=row.querySelector('output');
+    const showLevel=()=>{
+      const percent=slider.value+'%';
+      slider.style.setProperty('--filled',percent);
+      slider.setAttribute('aria-valuetext',percent);
+      out.value=percent;
+    };
     slider.value=Math.round(volumes[key]*100);
-    out.value=slider.value+'%';
+    showLevel();
     slider.addEventListener('input',()=>{
       volumes[key]=Number(slider.value)/100;
-      out.value=slider.value+'%';
+      showLevel();
       live?.setVolumes(volumes);
       try{localStorage.setItem('first-ferry:sound',JSON.stringify(volumes));}catch{}
     });
@@ -154,7 +171,7 @@ function showSettings(){
   if(live){
     const tools=document.createElement('div');
     const dress=addButton(tools,'Dress your traveller',showWardrobe);
-    dress.className='settings-row';
+    dress.classList.add('settings-row');
     dress.innerHTML=`<i data-icon="hanger"></i><span>Dress your traveller</span><i data-icon="chevron"></i>`;
     body.append(tools);
     const m=live.performanceStats();
@@ -182,15 +199,15 @@ function showSettings(){
           if(room)room.reset();else{clearJourney();live.reset();}
           dismiss();
         });
-        confirm.className='md-action destructive';
+        confirm.className='game-button game-button--danger';
       });
-      restart.className='md-action';
+      restart.className='game-button game-button--quiet';
     }
   }
   installIcons(body);
 }
 function addButton(parent,label,handler){
-  const b=document.createElement('button'); b.className='soft-btn';b.textContent=label;b.onclick=handler;parent.append(b);return b;
+  const b=document.createElement('button');b.type='button';b.className='game-button game-button--secondary';b.textContent=label;b.onclick=handler;parent.append(b);return b;
 }
 function showMap(){
   if(!live)return;
@@ -274,7 +291,7 @@ async function getSchool(){
 function showRooms(mode=roomMode){
   roomMode=mode;roomAttempt++;
   openSheet('rooms','Play with friends');
-  body.innerHTML='<div class="room-intro"><i data-icon="people"></i><span>Up to four players share the village and collect ingredients together.</span></div><div class="switcher" role="tablist" aria-label="Room access"><button role="tab" id="join-tab">Join a room</button><button role="tab" id="create-tab">Create a room</button></div><form id="room-form"><label for="code" class="form-label"></label><input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><p class="feedback" id="room-state" role="status"></p><button class="red-btn" id="room-submit"></button></form>';
+  body.innerHTML='<div class="room-intro"><i data-icon="people"></i><span>Up to four players share the village and collect ingredients together.</span></div><div class="switcher frame-tabs" role="tablist" aria-label="Room access"><button type="button" role="tab" id="join-tab">Join a room</button><button type="button" role="tab" id="create-tab">Create a room</button></div><form id="room-form"><label for="code" class="form-label"></label><input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"><p class="feedback" id="room-state" role="status"></p><button type="submit" class="game-button game-button--primary" id="room-submit"></button></form>';
   const joining=mode==='join',input=$('#code'),feedback=$('#room-state');
   $('#join-tab').setAttribute('aria-selected',String(joining));$('#create-tab').setAttribute('aria-selected',String(!joining));
   const roomTabs=[$('#join-tab'),$('#create-tab')];
