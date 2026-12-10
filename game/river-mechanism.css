@@ -71,49 +71,59 @@
   outline-offset: -3px;
   box-shadow: 0 0 0 2px #304f42;
 }
-.wa-river-cue {
-  opacity: 0;
-  fill: none;
-  stroke: var(--wa-ink);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 1.05px var(--wa-white));
+.wa-river-hit::after {
+  position: absolute;
+  width: clamp(9px, 1.35vw, 15px);
+  aspect-ratio: 1;
+  content: '';
+  border: 1px solid #694c32;
+  border-radius: 50%;
+  background: #f5dba6;
+  box-shadow: 0 0 0 3px #faf0c46d;
   pointer-events: none;
 }
-.wa-river-viewport:has(.wa-river-wheel-hit:not(:active)) .wa-river-cue-wheel,
-.wa-river-viewport:has(.wa-river-latch-hit:not(:active)) .wa-river-cue-latch,
-.wa-river-viewport:has(.wa-river-parcel-hit:not([hidden])) .wa-river-cue-parcel {
-  opacity: 1;
+.wa-river-wheel-hit::after { top: 10%; right: 8%; }
+.wa-river-latch-hit::after { top: 46%; left: 42%; }
+.wa-river-parcel-hit::after { top: 45%; left: 45%; }
+.wa-river-hit:hover::after, .wa-river-hit:active::after {
+  box-shadow: 0 0 0 5px #faf0c47b;
 }
 .wa-river-overlay {
   position: absolute;
   z-index: 1;
-  top: var(--river-inset);
-  left: 17%;
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  max-width: min(66%, 224px);
-  color: var(--wa-ink);
-  text-shadow: 0 0 4px #f9f4d2, 0 0 10px #f9f4d2;
+  inset: var(--river-inset) var(--river-inset) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
   pointer-events: none;
 }
-.wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-overlay {
-  right: 8%;
-  left: auto;
-  justify-items: end;
-  text-align: end;
+.wa-river-stops, .wa-river-timer {
+  border-radius: 10px;
+  background: var(--wa-white);
+  box-shadow: 0 2px 6px #263a3022;
+}
+.wa-river-stops {
+  display: grid;
+  gap: 2px;
+  max-width: min(100%, 272px);
+  padding: 9px 13px;
 }
 .wa-leaf .wa-river-stops h3 {
-  font: 560 clamp(16px, 2vw, 21px)/1.12 var(--ui-display);
-  text-wrap: balance;
+  font-size: clamp(15px, 2vw, 18px);
+  font-weight: 720;
+}
+.wa-river-stops p {
+  color: var(--wa-muted);
+  font: 500 12px/1.35 var(--ui-font);
 }
 .wa-river-timer {
   display: grid;
+  flex: 0 0 auto;
   grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 3px 7px;
+  align-items: center;
+  gap: 5px 11px;
+  padding: 9px 11px;
   white-space: nowrap;
 }
 .wa-river-timer-label { color: var(--wa-ink); font: 670 12px/1.15 var(--ui-font); }
@@ -121,8 +131,9 @@
   position: relative;
   grid-column: 1 / -1;
   grid-row: 2;
-  height: 2px;
-  background: color-mix(in srgb, var(--wa-ink) 19%, transparent);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--wa-container);
 }
 .wa-river-meter i {
   position: absolute;
@@ -136,7 +147,7 @@
   min-width: 6ch;
   text-align: end;
   font: 590 12px/1.15 var(--ui-font);
-  color: var(--wa-ink);
+  color: var(--wa-muted);
   font-variant-numeric: tabular-nums;
 }
 .wa-river-handwheel {
@@ -192,9 +203,16 @@
 }
 .wa-river-rig[data-river-state="open"] .wa-river-parcel { opacity: 1; }
 
+@media (min-width: 701px) {
+  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-overlay { flex-direction: row-reverse; }
+}
 @media (max-height: 460px) {
   .wa-river-quest .wa-copy { padding-block: 7px 9px; }
   .wa-river-rig { min-height: 0; }
+  .wa-river-overlay { left: 38%; }
+  .wa-river-stops { max-width: 170px; padding: 5px 8px; }
+  .wa-river-stops p { font-size: 11px; }
+  .wa-river-timer { padding: 7px 8px; }
 }
 @media (max-width: 480px) and (min-height: 461px) {
   .wa-river-viewport {
@@ -206,15 +224,8 @@
     transform: translateY(-50%);
   }
   .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-viewport { --river-focal: .85; }
-  .wa-river-rig .wa-river-overlay,
-  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-overlay {
-    left: 50%;
-    right: auto;
-    justify-items: center;
-    width: max-content;
-    transform: translateX(-50%);
-    text-align: center;
-  }
+  .wa-river-stops { padding: 8px 10px; }
+  .wa-river-timer { gap: 5px 7px; padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-river-rig .wa-river-handwheel,
