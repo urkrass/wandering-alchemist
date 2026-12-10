@@ -181,6 +181,9 @@ function landingPlate(opened, opening) {
       <path class="wa-river-hinge" d="M596 154.5l8 .7-.3 3.6-8-.7z"/>
     </g>
     <path d="M618 215q4-13 7-17m-1 22q4-22 10-28m-14 28q-1-9-8-12m-441 27q16 2 24-1m272 4-25 0m-245 4q17-2 29 0" fill="none" stroke="#5e735c" stroke-linecap="round" opacity=".72"/>
+    <path class="wa-river-cue wa-river-cue-wheel" d="M219 46q18 8 24 29m-8-4 8 4 4-8"/>
+    <path class="wa-river-cue wa-river-cue-latch" d="M533 170v-17m-5 6 5-6 5 6"/>
+    <path class="wa-river-cue wa-river-cue-parcel" d="M526 156h-4v4m27-4h4v4m-31 8v4h4m27-4v4h-4"/>
   </svg>`;
 }
 

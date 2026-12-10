@@ -95,8 +95,8 @@ def expect_focus_inside(page):
 
 
 def expect_primary_action(page, name, enabled=True):
-    buttons = page.locator('.wa-page-actions .wa-action-buttons')
-    primary = buttons.locator('button.game-button--primary, button.game-button--craft')
+    shell = page.locator('.wa-chapter')
+    primary = shell.locator('button.game-button--primary, button.game-button--craft')
     expect(primary).to_have_count(1)
     expect(primary).to_have_accessible_name(name)
     expect(primary).to_be_in_viewport(ratio=.98)
@@ -127,26 +127,26 @@ def check_ingredient(page, url, quest, touch):
     paper = seal.locator('.wa-rubbing-print svg')
     paper.evaluate('node => { window.originalPaper = node; }')
     wax = expect_primary_action(page, 'Press the wax seal', enabled=False)
-    rail = page.locator('.wa-page-actions')
-    initial_rail = rail.bounding_box()
+    action_area = seal.locator('.wa-stamp-action')
+    initial_area = action_area.bounding_box()
     initial_action = wax.bounding_box()
     quest_button(page, f"Select {quest['initial']} stamp", touch)
     expect_primary_action(page, 'Press the wax seal')
-    expect_same_bounds(rail, initial_rail)
+    expect_same_bounds(action_area, initial_area)
     expect_same_bounds(wax, initial_action)
     quest_button(page, 'Press the wax seal', touch)
-    expect(page.locator('.wa-action-guide .wa-message')).to_contain_text('The impression misses the cut lines')
+    expect(seal.locator('.wa-stamp-appraisal .wa-message')).to_contain_text('The impression misses the cut lines')
     expect(wax).to_be_in_viewport(ratio=.98)
     expect(wax).to_be_disabled()
     expect(seal).to_have_attribute('data-seal-state', 'matching')
     quest_button(page, f"Select {quest['target']} stamp", touch)
-    expect_same_bounds(rail, initial_rail)
+    expect_same_bounds(action_area, initial_area)
     expect_same_bounds(wax, initial_action)
     quest_button(page, 'Press the wax seal', touch)
     expect(seal).to_have_attribute('data-seal-state', 'matched')
     expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
     expect_primary_action(page, quest['collect'])
-    expect(seal.locator('.wa-rubbing-print svg, .wa-die .wa-molecule')).to_have_count(2)
+    expect(seal.locator('.wa-stamp-receipt .wa-molecule')).to_be_in_viewport(ratio=.95)
     expect_site_heading(page, quest['heading'])
     if not touch:
         expect_focus_inside(page)
@@ -154,7 +154,7 @@ def check_ingredient(page, url, quest, touch):
     quest_button(page, quest['collect'], touch)
     expect(seal).to_have_attribute('data-seal-state', 'collected')
     expect(page.get_by_text(quest['filed'], exact=True)).to_be_visible()
-    expect(seal.locator('.wa-rubbing-print svg, .wa-die .wa-molecule')).to_have_count(2)
+    expect(seal.locator('.wa-stamp-receipt .wa-molecule')).to_be_in_viewport(ratio=.95)
     assert paper.evaluate('node => node === window.originalPaper')
     destination = 'lavender terrace' if quest['site'] == 'market' else 'orange barrow'
     expect(page.get_by_role('button', name=f'Walk to the {destination}', exact=True)).to_be_enabled()
@@ -205,6 +205,7 @@ def check_workbench(page, url, touch):
 
     for period in ('morning', 'noon', 'dusk'):
         expect_primary_action(page, f'Record the {period} reading')
+        expect(page.locator('.wa-bench-tool').get_by_role('button', name=f'Record the {period} reading', exact=True)).to_be_in_viewport(ratio=.95)
         quest_button(page, f'Record the {period} reading', touch)
     expect(page.get_by_role('heading', name='Blend First Ferry', exact=True, level=3)).to_be_visible()
     expect_site_heading(page, 'The blending bench')
@@ -229,15 +230,20 @@ def check_workbench(page, url, touch):
     expect(flacon).to_be_visible()
 
     quest_button(page, 'Add one measure of Orange peel', touch)
-    feedback = page.locator('.wa-action-guide .wa-message[data-kind=error]')
+    feedback = page.locator('.wa-workbench [data-wa-feedback] .wa-message[data-kind=error]')
     expect(feedback).to_contain_text('Compare the dusk readings for order')
+    expect(feedback).to_be_in_viewport(ratio=.95)
     expect(flacon).to_contain_text('0 of 6 measures')
 
-    for sample in ('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel'):
+    doses = ('Vanilla pod', 'Lavender', 'Lavender', 'Orange peel', 'Orange peel', 'Orange peel')
+    for count, sample in enumerate(doses, start=1):
         pour = page.get_by_role('button', name=f'Add one measure of {sample}', exact=True)
         expect(pour).to_be_enabled()
         expect(pour).to_be_in_viewport(ratio=.95)
         quest_button(page, f'Add one measure of {sample}', touch)
+        if count < len(doses):
+            expect(pour).to_have_attribute('data-last', 'true')
+        expect(flacon.locator('.wa-measures [data-last=true]')).to_have_count(1)
     expect(page.get_by_role('heading', name='Fit the glass stopper', exact=True, level=3)).to_be_visible()
     expect_site_heading(page, 'The blending bench')
     expect_primary_action(page, 'Walk to the air treadle')
@@ -245,6 +251,7 @@ def check_workbench(page, url, touch):
     finish_monitor(page)
     quest_button(page, 'Walk to the air treadle', touch)
     expect(page.get_by_role('heading', name='The air treadle', exact=True, level=2)).to_be_visible(timeout=30000)
+    expect(page.locator('.wa-air-tool').get_by_role('button', name='Press the treadle', exact=True)).to_be_in_viewport(ratio=.95)
 
 
 def check_fountain(page, url, touch):
@@ -257,11 +264,14 @@ def check_fountain(page, url, touch):
     expect(page.locator('.wa-homecoming')).to_be_visible()
     expect(page.locator('.wa-homecoming')).to_have_attribute('data-fountain-state', 'ready')
     expect_primary_action(page, 'Unstopper First Ferry')
+    opener = page.get_by_role('button', name='Open the illustrated flacon', exact=True)
+    expect(opener).to_be_in_viewport(ratio=.95)
     page.evaluate("window.originalHomecoming = document.querySelector('.wa-homecoming')")
     start_monitor(page)
-    quest_button(page, 'Unstopper First Ferry', touch)
+    quest_button(page, 'Open the illustrated flacon' if touch else 'Unstopper First Ferry', touch)
     expect(page.locator('.wa-homecoming').get_by_role('heading', name='The first ferry', exact=True, level=3)).to_be_visible()
     expect(page.locator('.wa-homecoming')).to_have_attribute('data-fountain-state', 'complete')
+    expect(opener).to_be_hidden()
     expect_primary_action(page, 'Return to the village')
     expect_site_heading(page, 'At the fountain')
     assert page.evaluate("window.originalHomecoming === document.querySelector('.wa-homecoming')")

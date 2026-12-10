@@ -89,7 +89,7 @@ def check_tray(page, touch):
             expect(choice).to_be_focused()
         expect(tray.locator('[aria-pressed=true]')).to_have_count(1)
         expect(choice).to_have_attribute('aria-pressed', 'true')
-        expect(seal.locator('.wa-die').get_by_role('img', name=f'{molecule} skeletal structure')).to_be_visible()
+        expect(choice.locator('.wa-choice-molecule')).to_be_visible()
         expect(wax).to_be_enabled()
         expect(seal).to_have_attribute('data-seal-state', 'matching')
         expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()

@@ -48,7 +48,7 @@ def seal_choice(page, molecule):
     return page.get_by_role('button', name=f'Select {molecule} stamp', exact=True)
 
 
-def check_layout(page, stamp, viewport):
+def check_layout(page, viewport):
     width, height, face_height = viewport
     set_viewport(page, width, height)
     seal = page.locator('.wa-seal[data-seal-state=matching]')
@@ -59,13 +59,10 @@ def check_layout(page, stamp, viewport):
     assert page.locator('.wa-copy').evaluate('node => node.scrollWidth <= node.clientWidth + 1')
     expect(seal.locator('.wa-seal-clue')).to_be_in_viewport(ratio=.95)
 
-    diagrams = (seal.locator('.wa-rubbing-print svg'), stamp.locator('svg'))
-    for diagram in diagrams:
-        expect(diagram).to_be_in_viewport(ratio=.95)
-        bounds = diagram.bounding_box()
-        assert bounds['height'] >= face_height - 1, (viewport, bounds)
-    paper, press = [diagram.bounding_box() for diagram in diagrams]
-    assert (paper['x'] + paper['width'] <= press['x'] or paper['y'] + paper['height'] <= press['y']), (paper, press)
+    paper = seal.locator('.wa-rubbing-print .wa-molecule')
+    expect(paper).to_be_in_viewport(ratio=.95)
+    paper_bounds = paper.bounding_box()
+    assert paper_bounds['height'] >= face_height - 1, (viewport, paper_bounds)
 
     expect(page.locator('.wa-seal-tray .wa-seal-choice')).to_have_count(len(MOLECULES))
     for molecule in MOLECULES:
@@ -73,11 +70,14 @@ def check_layout(page, stamp, viewport):
         expect(button).to_be_in_viewport(ratio=.95)
         bounds = button.bounding_box()
         assert bounds['width'] >= 44 and bounds['height'] >= 44, (viewport, molecule, bounds)
+        expect(button.locator('.wa-choice-molecule')).to_be_in_viewport(ratio=.95)
+        horizontal_overlap = min(paper_bounds['x'] + paper_bounds['width'], bounds['x'] + bounds['width']) - max(paper_bounds['x'], bounds['x'])
+        vertical_overlap = min(paper_bounds['y'] + paper_bounds['height'], bounds['y'] + bounds['height']) - max(paper_bounds['y'], bounds['y'])
+        assert min(horizontal_overlap, vertical_overlap) <= 1, (paper_bounds, bounds)
 
-    wax = page.get_by_role('button', name='Press the wax seal', exact=True)
+    wax = seal.locator('.wa-stamp-action').get_by_role('button', name='Press the wax seal', exact=True)
     expect(wax).to_be_in_viewport(ratio=.95)
     assert wax.bounding_box()['height'] >= 44, (viewport, wax.bounding_box())
-    assert stamp.bounding_box()['height'] >= face_height - 1, (viewport, stamp.bounding_box())
 
 
 def check_quest(browser, url, quest, interaction_viewport):
@@ -107,21 +107,19 @@ def check_quest(browser, url, quest, interaction_viewport):
         expect(wax).to_be_in_viewport(ratio=.95)
         expect(wax).to_be_disabled()
         expect(page.locator('.wa-seal-tray [aria-pressed=true]')).to_have_count(0)
-        expect(page.locator('.wa-die .wa-stamp-face')).to_contain_text('No plate selected')
+        expect(page.locator('.wa-seal .wa-molecule')).to_have_count(1)
         activate(seal_choice(page, quest['initial']), touch)
-        stamp = page.locator('.wa-die .wa-stamp-face')
-        expect(stamp).to_be_visible()
         expect(wax).to_be_enabled()
         expect(page.get_by_role('heading', name='Match the structures', exact=True)).to_be_visible()
-        check_layout(page, stamp, interaction_viewport)
+        check_layout(page, interaction_viewport)
         for viewport in VIEWPORTS:
             if viewport != interaction_viewport:
-                check_layout(page, stamp, viewport)
+                check_layout(page, viewport)
         set_viewport(page, width, height)
 
         activate(wax, touch)
-        message = page.locator('.wa-action-guide .wa-message')
-        expect(message).to_be_visible()
+        message = page.locator('.wa-stamp-appraisal .wa-message')
+        expect(message).to_be_in_viewport(ratio=.95)
         expect(message).to_contain_text('The impression misses the cut lines')
         expect(message).to_have_attribute('data-kind', 'error')
         expect(wax).to_be_disabled()
@@ -140,7 +138,7 @@ def check_quest(browser, url, quest, interaction_viewport):
             expect(choice).to_be_focused()
         expect(choice).to_have_attribute('aria-pressed', 'true')
         expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()
-        expect(stamp.get_by_role('img', name=f"{quest['target']} skeletal structure")).to_be_visible()
+        expect(choice.locator('.wa-choice-molecule')).to_be_visible()
         assert quest['ingredient'] not in note_state(page)['seals']
         activate(wax, touch)
         expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
@@ -153,7 +151,7 @@ def check_quest(browser, url, quest, interaction_viewport):
         expect(page.get_by_role('heading', name=quest['heading'], exact=True)).to_be_visible()
         expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'collected')
         expect(page.get_by_role('heading', name='Sample collected', exact=True)).to_be_visible()
-        expect(page.locator('.wa-rubbing-print .wa-molecule, .wa-die .wa-molecule')).to_have_count(2)
+        expect(page.locator('.wa-stamp-receipt .wa-molecule')).to_be_in_viewport(ratio=.95)
         assert quest['ingredient'] in note_state(page)['items']
         assert not errors, errors
         print(f"{quest['ingredient']} seal fits all three viewports. Error, selection and collection worked at {width}×{height}.", flush=True)

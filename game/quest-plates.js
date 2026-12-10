@@ -24,10 +24,7 @@ const iconPaths={
   arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
   left:'<path d="m15 5-7 7 7 7"/>',
   right:'<path d="m9 5 7 7-7 7"/>',
-  touch:'<path d="M10.5 13V6a1.5 1.5 0 1 1 3 0v5l1-.7c.8-.4 1.6-.2 2.1.4l1-.1c1.5-.1 2.7 1.1 2.4 2.7l-.7 3.6c-.3 1.8-1.8 3.1-3.7 3.1h-2.2c-1.4 0-2.4-.6-3.2-1.6l-3.8-4.5c-.5-.6-.3-1.6.4-2 1.3-.6 2.7 1 3.7 2.1"/>',
-  rain:'<path d="M7 13a4 4 0 1 1 .6-8 5 5 0 0 1 9.3 1.3 3.5 3.5 0 0 1 .4 7h-2M7 16l-1 2m6-3-2 4m7-3-1 2"/>',
-  paper:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h6"/>',
-  spark:'<path d="m13 2-8 12h6l-1 8 9-14h-6z"/>'
+  touch:'<path d="M10.5 13V6a1.5 1.5 0 1 1 3 0v5l1-.7c.8-.4 1.6-.2 2.1.4l1-.1c1.5-.1 2.7 1.1 2.4 2.7l-.7 3.6c-.3 1.8-1.8 3.1-3.7 3.1h-2.2c-1.4 0-2.4-.6-3.2-1.6l-3.8-4.5c-.5-.6-.3-1.6.4-2 1.3-.6 2.7 1 3.7 2.1"/>'
 };
 export function icon(name) {
   return `<svg class="wa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
@@ -95,13 +92,13 @@ export function crossSection(pressed){
   </div>`;
 }
 const cedarLines={
-  rain:['The rain','Begin with what the rain could not wash away.'],
-  paper:['The paper','Lay the three papers out from dawn to dusk.'],
-  spark:['The spark','Finish with the spark that vanishes first.']
+  rain:['The rain','Begin with what the rain could not wash away.','<path d="M12 2C10 5.5 8.6 6.9 8.6 9a3.4 3.4 0 0 0 6.8 0C15.4 6.9 14 5.5 12 2ZM5.8 8l-2 4.6m15.6-4.7-2 4.6M9 16.9c1.2-.9 4.7-.9 6 0m5.7 1.5a8.7 2.8 0 1 1-17.4 0 8.7 2.8 0 0 1 17.4 0Z"/>'],
+  paper:['The paper','Lay the three papers out from dawn to dusk.','<path d="M5.2 5.1 16 3.3l3.3 3.3 1 12.8-12.9 2L5.2 5.1ZM16 3.3l.7 4.2 2.6-.9M8.7 10.9l7.5-1.1m-7 4.5 7.5-1.1M6 19.5l-3.1-.3 1-15.7L14.7 2"/>'],
+  spark:['The spark','Finish with the spark that vanishes first.','<path d="M12.3 21.5c-3.6.3-6.9-2-6.8-5.5.1-2.3 1.8-3.9 3-5.4.1 2 1 2.9 2 3.2-1-4.4 2.1-6.1 3.1-9.4 2.6 2.8 5.1 6.4 4.7 10.7-.2 3.3-2.7 6.1-6 6.4Zm-.4-.4c-1.7-.5-2.4-1.7-2.1-3.2.2-1.1 1-1.7 1.7-2.9.8 1 2.8 2.1 2.7 3.6-.1 1.3-1 2.1-2.3 2.5ZM7 4v3M5.5 5.5h3M18.5 3l1.2-1.1"/>']
 };
 export function rubbings(c,lead='') {
-  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>{
-    const symbol=`<span class="wa-rub-symbol">${icon(id)}</span>`;
+  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words,shape]])=>{
+    const symbol=`<span class="wa-rub-symbol"><svg class="wa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg></span>`;
     if(c.inscriptions.includes(id))return `<div class="wa-rub revealed">${symbol}<span class="wa-rub-caption"><strong>${name}</strong><span class="wa-rub-words">${words}</span></span><span class="wa-rub-mark">${icon('check')}</span></div>`;
     return `<button type="button" class="wa-rub latent${id===lead?' is-next':''}" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}">${symbol}<span class="wa-rub-caption"><strong>${name}</strong></span></button>`;
   }).join('')}</div>`;

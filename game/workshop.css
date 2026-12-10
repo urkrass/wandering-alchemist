@@ -1,0 +1,112 @@
+/* A single open cabinet contains the strips, source bottles and receiving flask. */
+.wa-workbench.wa-tabletop,.wa-air-task.wa-table-air {
+  --bench-wall:#284d46;--bench-lip:#987947;--bench-paper:#f4e6bd;--bench-edge:#a78d5c;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;min-width:0;margin:auto;
+}
+.wa-tabletop .wa-bench-head h3,.wa-table-air h3{margin:0;font:570 clamp(20px,2.5vw,30px)/1.12 var(--ui-display);letter-spacing:-.035em;color:var(--wa-ink)}
+.wa-tabletop .wa-bench-head p{font-size:14px;line-height:1.35;color:var(--wa-muted);margin:3px 0 0}
+.wa-shop-table,.wa-air-bench {
+  position:relative;isolation:isolate;display:grid;align-items:end;min-width:0;
+  background:radial-gradient(ellipse at 48% 20%,#547368 0%,#355b50 56%,#233f38 100%);
+  border:2px solid #6f6044;border-bottom:7px solid #806642;
+  border-radius:12px 12px 5px 5px;box-shadow:inset 0 3px 8px #15281e65;
+}
+.wa-shop-table::after,.wa-air-bench::after {
+  content:'';position:absolute;inset:auto 0 0;height:25%;z-index:-1;pointer-events:none;
+  background:linear-gradient(178deg,#b29c73 0%,#d2b98a 11%,#baa074 37%,#c8b185 88%,#8b714a 89%,#ac936b 95%);
+}
+.wa-shop-table::before,.wa-air-bench::before{
+  content:'';position:absolute;inset:5px 5px auto;height:3px;z-index:-1;border-radius:3px;
+  background:linear-gradient(to bottom,#192f28aa,#8ca29666);
+}
+.wa-tabletop .wa-shop-table{grid-template-columns:minmax(0,3fr) minmax(91px,.96fr);column-gap:8px;padding:11px clamp(6px,1.8vw,14px) 6px}
+.wa-tabletop .wa-workbench-task{min-width:0;padding:0;align-self:end}
+.wa-tabletop .wa-bench-post,.wa-table-air .wa-bench-post{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.wa-bench-readout{min-width:0;flex:1;color:var(--wa-muted);font-size:13px;line-height:1.35}
+.wa-bench-readout p{margin:0}
+.wa-bench-readout:has(.wa-message:not([hidden]):not([data-kind=announcement]))>p{display:none}
+.wa-bench-tool,.wa-air-tool{flex:none}
+.wa-bench-tool .game-button,.wa-air-tool .game-button{min-height:40px;padding-inline:13px}
+.wa-tabletop .wa-bottles{display:grid;align-items:end;gap:1px;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.wa-tabletop .wa-shop-table .wa-sample[data-type=dose]{
+  display:grid;align-content:end;justify-items:center;gap:0;min-width:0;min-height:0;padding:0 2px;
+  border:0;border-radius:6px;background:transparent;box-shadow:none;cursor:grab;touch-action:manipulation;
+}
+.wa-tabletop .wa-shop-table .wa-sample[data-type=dose]:hover{background:#f7ebc724}
+.wa-tabletop .wa-shop-table .wa-sample[data-type=dose]:focus-visible,.wa-tabletop .wa-receiver-flask:focus-visible,.wa-pedal-hit:focus-visible{outline:3px solid #fbe3a4;outline-offset:1px}
+.wa-tabletop .wa-shop-table .wa-sample .wa-shop-bottle,.wa-tabletop .wa-shop-table .wa-vessel-art .wa-shop-bottle{
+  display:block;width:100%;height:clamp(105px,23dvh,190px);max-width:165px;filter:drop-shadow(1px 3px 2px #14282040);
+}
+.wa-tabletop .wa-shop-table .wa-sample .wa-shop-bottle{transform-origin:50% 94%;transition:transform 130ms ease}
+.wa-tabletop .wa-shop-table .wa-sample:hover .wa-shop-bottle{transform:translateY(-2px) rotate(-2deg)}
+.wa-tabletop .wa-bottle-legend,.wa-tabletop .wa-fill-label{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:41px;width:100%;
+  color:#322d23;text-align:center;font:640 13px/1.1 var(--ui-font);
+}
+.wa-tabletop .wa-bottle-legend .wa-stitches{min-height:8px;gap:4px}
+.wa-tabletop .wa-bottle-legend .wa-stitches i{width:9px;height:3px;background:var(--thread);box-shadow:0 1px #fff3c2}
+.wa-tabletop .wa-shop-table .wa-receiver{align-self:stretch;display:flex;gap:0;flex-direction:column;justify-content:end;align-items:center;min-width:0;min-height:0;background:transparent;border:0;border-left:1px solid #e5d8a04a;border-radius:0;padding:0 0 0 7px}
+.wa-tabletop .wa-shop-table .wa-receiver[hidden]{display:none}
+.wa-tabletop .wa-vessel-art{width:100%}
+.wa-tabletop .wa-fill-label strong{font:650 13px/1.1 var(--ui-font);color:#322d23}
+.wa-tabletop .wa-fill-label small{font:550 11px/1.1 var(--ui-font);color:#493b27}
+.wa-tabletop .wa-fill-label .wa-measures{margin:0;gap:2px}
+.wa-tabletop .wa-fill-label .wa-measures i{width:9px;height:5px;border-color:#7e704f}
+.wa-tabletop .wa-fill-label .wa-measures i[data-last=true]{outline:1px solid #382e21;outline-offset:1px}
+.wa-tabletop .wa-shop-table .wa-workbench-reference{align-self:center;justify-content:center;justify-items:start;align-content:center;min-height:clamp(105px,23dvh,190px);color:#fff2d0;font-size:12px}
+.wa-tabletop .wa-workbench-reference strong,.wa-tabletop .wa-workbench-reference span{color:inherit}
+.wa-tabletop .wa-shop-table .wa-receiver-flask{padding:0;display:block;width:100%;background:transparent;border:0;cursor:pointer}
+.wa-tabletop[data-workbench-stage=witnesses] .wa-shop-table{display:block;padding:12px 12px 8px}
+.wa-tabletop[data-workbench-stage=witnesses] .wa-shop-table::after{height:13%}
+.wa-tabletop .wa-shop-table .wa-times{margin:0 auto 8px;display:flex;gap:3px;justify-content:center;max-width:345px}
+.wa-tabletop .wa-shop-table .wa-time{flex:1;min-height:34px;padding:3px 6px;border:0;border-radius:5px;color:#f4ead1;background:transparent}
+.wa-tabletop .wa-shop-table .wa-time.is-selected{color:#253c31;background:#eddfb3;box-shadow:0 2px 2px #182d2340}
+.wa-drying-board{position:relative;padding:0 4% 4px}
+.wa-drying-board::before{content:'';position:absolute;top:5px;left:1%;right:1%;height:7px;border-radius:4px;background:linear-gradient(#e3d4a9,#a48a56 48%,#74613f 60%,#b79b62);box-shadow:0 2px 2px #15271f65}
+.wa-drying-strips{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,3vw,22px);max-width:540px;margin:auto}
+.wa-paper-strip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;min-height:clamp(110px,21dvh,164px);max-width:138px;width:100%;margin:6px auto 0;padding:15px 1px 12px;background:linear-gradient(98deg,#cdbf99 0%,#f3dfb7 7%,#f8edce 27%,#efe1bc 95%,#cfb687);color:#483a29;clip-path:polygon(0 0,100% 0,99% 97%,70% 96%,47% 100%,19% 97%,2% 98%);transform-origin:50% 7px}
+.wa-strip-orange{transform:rotate(2.4deg)}.wa-strip-lavender{transform:rotate(-2deg)}.wa-strip-vanilla{transform:rotate(1.5deg)}
+.wa-strip-pin{position:absolute;top:0;left:calc(50% - 4px);width:8px;height:11px;border:1px solid #7f6d47;border-radius:3px;background:linear-gradient(90deg,#91733c,#e5d194 45%,#99804e);box-shadow:0 1px 2px #74623f}
+.wa-scent-mark{width:clamp(45px,9vw,85px);height:clamp(44px,9dvh,75px)}
+.wa-paper-strip strong{font:680 clamp(11px,1.6vw,15px)/1.1 var(--ui-font);text-align:center}
+.wa-paper-strip small{color:#67563b;font:490 12px/1.1 var(--ui-font)}
+.wa-tabletop:is([data-workbench-stage=stopper],[data-workbench-stage=bottled]) .wa-shop-table{grid-template-columns:1fr;justify-items:center}
+.wa-tabletop:is([data-workbench-stage=stopper],[data-workbench-stage=bottled]) .wa-shop-table .wa-receiver{border:0;padding:0;width:170px}
+.wa-air-bench{display:grid;grid-template-columns:minmax(0,3fr) minmax(85px,1fr);align-items:end;padding:8px 6% 2px;min-height:100px}
+.wa-table-air .wa-air-bench .wa-art,.wa-table-air .wa-air-flacon svg{display:block;height:clamp(115px,23dvh,193px);width:100%;object-fit:contain;}
+.wa-air-flacon{position:relative}
+.wa-pedal-hit{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.wa-table-air .wa-pedal-object{position:relative;z-index:1}
+.wa-air-line{position:absolute;left:43%;bottom:29%;right:20%;height:10%;border:3px solid #b7ac78;border-top:0;border-radius:0 0 80% 50%;transform:rotate(-4deg);opacity:.85}
+.wa-air-bench[data-flowing=true] .wa-air-line{border-color:#faeab1;box-shadow:0 3px 3px #f3dc8d50}
+@media(max-width:470px){
+ .wa-workbench.wa-tabletop,.wa-air-task.wa-table-air{gap:8px}
+ .wa-tabletop[data-workbench-stage=blend] .wa-shop-table{grid-template-columns:1fr;padding:8px 7px 4px;row-gap:4px}
+ .wa-tabletop[data-workbench-stage=blend] .wa-shop-table::after{height:38%;background:linear-gradient(176deg,#b29c73,#d2b98a 11%,#baa074 38%,#c8b185 88%,#a78b62)}
+ .wa-tabletop[data-workbench-stage=blend] .wa-shop-table .wa-receiver{flex-direction:row;border:0;border-top:1px solid #846d48;justify-content:center;min-height:64px;gap:12px;padding-top:3px}
+ .wa-tabletop[data-workbench-stage=blend] .wa-vessel-art{width:50px}.wa-tabletop[data-workbench-stage=blend] .wa-shop-table .wa-vessel-art .wa-shop-bottle{height:61px}
+ .wa-tabletop .wa-shop-table .wa-sample .wa-shop-bottle{height:113px}
+ .wa-tabletop .wa-shop-table .wa-workbench-reference{min-height:61px;gap:1px;line-height:1.1;color:#473722}
+ .wa-tabletop .wa-bottle-legend{min-height:36px;font-size:12px}.wa-tabletop .wa-fill-label{width:auto}
+ .wa-tabletop .wa-bottle-legend{background:#dbc697;border-block:1px solid #9b8256;box-shadow:0 1px 1px #51442f50}
+ .wa-tabletop .wa-sample[data-last=true] .wa-bottle-legend{box-shadow:inset 0 -2px #536a55}
+ .wa-tabletop .wa-shop-table .wa-time{padding-inline:3px}
+ .wa-tabletop .wa-bench-post,.wa-table-air .wa-bench-post{flex-wrap:wrap;gap:6px}
+ .wa-bench-tool,.wa-air-tool{width:100%}.wa-bench-tool .game-button,.wa-air-tool .game-button{width:100%}
+}
+@media(max-height:475px){
+ .wa-workbench.wa-tabletop,.wa-air-task.wa-table-air{gap:4px}
+ .wa-tabletop .wa-bench-head{display:flex;align-items:baseline;gap:10px}.wa-tabletop .wa-bench-head h3,.wa-table-air h3{font-size:18px}
+ .wa-tabletop .wa-bench-head p,.wa-bench-readout{font-size:12px;line-height:1.2}
+ .wa-tabletop .wa-shop-table{padding-block:4px 2px}
+ .wa-tabletop .wa-shop-table .wa-sample .wa-shop-bottle,.wa-tabletop .wa-shop-table .wa-vessel-art .wa-shop-bottle,.wa-tabletop .wa-shop-table .wa-workbench-reference{min-height:0;height:clamp(56px,20.5dvh,96px)}
+ .wa-tabletop .wa-bottle-legend,.wa-tabletop .wa-fill-label{min-height:29px;gap:1px;font-size:12px}
+ .wa-tabletop .wa-fill-label strong{font-size:12px}.wa-tabletop .wa-fill-label small{font-size:10px}
+ .wa-tabletop[data-workbench-stage=witnesses] .wa-shop-table{padding:4px 6px}
+ .wa-tabletop .wa-shop-table .wa-times{margin-bottom:3px}.wa-tabletop .wa-shop-table .wa-time{min-height:29px}
+ .wa-paper-strip{min-height:65px;padding:7px 1px 6px;gap:0}.wa-scent-mark{width:40px;height:27px}
+ .wa-paper-strip strong,.wa-paper-strip small{font-size:11px}
+ .wa-bench-tool .game-button,.wa-air-tool .game-button{min-height:34px}
+ .wa-table-air .wa-air-bench .wa-art,.wa-table-air .wa-air-flacon svg{height:80px}
+}
+@media(prefers-reduced-motion:reduce){.wa-tabletop .wa-shop-table .wa-sample .wa-shop-bottle{transition:none}}
