@@ -47,7 +47,7 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
     if(type==='strike'){
       action.facing=aim(target);player.facing=action.facing;stopRoute();
       const equipped=fighter.pack.weapon;
-      preview={weapon:equipped,facing:action.facing,at:now};
+      preview={weapon:equipped,facing:action.facing,at:now,hitAt:now+weapons[equipped].windup};
     }else if(type==='dodge'){
       stopRoute();dodge(now);
     }else if(type==='ring'||type==='loot'){
@@ -128,23 +128,23 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
   }
   function pose(actorId=id){
     const fighter=state.fighters[actorId];
-    if(world.compatibility||!fighter?.hp||!playerInBout(state,actorId))return null;
+    if(!fighter?.hp||!playerInBout(state,actorId))return null;
     const now=clock(),strike=actorId===id&&preview?preview:fighter.strike;
     const spec=weapons[strike?.weapon||fighter.pack.weapon];
-    const progress=strike?Math.max(0,(now-strike.at)/spec.recovery):1;
+    const elapsed=strike?Math.max(0,Math.min(now-strike.at,spec.recovery)):spec.recovery;
     const evade=(now-fighter.evadeAt)/dodgeDuration;
-    return {weapon:fighter.pack.weapon,striking:progress<1,progress,wind:spec.windup/spec.recovery,
+    return {weapon:strike?.weapon||fighter.pack.weapon,elapsed,windup:spec.windup,recovery:spec.recovery,
       facing:strike?.facing,evading:evade>=0&&evade<1,evade};
   }
+  function facingFor(actorId=id){
+    const strike=(actorId===id&&preview)||state.fighters[actorId]?.strike;
+    return playerInBout(state,actorId)&&strike&&clock()<strike.hitAt+145?strike.facing:null;
+  }
   return {
-    perform,opportunity,tick,pose,showPack,updateSnapshot,
+    perform,opportunity,tick,pose,facingFor,showPack,updateSnapshot,
     get engaged(){return engaged();},
     get hideMap(){return engaged()||rewardNearby();},
     get dash(){return dash&&clock()<dash.until?dash:null;},
-    get facing(){
-      const strike=preview||mine()?.strike;
-      return engaged()&&strike&&clock()<strike.at+weapons[strike.weapon].windup+145?strike.facing:null;
-    },
     get pack(){return mine()?.pack;},
     atEnemy(point){
       if(!engaged())return false;

@@ -414,7 +414,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!controlsBlocked())distance=movement(dt)||0;
     else{joystick?.reset();player.animation=now<interacting?'interact':'idle';}
     combat?.tick(dt);
-    hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=combat?.facing??player.facing;
+    hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=combat?.facingFor()??player.facing;
     const footfalls=hero.update(dt,player.animation,distance,undefined,combat?.pose());
     if(footfalls){
       const surface=player.x>5&&player.z<-3?'grass':player.x<-5&&player.z<-5?'wood':'stone';
@@ -439,7 +439,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(gaits[p.animation])entry.motion=p.animation;
       const moving=distance>.002;
       const animation=moving?(entry.motion||'walk'):p.animation==='interact'?'interact':'idle';
-      a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=entry.facing;
+      a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=combat?.facingFor(id)??entry.facing;
       a.update(dt,animation,moving?distance:0,undefined,combat?.pose(id));
     }
     if(session && now>networkTime&&!disconnected){

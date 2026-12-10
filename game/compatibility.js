@@ -93,8 +93,9 @@ export function createCompatibilityWorld(canvas){
     const a=entry.obj,{role,slot=0}=a.userData;
     let atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
     if(!atlas&&!a.userData.appearance)return;
-    const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=span*pxPerMetre;
-    const left=foot.x-size*.5,top=foot.y-(span*.5+1.05*up.y)*pxPerMetre;
+    const pose=a.userData.weaponPose,actorSpan=pose?3.25:span,actorCenter=pose?1.15:1.05;
+    const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=actorSpan*pxPerMetre;
+    const left=foot.x-size*.5,top=foot.y-(actorSpan*.5+actorCenter*up.y)*pxPerMetre;
     if(left>w||left+size<0||top>h||top+size<0)return;
     const motion=Math.max(0,states.indexOf(a.userData.animation));
     let phase=phases.get(a);
@@ -113,8 +114,8 @@ export function createCompatibilityWorld(canvas){
       const azimuth=Math.atan2(offset.x,offset.z)-a.rotation.y;
       const headingBucket=Math.round(azimuth*8/Math.PI);
       atlas=characterFrame(a,{size:sourceSize,angle:headingBucket*Math.PI/8,
-        pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span,center:1.05,
-        key:[motion,frame,headingBucket].join('/')});
+        pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span:actorSpan,center:actorCenter,
+        key:[motion,frame,headingBucket,pose?.frame,pose?.duck].join('/')});
     }
     const baseZ=(pointB.copy(pos).project(plate.camera).z+1)*.5;
     const heroActor=a===hero;
