@@ -253,6 +253,14 @@
   .wa-collection { margin-top: 12px; }
   .wa-mount { height: 60px; }
 }
+@media (max-width: 1100px) and (max-height: 620px) {
+  .wa-chapter {
+    --folio-top: max(68px, calc(env(safe-area-inset-top) + 54px));
+    --folio-bottom: max(12px, env(safe-area-inset-bottom));
+    inset-block: var(--folio-top) var(--folio-bottom);
+    max-height: calc(100dvh - var(--folio-top) - var(--folio-bottom));
+  }
+}
 @media (max-height: 440px) and (min-width: 500px) {
   .wa-leaf-head { padding-top: 10px; }
   .wa-chapter .wa-leaf h2 { margin-top: 4px; }
