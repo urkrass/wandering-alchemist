@@ -12,6 +12,19 @@ export function encodePlan(plan) {
   return {process:plan.process,station:plan.station,batch:plan.batch||undefined,apparatus:[...plan.parts],mode:plan.mode,
     inputs: Object.fromEntries(plan.inputs.filter(row=>row.id).map(row=>[row.id,row.amount]))};
 }
+function measuredBatch(batch){
+  const process=PROCESSES[batch.process], separated=process.kind==='separation';
+  // Only 1:1 curated reactions are present. Each mmol of product accounts for one mmol of each reactant.
+  const maximum=separated ? batch.amount+(batch.residue[batch.target]||0) :
+    batch.amount+Math.min(...Object.keys(process.inputs).map(id=>batch.residue[id]||0));
+  const percent=Math.round(100*batch.amount/maximum);
+  const contents=record=>Object.entries(record).filter(([,n])=>n).map(([id,n])=>esc(pretty(id))+' '+n+' mmol').join(' · ')||'None';
+  return `<div class="al-batch-result"><small>${esc(batch.id)} · ${esc(pretty(batch.target))}</small>
+    <strong>${batch.amount} of ${maximum} mmol ${separated?'recovered':'possible'} · ${percent}% ${separated?'recovery':'yield'}</strong>
+    <div class="al-yield-meter" style="--fraction:${percent}%" aria-hidden="true"><i></i></div>
+    <p>${esc(pretty(batch.target))} makes up ${batch.purity} mol% of ${separated?'the collected fraction':'the reaction mixture'}.</p>
+    <details><summary>Material account</summary><p>${separated?'Collected fraction':'Products'} · ${contents(batch.produced)}</p><p>${separated?'Other fraction':'Reactants remaining'} · ${contents(batch.residue)}</p></details></div>`;
+}
 export function drawBench(model, state, actorId, atLab, route) {
   const p=model.plan, proc=PROCESSES[p.process] || Object.values(PROCESSES)[0], spec=encodePlan(p);
   const names=p.inputs.map(r=>r.id).filter(Boolean);
@@ -37,7 +50,7 @@ export function drawBench(model, state, actorId, atLab, route) {
     ${visibleStep===0?`<div class="al-bench-spread"><div class="al-experiment-paper">
       <label class="al-control">Investigation<select data-change="process">${Object.values(PROCESSES).map(v=>`<option value="${v.id}"${v.id===proc.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
       <h3>${esc(proc.goal || proc.name)}</h3>${diagram}
-      ${sameMolecules?'<p class="al-caption">The molecules keep their structures as they partition between two fractions.</p>':''}</div>
+      ${sameMolecules?`<p class="al-caption">${p.batch&&(charge.ethanol||charge['acetic-acid'])?'This model sets the remaining acid and alcohol aside and estimates two receivers for ester and water. In a real mixture those other compounds can change whether layers form.':'The molecules keep their structures as they partition between two fractions.'}</p>`:''}</div>
       <div class="al-method"><small>Starting materials</small>${retained.length?`<label class="al-control">Charge source<select data-change="batch-feed"><option value="">Individual stock materials</option>${retained.map(b=>`<option value="${esc(b.id)}"${p.batch===b.id?' selected':''}>Whole ${esc(b.id)} · ${esc(pretty(b.target))}</option>`).join('')}</select></label>`:''}${p.inputs.map((r,i)=>`<div class="al-charge"><label class="al-control">Stock ${i+1}<select data-change="input" data-slot="${i}" ${p.batch?'disabled':''}><option value="">Choose material</option>${allCompounds.map(c=>`<option value="${c.id}"${r.id===c.id?' selected':''}>${esc(c.name)} · ${charge[c.id]||0} mmol</option>`).join('')}</select></label>
       <label class="al-control">mmol<input data-change="charge" data-slot="${i}" type="number" min="${p.batch?1:3}" max="48" step="1" value="${r.amount}" ${p.batch?'disabled':''}></label></div>`).join('')}
       <label class="al-control">Process setting<select data-change="mode"><option value="">Choose a setting</option>${modes.map(m=>`<option value="${m}"${m===p.mode?' selected':''}>${esc(readable(m))}</option>`).join('')}</select></label>
@@ -52,7 +65,7 @@ export function drawBench(model, state, actorId, atLab, route) {
       <button data-page="lab">Adjust laboratory</button></div></div></div>`:''}
     ${visibleStep===2?`<div class="al-bench-spread"><div class="al-rig-stage"><div class="al-assembly-stage">${apparatusPlate(p.parts,batches.length>0)}</div><strong>${batches.length?'Sample at the bench':'Observation bench'}</strong></div>
       <div class="al-method">${batches.length?batches.map(batch=>`<article><small>Uncharacterized batch · ${esc(batch.id)}</small><h3>Identify the product</h3><p>${esc(batch.observation)}</p>
-      <small>Reference structure from the assay</small><div class="al-analysis-sample">${molecule(COMPOUNDS[batch.target])}</div>
-      ${atLab?`<div class="al-evidence">${batch.evidence.map(id=>`<button data-act="characterize" data-batch="${esc(batch.id)}" data-evidence="${id}">${esc(pretty(id))}</button>`).join('')}</div>`:route('lab','experiment')}</article>`).join(''):`<h3>${state.batches.some(b=>b.characterized)?'Characterization recorded':'No sample on the bench'}</h3><p>${state.batches.some(b=>b.characterized)?'Deliver the labeled batch to a waiting customer, or use its entire mixture in a second investigation.':'Design a run and assemble the apparatus to collect a sample.'}</p><button class="al-primary" data-page="${state.batches.some(b=>b.characterized)?'commission':'experiment'}" data-reset-design> ${state.batches.some(b=>b.characterized)?'Open commissions':'Design an experiment'}</button>`}</div></div>`:''}
+      <small>Reference structure from the assay</small><div class="al-analysis-sample">${molecule(COMPOUNDS[batch.target],'Assay reference structure: '+COMPOUNDS[batch.target].structure)}</div>
+      ${atLab?`<div class="al-evidence">${batch.evidence.map(id=>`<button data-act="characterize" data-batch="${esc(batch.id)}" data-evidence="${id}">${esc(pretty(id))}</button>`).join('')}</div>`:route('lab','experiment')}</article>`).join(''):`<h3>${retained.length?'Characterization recorded':'No sample on the bench'}</h3>${retained.length?measuredBatch(retained.at(-1)):''}<p>${retained.length?'Deliver the labeled batch to a waiting customer, or use its entire mixture in a second investigation.':'Design a run and assemble the apparatus to collect a sample.'}</p><button class="al-primary" data-page="${state.batches.some(b=>b.characterized)?'commission':'experiment'}" data-reset-design> ${state.batches.some(b=>b.characterized)?'Open commissions':'Design an experiment'}</button>`}</div></div>`:''}
     </section>`;
 }

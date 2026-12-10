@@ -129,3 +129,36 @@ export function simulateExperiment(plan, context = {}) {
     observation: process.observation, purityBasis: 'mol%', kind: process.kind
   }
 }
+
+// A restored batch must be one the catalogue could actually have produced.
+// Reconstruct its original charge from the conserved mmol ledger, then replay
+// the deterministic model. Stock and station permissions are checked on each
+// new run, independently of this retrospective consistency check.
+export function isPossibleBatch(batch) {
+  if (!validRecord(batch) || typeof batch.process !== 'string' || !own(PROCESSES,batch.process)) return false
+  const process = PROCESSES[batch.process]
+  if (batch.target !== process.target) return false
+  const streams = [batch.produced,batch.residue]
+  if (!streams.every(stream => validRecord(stream) && Object.entries(stream).every(([id,q]) =>
+    own(COMPOUNDS,id) && !COMPOUNDS[id].referenceOnly && Number.isSafeInteger(q) && q > 0 && q <= MAX_ALIQUOT))) return false
+  const consumed = {}
+  if (process.kind === 'reaction') {
+    const extent = batch.produced[process.target]
+    if (!Number.isSafeInteger(extent)) return false
+    for (const [id,coefficient] of Object.entries(process.inputs)) {
+      consumed[id] = (batch.residue[id] || 0) + extent * coefficient
+    }
+  } else {
+    for (const stream of streams) for (const [id,q] of Object.entries(stream)) consumed[id]=(consumed[id] || 0) + q
+  }
+  const plan={process:process.id, inputs:consumed, apparatus:process.apparatus, mode:process.mode}
+  const context={
+    inventory:consumed,
+    knowledge:Object.fromEntries(process.knowledge.map(id => [id,'studied'])),
+    capabilities:[...process.apparatus,...process.capabilities]
+  }
+  const replay=simulateExperiment(plan,context)
+  const sameAmounts=(a,b)=>Object.keys(a).length===Object.keys(b).length && Object.entries(a).every(([id,q])=>q===b[id])
+  return replay.ok && replay.amount===batch.amount && replay.purity===batch.purity &&
+    sameAmounts(replay.produced,batch.produced) && sameAmounts(replay.residue,batch.residue)
+}

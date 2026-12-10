@@ -7,12 +7,15 @@ import {initialAlchemy, remapAlchemyActor, restoreAlchemy} from '../shared/alche
 // Keep the original key: a v1 First Ferry save receives a fresh laboratory
 // the first time it is opened. The chapter, pack and position keep their schema.
 const key='first-ferry:solo:v1';
+const recoveryKey='first-ferry:solo:recovery:v1';
+let lastValidRaw=null;
+let unsavedRecovery=null;
 const soloBookFormat='wandering-alchemist/solo-laboratory';
 export const labBookLimit=192*1024;
 
-export function savedJourney() {
+function decodeJourney(raw) {
   try {
-    const {version,chapter:c,player:p,pack,alchemy}=JSON.parse(localStorage.getItem(key));
+    const {version,chapter:c,player:p,pack,alchemy}=JSON.parse(raw);
     if((version != null && version!==1 && version!==2)||c?.version!==1||!p||
       !Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
     let {x,z}=p;
@@ -27,19 +30,73 @@ export function savedJourney() {
       if(typeof fresh[k]==='boolean'&&typeof c[k]!=='boolean')return null;
     }
     if(!c.items.every(i=>ingredientIds.includes(i)))return null;
-    return {
+    const lab=restoreAlchemy(alchemy);
+    const recovery=(!lab && (version===2 || alchemy!=null));
+    return {recovery,journey:{
       chapter:{...fresh,...c,wheel:null,air:null},player:{...spawn,x,z,facing:Number.isFinite(p.facing)?p.facing:0},
-      pack:normalizePack(pack),alchemy:restoreAlchemy(alchemy)||initialAlchemy(),
-    };
+      pack:normalizePack(pack),alchemy:lab||initialAlchemy(),
+    }};
   } catch{return null;}
+}
+// Keep exactly the original text, including version fields this build cannot read.
+// Local storage writes are synchronous; a full quota must never destroy the only copy.
+function preserveRaw(raw) {
+  unsavedRecovery=raw;
+  try {
+    if(localStorage.getItem(recoveryKey)!==raw)localStorage.setItem(recoveryKey,raw);
+    if(localStorage.getItem(recoveryKey)!==raw)return false;
+    unsavedRecovery=null;
+    return true;
+  }catch{return false;}
+}
+function mayReplace(raw) {
+  if(raw===null || raw===lastValidRaw)return true;
+  const decoded=decodeJourney(raw);
+  if(!decoded || decoded.recovery)return preserveRaw(raw);
+  lastValidRaw=raw;
+  return true;
+}
+export function savedJourney() {
+  try {
+    const raw=localStorage.getItem(key);
+    if(raw===null)return null;
+    const decoded=decodeJourney(raw);
+    if(!decoded || decoded.recovery)preserveRaw(raw);
+    else lastValidRaw=raw;
+    return decoded?.journey||null;
+  }catch{return null;}
+}
+export function latestRecovery() {
+  try {
+    const raw=localStorage.getItem(key);
+    if(raw!==null && raw!==lastValidRaw) {
+      const decoded=decodeJourney(raw);
+      if(!decoded || decoded.recovery)return raw;
+      lastValidRaw=raw;
+    }
+    return unsavedRecovery??localStorage.getItem(recoveryKey);
+  }catch{return unsavedRecovery;}
 }
 export function saveJourney(chapter,player,pack,alchemy) {
   try {
-    localStorage.setItem(key,JSON.stringify({version:2,chapter,player:{x:player.x,z:player.z,facing:player.facing},pack,alchemy}));
+    const before=localStorage.getItem(key);
+    if(!mayReplace(before))return false;
+    const raw=JSON.stringify({version:2,chapter,player:{x:player.x,z:player.z,facing:player.facing},pack,alchemy});
+    if(localStorage.getItem(key)!==before)return false;
+    localStorage.setItem(key,raw);
+    lastValidRaw=raw;
     return true;
-  } catch{return false;}
+  }catch{return false;}
 }
-export function clearJourney(){try{localStorage.removeItem(key);}catch{}}
+export function clearJourney(){
+  try {
+    const before=localStorage.getItem(key);
+    if(!mayReplace(before) || localStorage.getItem(key)!==before)return false;
+    localStorage.removeItem(key);
+    lastValidRaw=null;
+    return true;
+  }catch{return false;}
+}
 
 export function soloAlchemyCopy(alchemy,actorId='solo') {
   let copy=restoreAlchemy(alchemy);

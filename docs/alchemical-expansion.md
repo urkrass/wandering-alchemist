@@ -1,5 +1,7 @@
 # Elise’s workshop
 
+[Playthrough, screenshots and measured performance](alchemy-qa.md) · [First commission film](media/alchemy-commission.mp4) · [Shared building film](media/alchemy-coop.mp4)
+
 Mara buys a characterized sample from the village laboratory. Her order ties the new field notebook, supply shops, study, construction and quantitative chemistry into one playable expedition. Open the alchemical journal from the title, press C in the village or select a lettered stop on the map. Village travel uses the same character, terrain and time as First Ferry. Near a counter, E opens that particular merchant or station.
 
 ## From a blank journal to a commission
@@ -10,7 +12,7 @@ Mara buys a characterized sample from the village laboratory. Her order ties the
 4. At the bench, choose a transformation, a charge and an allowed process setting. Seat its glassware. The setup check reports missing knowledge, apparatus or facilities. Inspect the completed workshop before delivering a batch.
 5. Run the model, interpret the product evidence and label the resulting lot. Deliver it to Mara, use it as a feed for another approved process, or account for it as waste. The ledger distinguishes consumed reagents, new products, unreacted material and separated fractions.
 
-Opening the ferry workshop also gives access to Neri’s cargo. At the public reading stand, the field atlas and guild ledger introduce additional organic structures. One character can pursue several branches. Stock remains measured in integer mmol, glassware in pieces and manuscripts in copies. Each workshop shares one purse. Personal satchels and mastery travel with the individual.
+Opening the ferry chest also gives access to Neri’s cargo. At the public reading stand, the field atlas and guild ledger introduce additional organic structures. One character can pursue several branches. Stock remains measured in integer mmol, glassware in pieces and manuscripts in copies. Each workshop shares one purse. Personal satchels and mastery travel with the individual.
 
 ## Architecture and authoring
 
@@ -27,12 +29,12 @@ To refresh reduced-renderer guild scenery, open scripts/bake-guild-cast.html und
 
 ## Save and release operations
 
-Solo saves retain their original storage key. They now include the versioned laboratory state. An old journey missing this state starts with an empty workshop, preserving chapter and equipment progress. Moving, spending and study are saved through normal game entry points. The workshop journal provides portable JSON export and recovery. See the multiplayer guide for signed shared journals, individual passes and host succession.
+Solo saves retain their original storage key. They now include the versioned laboratory state. An old journey missing this state starts with an empty workshop, preserving chapter and equipment progress. Moving, spending and study are saved through normal game entry points. The workshop journal provides portable JSON export and recovery. When a stored save fails validation or belongs to a later version, Sound & controls provides a download of the preserved original. See the multiplayer guide for signed shared journals, individual passes and host succession.
 
 The Pages workflow builds the client, checks the room and original chapter and generates the offline HTML. The existing Render service redeploys from main. For a rollback, export active workshops before reverting expansion changes and redeploying the previous client and server revision. An older client can resume First Ferry, but saving there loses expansion fields it does not know about. Retain the exported workshop until a compatible version is restored.
 
 ## Current scope
 
-The working production catalogue covers reversible esterification, hydrolysis and two-fraction physical separation. Additional transformations are taught using structure and evidence plates. The spatial workshop is an instanced plot reached through its village gate. Room layout, spending, inventory, commission results and study are synchronized. Indoor walking and glass presentation are local views. Current merchants have authored price lists and quality-dependent orders. Unattended server backups, additional geographical regions, extended production catalogues and a changing regional market remain opportunities for later chapters.
+The working production catalogue covers reversible esterification, hydrolysis and two-fraction physical separation. Additional transformations are taught using structure and evidence plates. The F-17 consignment adds mass and infrared evidence, quarantine, identification and a signed analytical report. The spatial workshop is an instanced plot reached through its village gate. Room layout, spending, inventory, commission results and study are synchronized. Indoor walking and glass presentation are local views. Current merchants have authored price lists and quality-dependent orders. Unattended server backups, additional geographical regions, extended production catalogues and a changing regional market remain opportunities for later chapters.
 
-[Scientific validation](alchemical-science.md) · [Balances and prices](alchemical-economy.md) · [Classroom workshops](laboratory-multiplayer.md)
+[Spatial construction](laboratory-construction.md) · [Scientific validation](alchemical-science.md) · [Balances and prices](alchemical-economy.md) · [Classroom workshops](laboratory-multiplayer.md)

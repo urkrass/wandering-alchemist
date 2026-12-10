@@ -168,6 +168,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     unmountAssembly?.();unmountAssembly=null;
     labView?.dispose();labView=null;
     const scroll=body.scrollTop, gv=body.querySelector('.al-graph-viewport'), graphScroll=gv&&[gv.scrollLeft,gv.scrollTop];
+    const oldNode=body.querySelector('.al-node[aria-pressed=true]')?.dataset.node;
     const oldFocus=document.activeElement;
     const oldAssayValues=page==='analysis'?Object.fromEntries([...body.querySelectorAll('[data-assay], input[name=assay-identity]:checked')].map(el=>[el.dataset.assay||el.name,el.value])):{};
     const focusInfo=body.contains(oldFocus)&&oldFocus.dataset?{...oldFocus.dataset}:null;
@@ -201,6 +202,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     const assemblyStage=body.querySelector('.al-assembly-stage');
     if(assemblyStage)unmountAssembly=mountAssembly(assemblyStage,{
       parts:model.plan.parts, stock:state.stock, process:model.plan.process,
+      sample:model.benchStep===2 && state.batches.some(b=>b.process===model.plan.process),
       running:model.benchStep===2&&Date.now()-(model.runStartedAt||0)<2500?{startedAt:model.runStartedAt}:false,
       onFit:model.benchStep===1?id=>body.querySelector(`[data-act="assemble"][data-part="${CSS.escape(id)}"]:not(:disabled)`)?.click():undefined
     });
@@ -208,6 +210,14 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       const viewport=body.querySelector('.al-graph-viewport');bindGraphPan(viewport);
       bindPractice(body,model.node,selections=>perform({type:'practice',node:model.node,selections}));
       if(graphScroll){viewport.scrollLeft=graphScroll[0];viewport.scrollTop=graphScroll[1];}
+      if(oldNode!==model.node){
+        const node=viewport.querySelector('.al-node[aria-pressed=true]');
+        if(node){
+          const x=node.offsetLeft*model.zoom,y=node.offsetTop*model.zoom,gutter=12;
+          if(x<viewport.scrollLeft||x+node.offsetWidth*model.zoom>viewport.scrollLeft+viewport.clientWidth) viewport.scrollLeft=Math.max(0,x-gutter);
+          if(y<viewport.scrollTop||y+node.offsetHeight*model.zoom>viewport.scrollTop+viewport.clientHeight) viewport.scrollTop=Math.max(0,y-gutter);
+        }
+      }
     }
     if(focusInfo && Object.keys(focusInfo).length){
       const next=[...body.querySelectorAll('button,input,select')].find(el=>Object.entries(focusInfo).every(([k,v])=>el.dataset[k]===v));

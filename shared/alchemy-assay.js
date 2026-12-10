@@ -11,12 +11,13 @@ export const ASSAY_RECORD={
   sources:['https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Type=IR-SPEC','https://webbook.nist.gov/cgi/cbook.cgi?ID=C107926&Type=IR-SPEC',
     'https://www.niu.edu/clas/chembio/research/analytical-lab/ftir/ir-frequencies-table.shtml']
 };
-export const freshAssay=()=>({stage:'waiting',cabinet:null,analyst:null});
+export const freshAssay=()=>({stage:'waiting',cabinet:null,balance:null,analyst:null});
 export function validAssay(a,layout,validActor){
   const stages=['waiting','transit','quarantined','tared','weighed','identified','released','delivered'];
   if(!a||!stages.includes(a.stage))return false;
   const inside=['quarantined','tared','weighed','identified'].includes(a.stage);
   if(inside?!layout.objects.some(o=>o.id===a.cabinet&&o.kind==='cabinet'):a.cabinet!==null)return false;
+  if(a.stage==='tared'?!layout.objects.some(o=>o.id===a.balance&&o.kind==='balance'):a.balance!==null)return false;
   return ['identified','released','delivered'].includes(a.stage)?validActor(a.analyst):a.analyst===null;
 }
 export const assayEquipment=(layout,kind)=>layout.objects.filter(o=>o.kind===kind&&approachFixture(layout,LAB_ENTRY,o));
@@ -47,7 +48,8 @@ export function advanceAssay(assay,action,{id,at,layout,chapter,knowledge}){
     const target=op==='tare'?'quarantined':'tared';
     if(assay.stage!==target)return fail('Follow the balance sequence, recording the matched empty carrier before the sealed consignment.');
     if(!assayEquipment(layout,'balance').some(o=>o.id===action.balance))return fail('Install a reachable balance desk and select it for the assay.');
-    return op==='tare'?success('tared','Matched empty carrier recorded at 18.620 g.'):success('weighed','Sealed carrier recorded at 19.501 g. The supplier’s IR strip is ready to read.');
+    if(op==='weigh'&&action.balance!==assay.balance)return fail('Use the balance that recorded the matched empty carrier.');
+    return op==='tare'?success('tared','Matched empty carrier recorded at 18.620 g.',{balance:action.balance}):success('weighed','Sealed carrier recorded at 19.501 g. The supplier’s IR strip is ready to read.',{balance:null});
   }
   if(op==='assign'){
     if(assay.stage!=='weighed')return fail('Record both sealed-balance readings before assigning an identity.');

@@ -171,6 +171,8 @@ test('save validator rejects damage and unknown formats; discarded material stay
   assert.equal(restoreAlchemy({...g.s,version:0}),null);
   assert.equal(restoreAlchemy({...g.s,grants:['__proto__']}),null);
   const altered=structuredClone(g.s);altered.batches[0].id='lot-55';assert.equal(restoreAlchemy(altered),null);
+  const forged=structuredClone(g.s);forged.batches[0].purity=99;assert.equal(restoreAlchemy(forged),null);
+  forged.batches[0].purity=33;forged.batches[0].residue={'butanoic-acid':4};assert.equal(restoreAlchemy(forged),null);
   g.doIt('lab',{type:'discard',batch:'lot-1'});
   assert.deepEqual(g.s.waste,{'ethyl-acetate':4,water:4,ethanol:2,'acetic-acid':2});
   assert.equal(g.s.stock['ethyl-acetate'],undefined);assert.equal(g.s.batches.length,0);
@@ -223,6 +225,7 @@ test('sealed ferry assay requires accessible equipment, weighed evidence, an ind
   g.doIt('lab',{type:'layout',edit:{op:'place',kind:'balance',x:4,y:2}});
   const balance=g.s.lab.objects.find(o=>o.kind==='balance').id;
   advance('lab','tare',{balance});assert.equal(act('lab','assign',guess).ok,false);
+  assert.equal(g.action('lab',{type:'layout',edit:{op:'remove',id:balance}}).ok,false);
   advance('lab','weigh',{balance});assert.equal(act('lab','assign',guess).ok,false);
   g.doIt('garden',{type:'discover',source:'garden'});g.read('fragrance');
   for(const mistake of [{mass:1950.1},{identity:'butanoic-acid'},{feature:'carbonyl'}])assert.equal(act('lab','assign',{...guess,...mistake}).ok,false);

@@ -79,3 +79,9 @@ test('storage and waste inspection resolves to physically placed and reachable f
   assert(info.services.some(s=>s.id===lab.objects.at(-1).id&&s.active));
   assert(!inspectLab(changeLabLayout(lab,{op:'remove',id:'residue-station'}).layout).capabilities.includes('waste'));
 });
+
+test('a replacement bench becomes the default; a stale named station cannot borrow its services',()=>{
+  const lab=place(changeLabLayout(freshLabLayout(),{op:'remove',id:'field-bench'}).layout,'bench',2,2);
+  assert(inspectLab(lab).capabilities.includes('bench'));
+  assert.equal(inspectLab(lab,'field-bench').capabilities.length,0);
+});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {initialAlchemy,applyAlchemyAction} from '../shared/alchemy.js';
 import {ALCHEMY_SITES} from '../shared/alchemy-sites.js';
 import {initialChapter} from '../shared/chapter.js';
-import {clearJourney,exportLabBook,importLabBook,savedJourney,saveJourney,soloAlchemyCopy} from '../game/persistence.js';
+import {clearJourney,exportLabBook,importLabBook,latestRecovery,savedJourney,saveJourney,soloAlchemyCopy} from '../game/persistence.js';
 
 test('legacy First Ferry saves retain chapter progress and move clear of newly erected stalls',()=>{
   const store=new Map(),key='first-ferry:solo:v1';
@@ -46,4 +46,60 @@ test('personal JSON journals preserve individual knowledge and shared furnishing
   const manipulated=JSON.parse(serialized);manipulated.lab.stock.ethanol=-1;
   await assert.rejects(importLabBook(JSON.stringify(manipulated)),/invalid/);
   await assert.rejects(importLabBook(JSON.stringify({...manipulated,version:2})),/solo workshop/);
+});
+
+test('loading and resaving retains the exact damaged or newer source alongside a usable journey',()=>{
+  const key='first-ferry:solo:v1',recovery='first-ferry:solo:recovery:v1',store=new Map();
+  globalThis.localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k)};
+  try{
+    const chapter=initialChapter(),player={...ALCHEMY_SITES.garden,facing:0};
+    assert.equal(latestRecovery(),null);
+    const nested=JSON.stringify({version:2,chapter,player,alchemy:{version:99,notes:'retain this'}},null,2)+'\n';
+    store.set(key,nested);
+    const loaded=savedJourney();
+    assert.deepEqual(loaded.chapter,chapter);
+    assert.deepEqual(loaded.alchemy,initialAlchemy());
+    assert.equal(store.get(key),nested);
+    assert.equal(store.get(recovery),nested);
+    assert.equal(saveJourney(loaded.chapter,loaded.player,loaded.pack,loaded.alchemy),true);
+    assert.equal(latestRecovery(),nested);
+    for(const raw of [' {"version":99,"unknown":"village"} \n', 'broken \n {', '']) {
+      store.set(key,raw);
+      assert.equal(savedJourney(),null);
+      assert.equal(latestRecovery(),raw);
+      assert.equal(saveJourney(chapter,player,null,initialAlchemy()),true);
+      assert.equal(store.get(recovery),raw);
+      assert.equal(latestRecovery(),raw);
+    }
+    // A changed primary from another tab must be protected even before a read.
+    store.set(key,'{"unexpected":"external writer"} ');
+    assert.equal(saveJourney(chapter,player,null,initialAlchemy()),true);
+    assert.equal(latestRecovery(),'{"unexpected":"external writer"} ');
+  }finally{delete globalThis.localStorage;}
+});
+
+test('when storage is full even an autosave before restore cannot overwrite the original',()=>{
+  const key='first-ferry:solo:v1',recovery='first-ferry:solo:recovery:v1';
+  const raw=' { "version": 77, "futureWorkshop": ["new apparatus"] } ';
+  const store=new Map([[key,raw],[recovery,'older recovery']]);
+  let full=true;
+  globalThis.localStorage={
+    setItem(k,v){if(full && k===recovery)throw Error('QuotaExceededError');store.set(k,v);},
+    getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k)
+  };
+  try{
+    const chapter=initialChapter(),player={...ALCHEMY_SITES.garden,facing:0};
+    assert.equal(saveJourney(chapter,player,null,initialAlchemy()),false);
+    assert.equal(store.get(key),raw);
+    assert.equal(store.get(recovery),'older recovery');
+    assert.equal(savedJourney(),null);
+    assert.equal(latestRecovery(),raw);
+    assert.equal(clearJourney(),false);
+    assert.equal(store.get(key),raw);
+    full=false;
+    assert.equal(saveJourney(chapter,player,null,initialAlchemy()),true);
+    assert.equal(store.get(recovery),raw);
+    assert.equal(latestRecovery(),raw);
+    assert.ok(savedJourney());
+  }finally{delete globalThis.localStorage;}
 });

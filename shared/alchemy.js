@@ -1,7 +1,7 @@
 // Transactions run identically in a solo save and a private RPG room. Locations,
 // chapter evidence, actor identity and permissions always come from the caller's authority.
 import { COMPOUNDS, NODES, PROCESSES } from './alchemy-content.js';
-import { simulateExperiment } from './alchemy-science.js';
+import { isPossibleBatch, simulateExperiment } from './alchemy-science.js';
 import { evaluatePractice } from './alchemy-practice.js';
 import { ASSAY_RECORD, advanceAssay, freshAssay, validAssay } from './alchemy-assay.js';
 import { freshLabLayout, changeLabLayout, inspectLab, isValidLabLayout } from './lab-layout.js';
@@ -37,7 +37,7 @@ function validBatch(b,next){
   return record(b)&&/^lot-[1-9][0-9]*$/.test(b.id)&&Number(b.id.slice(4))<next&&validActor(b.actor)&&has(PROCESSES,b.process)&&b.target===PROCESSES[b.process].target
     &&amounts(b.produced,COMPOUNDS)&&amounts(b.residue,COMPOUNDS)&&count(b.amount)&&b.amount>0&&b.produced[b.target]===b.amount
     &&count(b.purity,100)&&typeof b.characterized==='boolean'&&b.observation===PROCESSES[b.process].observation
-    &&ids(b.evidence,id=>has(COMPOUNDS,id),5)&&b.evidence.includes(b.target);
+    &&ids(b.evidence,id=>has(COMPOUNDS,id),5)&&b.evidence.includes(b.target)&&isPossibleBatch(b);
 }
 export function restoreAlchemy(value){
   if(!record(value)||value.version!==1||!count(value.revision,Number.MAX_SAFE_INTEGER)||!count(value.coins)||!amounts(value.stock,ITEMS)
@@ -215,6 +215,7 @@ export function applyAlchemyAction(state,action,ctx){
       if(action.revision!==state.revision)return no('Review the current workshop plan before changing it.');
       if(Object.values(s.stationBusy).some(job=>job.until>(ctx.now??0)))return no('Wait until active glassware has settled before rebuilding.');
       if(s.assay?.cabinet && action.edit?.id===s.assay.cabinet && ['remove','move'].includes(action.edit.op))return no('Keep this quarantine cabinet in place until the sealed consignment is identified and released.');
+      if(s.assay?.balance && action.edit?.id===s.assay.balance && ['remove','move'].includes(action.edit.op))return no('Record the gross mass before changing the balance used for the tare.');
       const change=changeLabLayout(s.lab,action.edit);
       if(!change.ok)return no(change.message);
       if(change.cost>s.coins)return no('The workshop purse cannot cover this construction.');
@@ -237,7 +238,7 @@ export function applyAlchemyAction(state,action,ctx){
     }
     case 'inspect': {
       if(!at('lab'))return go('lab');
-      const inspection=inspectLab(s.lab,action.station||'field-bench');
+      const inspection=inspectLab(s.lab,action.station);
       if(inspection.findings.length)return no(inspection.findings.join(' '));
       if(s.inspection===s.layoutRevision)return no('This workshop layout has already passed inspection.');
       s.inspection=s.layoutRevision;
@@ -291,7 +292,7 @@ export function applyAlchemyAction(state,action,ctx){
       if(action.type==='discard'){
         if(!at('lab'))return go('lab');
         if(!manager)return keeper();
-        if(!inspectLab(s.lab,action.station||'field-bench').capabilities.includes('waste'))return no('Provide an accessible waste station.');
+        if(!inspectLab(s.lab,action.station).capabilities.includes('waste'))return no('Provide an accessible waste station.');
         enterStock(s.waste,b.produced);enterStock(s.waste,b.residue);recordSold(s,b);
         return ok('The batch has been logged at the waste station.');
       }

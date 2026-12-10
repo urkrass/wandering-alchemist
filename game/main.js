@@ -5,7 +5,7 @@ import {getWardrobeItem} from './wardrobe-items.js';
 import './cover.css';
 import './field-interface.css';
 import {installIcons} from './icons.js';
-import {savedJourney,clearJourney,saveJourney} from './persistence.js';
+import {savedJourney,clearJourney,saveJourney,latestRecovery} from './persistence.js';
 import {drawAtlas} from './atlas.js';
 
 const $=selector=>document.querySelector(selector);
@@ -255,6 +255,16 @@ function showSettings(){
     actions.className='session-actions';
     body.append(actions);
     addButton(actions,'Return to title',leaveGame);
+    if(!room && latestRecovery()!==null){
+      addButton(actions,'Download preserved save',()=>{
+        const raw=latestRecovery();
+        if(raw===null)return;
+        const link=document.createElement('a');
+        const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+        link.href=url;link.download='wandering-alchemist-recovery.json';actions.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      });
+    }
     if(!room||room.state?.host===room.id){
       const restart=addButton(actions,'Restart chapter',()=>{
         openSheet('reset','Restart this chapter?');

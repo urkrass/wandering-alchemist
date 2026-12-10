@@ -258,7 +258,9 @@ export function createLabLayoutView({host,getState,dispatch,onExperiment,appeara
     if(state.revision===lastRevision&&lab===state.lab)return;
     const stamp=JSON.stringify(state.lab);lastRevision=state.revision;
     if(stamp!==fingerprint){
-      lab=state.lab;fingerprint=stamp;rebuildCells();scene.setLab(lab);
+      lab=state.lab;fingerprint=stamp;
+      if(!lab.objects.some(f=>f.kind==='bench'&&f.id===serviceStation))serviceStation=lab.objects.find(f=>f.kind==='bench')?.id||'field-bench';
+      rebuildCells();scene.setLab(lab);
       if(mode==='walk'){scene.resetWalk();walkGoal=null;readyStation=null;}
     }
     drawControls();

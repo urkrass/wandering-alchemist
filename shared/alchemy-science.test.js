@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { COMPOUNDS, NODES, PROCESSES } from './alchemy-content.js'
-import { assessExperiment, assessSafety, simulateExperiment } from './alchemy-science.js'
+import { assessExperiment, assessSafety, isPossibleBatch, simulateExperiment } from './alchemy-science.js'
 
 function sample(processId = 'esterification', first = 6, second = 6) {
   const process = PROCESSES[processId]
@@ -89,6 +89,7 @@ test('conserve all atoms across feed proportions, limiting reagents and allowed 
           assert.deepEqual(r.issues.map(e => e.code), ['one-phase'])
           continue
         }
+        assert.ok(isPossibleBatch({ ...r, process:id }))
         assert.deepEqual(atomTotals(r.consumed), atomTotals(r.produced,r.residue))
         assert.ok(r.purity >= 0 && r.purity <= 100)
         assert.ok(r.amount > 0 && r.amount <= r.theoretical)
@@ -193,4 +194,15 @@ test('a new traveller can discover, study and demonstrate every leaf through nor
   const acquired=Object.values(state.players[actor].knowledge)
   assert.equal(acquired.length,30)
   assert.ok(acquired.every(status=>status==='mastered'))
+})
+
+test('a restored lot must replay as a real reaction or separation with its reported purity', () => {
+  const {plan,context}=sample()
+  const batch={...simulateExperiment(plan,context),process:plan.process}
+  assert.ok(isPossibleBatch(JSON.parse(JSON.stringify(batch))))
+  for (const mutation of [
+    {purity:77}, {amount:18}, {target:'ethanol'}, {residue:{...batch.residue,'butanoic-acid':4}},
+    {produced:{'ethyl-acetate':4,water:3}}, {residue:{ethanol:-1}},
+    {produced:{'ethyl-acetate':10000,water:10000}}, {process:'toString'}
+  ]) assert.equal(isPossibleBatch({...batch,...mutation}),false)
 })

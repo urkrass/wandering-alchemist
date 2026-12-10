@@ -102,9 +102,10 @@ export function labZones(lab) {
   }
   return zones;
 }
-export function inspectLab(lab, stationId='field-bench') {
-  const capabilities=[],findings=[],stations=lab.objects.filter(p=>p.kind==='bench'),station=stations.find(p=>p.id===stationId);
-  const zones=labZones(lab),zone=zones.find(z=>z.fixtures.includes(stationId)),services=[];
+export function inspectLab(lab, stationId) {
+  const capabilities=[],findings=[],stations=lab.objects.filter(p=>p.kind==='bench');
+  const station=stationId==null?(stations.find(p=>p.id==='field-bench')||stations[0]):stations.find(p=>p.id===stationId);
+  const zones=labZones(lab),zone=zones.find(z=>z.fixtures.includes(station?.id)),services=[];
   const reachable=reachableCells(lab,[LAB_ENTRY]);
   const accessibleSides=fixture=>connectedCells(lab,fixture.x,fixture.y,true).filter(p=>reachable.has(tileKey(p.x,p.y)));
   if(!station||!accessibleSides(station).length)return {stations,capabilities,findings:['Choose a reachable work table.'],zones,zoneId:null,services};

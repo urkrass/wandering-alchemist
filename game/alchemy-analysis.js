@@ -56,9 +56,9 @@ function strip(){
   return `<figure class="al-ir"><figcaption>Supplier’s IR strip <small>Schematic · transmittance</small></figcaption>
     <svg viewBox="0 0 440 120" role="img" aria-label="Schematic infrared spectrum. Strong sharp carbonyl near 1740 reciprocal centimetres, bands in the carbon–oxygen region, no broad acid OH envelope.">
       <g stroke="#c8b99a" fill="none"><path d="M18 86h398"/><path d="M18 83v7m112-7v7m113-7v7m113-7v7"/></g>
-      <g font-size="10" fill="#605e53"><text x="7" y="103">4000</text><text x="119" y="103">3000</text><text x="232" y="103">2000</text><text x="345" y="103">1000</text><text x="380" y="113">cm⁻¹</text></g>
+      <g font-size="10" fill="#605e53"><text x="7" y="103">4000</text><text x="119" y="103">3000</text><text x="232" y="103">2000</text><text x="345" y="103">1000</text><text x="380" y="113">1/cm</text></g>
       <path d="M18 20l32 1 33-2 35 2 11-1 2 6 2-5 4 10 3-9 20-1 27 1 16-2 25 1 27 0 11 1 3 4 2 47 3-48 3-5 18 2 11 0 4 13 4-14 6 2 4-2 4 31 4-25 4 9 2-13 4 32 3-34 5 30 5-27 7-4 4 7 7-8 21 1 23-1" fill="none" stroke="#345d52" stroke-width="2" stroke-linejoin="round"/>
-    </svg><p>~1740 cm⁻¹ · strong C=O. 1250–1050 cm⁻¹ · C–O bands. The broad acid O–H envelope is absent.</p></figure>`;
+    </svg><p>~1740 cm<sup>-1</sup> · strong C=O. 1250–1050 cm<sup>-1</sup> · C–O bands. The broad acid O–H envelope is absent.</p></figure>`;
 }
 function candidates(){
   return `<div class="al-assay-candidates">${ASSAY_RECORD.pool.map(id=>`<label><input type="radio" name="assay-identity" value="${id}"><span>${molecule(COMPOUNDS[id])}<b>${esc(COMPOUNDS[id].name)}</b><small>${ASSAY_RECORD.molarMass[id].toFixed(2)} g/mol</small></span></label>`).join('')}</div>`;
@@ -74,7 +74,7 @@ export function drawAnalysis({state,actorId,at,route,chapter}){
     const cabinets=assayEquipment(state.lab,'cabinet');
     panel=cabinets.length?station(cabinets,'Quarantine cabinet')+controls('quarantine','Register sealed case'):'<p>Place a reagent cabinet in the workroom and keep its front accessible.</p><button class="al-primary" data-page="lab">Place cabinet</button>';
   }else if(stage==='quarantined'||stage==='tared'){
-    const desks=assayEquipment(state.lab,'balance');
+    const desks=assayEquipment(state.lab,'balance').filter(d=>stage!=='tared'||d.id===state.assay.balance);
     panel=desks.length?station(desks,'Balance desk')+controls(stage==='tared'?'weigh':'tare',stage==='tared'?'Weigh sealed consignment':'Weigh empty carrier'):'<p>Install a balance desk within reach of the entrance.</p><button class="al-primary" data-page="lab">Place balance</button>';
   }else if(stage==='weighed'){
     const missing=['functional-groups','esters','carboxylic-acids'].find(id=>!state.players[actorId]?.knowledge[id]);

@@ -31,12 +31,12 @@ def returning_traveller():
     return subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=ROOT, text=True).strip()
 
 
-def play(page, url, output):
+def play(page, url, output, touch):
     save=returning_traveller()
     page.add_init_script('if(!localStorage.getItem("first-ferry:solo:v1")) localStorage.setItem("first-ferry:solo:v1",'+json.dumps(save)+');')
     page.goto(url,wait_until='domcontentloaded')
-    enter_village(page)
-    trip=Journey(page,False,output)
+    enter_village(page,via_touch=touch)
+    trip=Journey(page,touch,output)
     trip.open()
     trip.tab('analysis')
     trip.action('assay',op='receive')
@@ -84,7 +84,7 @@ def main():
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         try:
-            play(page,url,options.output)
+            play(page,url,options.output,options.mobile)
             assert not errors,errors
         finally:
             if options.output:page.screenshot(path=options.output/'last.png')

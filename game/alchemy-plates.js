@@ -2,10 +2,10 @@
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 export const readable = value => String(value || '').replaceAll('-', ' ').replace(/^./, char => char.toUpperCase());
 
-export function molecule(compound) {
+export function molecule(compound, accessibleName) {
   const drawing = compound?.drawing;
   if (!drawing) return `<span class="al-structure-text">${esc(compound?.structure || compound?.formula)}</span>`;
-  return `<svg class="al-structure" viewBox="${esc(drawing.viewBox)}" role="img" aria-label="${esc(compound.name + ' structure: ' + compound.structure)}">
+  return `<svg class="al-structure" viewBox="${esc(drawing.viewBox)}" role="img" aria-label="${esc(accessibleName || compound.name + ' structure: ' + compound.structure)}">
     <g stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${drawing.bonds.map(b => `<line x1="${b.x1}" x2="${b.x2}" y1="${b.y1}" y2="${b.y2}"/>`).join('')}</g>
     <g fill="currentColor" font-family="system-ui" font-size="14" text-anchor="middle" dominant-baseline="central">${drawing.labels.map(l => `<text x="${l.x}" y="${l.y}">${esc(l.text)}</text>`).join('')}</g></svg>`;
 }
