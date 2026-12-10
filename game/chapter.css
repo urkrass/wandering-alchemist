@@ -748,6 +748,7 @@
 .wa-homecoming-art::after { inset-inline: 7%; height: 26%; top: 60%; opacity: .7; }
 .wa-homecoming-flacon { position: absolute; inset: 2% 7%; }
 .wa-homecoming-flacon svg { display: block; width: 100%; height: 100%; }
+.wa-chapter .wa-flacon-hit { position: absolute; inset: 15% 30%; padding: 0; border-radius: 12px; }
 .wa-flask-stopper { transform-origin: 110px 34px; transition: transform 420ms ease-out, opacity 420ms ease-in; }
 .wa-homecoming[data-fountain-state=complete] .wa-flask-stopper { transform: translate(10px, -16px) rotate(12deg); opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .wa-flask-stopper { transition: none; } }

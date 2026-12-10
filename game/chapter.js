@@ -67,6 +67,7 @@ function strips(period) {
   return `<div class="wa-strip-rail" aria-label="Recorded scent strength">${ingredientIds.map((id,i)=>`<div class="wa-witness-row"><span>${specimens[id].title}</span><div class="wa-blotter" aria-hidden="true" style="--thread:${colors[id]}">${Array.from({length:5},(_,k)=>`<i class="${k<readings[i]?'inked':''}"></i>`).join('')}</div><b>${['gone','trace','faint','light','clear','strong'][readings[i]]}</b></div>`).join('')}</div>`;
 }
 const frontMatter=(label,title,body,buttons='',stage='',instruction='')=>({label,title,body,buttons,stage,instruction});
+const commandKey=({dataset:{kind,type,target,value}})=>kind?[kind,type,target,value].join('|'):'';
 const say=(who,id)=>`<blockquote class="wa-speech"><b>${who}</b><span>“${voices[id]}”</span></blockquote>`;
 const pin=str=>`<p class="wa-pencilled">${str}</p>`;
 const line=str=>`<p class="wa-instruction">${str}</p>`;
@@ -387,10 +388,11 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     const commands=carving?action('Take a rubbing','rubbing','cedar',carving):walk(nextStop(c))||local('Return to the village','close','','primary');
     return frontMatter('Old ferry landing','The old ferry board',body,commands,'board',instruction);
   }
-  function finalBottle(caption,formula='',completed=false){
+  function finalBottle(caption,formula='',completed=false,canOpen=false){
     return `<div class="wa-homecoming" data-fountain-state="${completed?'complete':'ready'}">
       <div class="wa-homecoming-art">
         <div class="wa-homecoming-flacon" role="img" aria-label="First Ferry perfume flacon">${flaconArt}</div>
+        ${canOpen?'<button type="button" class="wa-flacon-hit" data-kind="action" data-type="offer" data-target="fountain" aria-label="Open the illustrated flacon"></button>':''}
         <span class="wa-homecoming-seal">${icon('check')}</span>
       </div>
       <div class="wa-homecoming-caption"><h3>${caption}</h3>${formula}</div>
@@ -401,7 +403,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const count=c.blend.filter(sample=>sample===id).length;
       return `<li><span class="wa-formula-marker" style="--thread:${colors[id]}"></span><span>${specimens[id].title}</span><b>${count} ${count===1?'measure':'measures'}</b></li>`;
     }).join('');
-    const body=finalBottle(c.complete?'The first ferry':'First Ferry',`<ul aria-label="Blend recipe">${formula}</ul>`,c.complete);
+    const body=finalBottle(c.complete?'The first ferry':'First Ferry',`<ul aria-label="Blend recipe">${formula}</ul>`,c.complete,!c.complete);
     const commands=c.complete?local('Return to the village','close','','primary'):action('Unstopper First Ferry','offer','fountain');
     const instruction=c.complete?'First Ferry has crossed the water.':'Open the flacon to send First Ferry across.';
     return frontMatter('Village square','At the fountain',body,commands,'fountain',instruction);
@@ -502,6 +504,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       if(!receiver.isEqualNode(nextReceiver))receiver.replaceChildren(...nextReceiver.childNodes);
     } else if(current.matches('.wa-homecoming')&&next.matches('.wa-homecoming')){
       current.dataset.fountainState=next.dataset.fountainState;
+      if(!next.querySelector('.wa-flacon-hit'))current.querySelector('.wa-flacon-hit')?.remove();
       current.lastElementChild.replaceWith(next.lastElementChild);
     } else if(current.matches('.wa-river-rig[data-river-state="open"]')&&next.matches('.wa-river-rig[data-river-state="open"]')){
       current.querySelector('.wa-river-stops').replaceWith(next.querySelector('.wa-river-stops'));
@@ -522,7 +525,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     const bodyChanged=rendered?.body!==page.body, actionsChanged=rendered?.buttons!==page.buttons;
     const stageChanged=rendered?.site!==opened||rendered?.stage!==page.stage;
     const hadFocus=copy.contains(active)||footer.contains(active);
-    const control=hadFocus&&active.matches('button')?JSON.stringify(active.dataset):null;
+    const control=hadFocus&&active.matches('button')?commandKey(active):'';
     const startingSeal=stageChanged&&page.stage==='seal';
     if(rendered?.label!==page.label)location.innerHTML=icon(opened==='journal'?'book':'location')+page.label;
     if(rendered?.title!==page.title)heading.textContent=page.title;
@@ -543,12 +546,14 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     frame.classList.toggle('wa-specimen-quest',page.stage==='specimens');
     if(stageChanged)copy.scrollTop=0;
     if(hadFocus&&!active.isConnected){
-      const buttons=[...copy.querySelectorAll('button:not(:disabled)'),...footer.querySelectorAll('button:not(:disabled)')];
+      const buttons=[...copy.querySelectorAll('button:not(:disabled)'),...footer.querySelectorAll('button:not(:disabled)')]
+        .filter(button=>button.getClientRects().length);
       const failedStamp=active.dataset.type==='imprint'&&active.dataset.value===rejectedSeal;
       const next=(startingSeal&&copy.querySelector('#wa-seal-title'))
-        ||(control&&buttons.find(b=>JSON.stringify(b.dataset)===control))
-        ||(failedStamp&&copy.querySelector('.wa-seal-choice:not([data-rejected])'))
-        ||footer.querySelector('button:not(:disabled)')||copy.querySelector('button:not(:disabled)')||heading;
+        ||(control&&buttons.find(button=>commandKey(button)===control))
+        ||(failedStamp&&buttons.find(button=>button.matches('.wa-seal-choice:not([data-rejected])')))
+        ||buttons.find(button=>button.matches('.wa-action:is(.game-button--primary,.game-button--craft)'))
+        ||(stageChanged&&copy.querySelector('h3[tabindex="-1"]'))||buttons[0]||heading;
       next.focus({preventScroll:true});
       if(copy.contains(next)){
         const bounds=next.getBoundingClientRect(), visible=copy.getBoundingClientRect();
@@ -587,10 +592,6 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     }
     notify('');
     onEffect(({dose:'pour',engage:'grind',rubbing:'paper',observe:'paper',unlatch:'wood',collect:'glass',offer:'discovery',stopper:'glass',accept:'paper'})[type]||'glass');
-    if(type==='observe' && opened==='still') {
-      const next=Object.keys(periods).find(p=>p!==value && !state?.chapter?.observed.includes(p));
-      if(next)selected=next;
-    }
     if(type==='accept')notify('Field folio open.','announcement');
     else if(type==='imprint')notify('Correct stamp. Choose the packing action.','announcement');
     else if(type==='collect')notify('Sample added to the case.','announcement');
@@ -651,6 +652,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     update(s){
       const prev=state?.chapter;state=s;
       if(prev && s.chapter){
+        if(opened==='still'&&!prev.observed.includes(selected)&&s.chapter.observed.includes(selected))selected='';
         if(!prev.cedar && s.chapter.cedar && opened==='cedar') sound('elise_cedar');
         if(prev.tide==='closed' && s.chapter.tide==='open' && opened==='sluice'){
           showingOpenedChest=true;

@@ -203,9 +203,12 @@ def check_workbench(page, url, touch):
     expect(flacon).to_be_hidden()
     start_monitor(page)
 
-    for period in ('morning', 'noon', 'dusk'):
-        expect_primary_action(page, f'Record the {period} reading')
-        quest_button(page, f'Record the {period} reading', touch)
+    for index, period in enumerate(('morning', 'noon', 'dusk')):
+        label = f'Record the {period} reading'
+        expect_primary_action(page, label)
+        if index and not touch:
+            expect(page.get_by_role('button', name=label, exact=True)).to_be_focused()
+        quest_button(page, label, touch)
     expect(page.get_by_role('heading', name='Blend First Ferry', exact=True, level=3)).to_be_visible()
     expect_site_heading(page, 'The blending bench')
     if not touch:
@@ -259,7 +262,9 @@ def check_fountain(page, url, touch):
     expect_primary_action(page, 'Unstopper First Ferry')
     page.evaluate("window.originalHomecoming = document.querySelector('.wa-homecoming')")
     start_monitor(page)
-    quest_button(page, 'Unstopper First Ferry', touch)
+    expect_primary_action(page, 'Unstopper First Ferry')
+    quest_button(page, 'Open the illustrated flacon' if touch else 'Unstopper First Ferry', touch)
+    expect(page.get_by_role('button', name='Open the illustrated flacon', exact=True)).to_have_count(0)
     expect(page.locator('.wa-homecoming').get_by_role('heading', name='The first ferry', exact=True, level=3)).to_be_visible()
     expect(page.locator('.wa-homecoming')).to_have_attribute('data-fountain-state', 'complete')
     expect_primary_action(page, 'Return to the village')
