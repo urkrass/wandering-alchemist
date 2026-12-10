@@ -59,10 +59,13 @@ def check_layout(page, stamp, viewport):
     assert page.locator('.wa-copy').evaluate('node => node.scrollWidth <= node.clientWidth + 1')
     expect(seal.locator('.wa-seal-clue')).to_be_in_viewport(ratio=.95)
 
-    for diagram in (seal.locator('.wa-rubbing-print svg'), stamp.locator('svg')):
+    diagrams = (seal.locator('.wa-rubbing-print svg'), stamp.locator('svg'))
+    for diagram in diagrams:
         expect(diagram).to_be_in_viewport(ratio=.95)
         bounds = diagram.bounding_box()
         assert bounds['height'] >= face_height - 1, (viewport, bounds)
+    paper, press = [diagram.bounding_box() for diagram in diagrams]
+    assert (paper['x'] + paper['width'] <= press['x'] or paper['y'] + paper['height'] <= press['y']), (paper, press)
 
     expect(page.locator('.wa-seal-tray .wa-seal-choice')).to_have_count(len(MOLECULES))
     for molecule in MOLECULES:
@@ -100,20 +103,29 @@ def check_quest(browser, url, quest, interaction_viewport):
             expect(page.locator('.wa-seal')).to_have_count(0)
             activate(page.get_by_role('button', name=quest['expose'], exact=True), touch)
 
-        wrong = page.get_by_role('button', name=f"Stamp the {quest['initial']} impression", exact=True)
-        expect(wrong).to_be_visible()
+        wax = page.get_by_role('button', name='Press the wax seal', exact=True)
+        expect(wax).to_be_in_viewport(ratio=.95)
+        expect(wax).to_be_disabled()
+        expect(page.locator('.wa-seal-tray [aria-pressed=true]')).to_have_count(0)
+        expect(page.locator('.wa-die .wa-stamp-face')).to_contain_text('No plate selected')
+        activate(seal_choice(page, quest['initial']), touch)
+        stamp = page.locator('.wa-die .wa-stamp-face')
+        expect(stamp).to_be_visible()
+        expect(wax).to_be_enabled()
         expect(page.get_by_role('heading', name='Match the structures', exact=True)).to_be_visible()
-        check_layout(page, wrong, interaction_viewport)
+        check_layout(page, stamp, interaction_viewport)
         for viewport in VIEWPORTS:
             if viewport != interaction_viewport:
-                check_layout(page, wrong, viewport)
+                check_layout(page, stamp, viewport)
         set_viewport(page, width, height)
 
-        activate(wrong, touch)
-        message = page.locator('.wa-message')
+        activate(wax, touch)
+        message = page.locator('.wa-action-guide .wa-message')
         expect(message).to_be_visible()
         expect(message).to_contain_text('The impression misses the cut lines')
         expect(message).to_have_attribute('data-kind', 'error')
+        expect(wax).to_be_disabled()
+        expect(seal_choice(page, quest['initial'])).to_have_attribute('data-rejected', '')
         assert quest['ingredient'] not in note_state(page)['seals']
         if height == 320:
             for molecule in MOLECULES:
@@ -128,18 +140,19 @@ def check_quest(browser, url, quest, interaction_viewport):
             expect(choice).to_be_focused()
         expect(choice).to_have_attribute('aria-pressed', 'true')
         expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()
-        correct = page.get_by_role('button', name=f"Stamp the {quest['target']} impression", exact=True)
-        expect(correct).to_be_visible()
+        expect(stamp.get_by_role('img', name=f"{quest['target']} skeletal structure")).to_be_visible()
         assert quest['ingredient'] not in note_state(page)['seals']
-        activate(correct, touch)
+        activate(wax, touch)
         expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
         expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matched')
+        expect(page.get_by_role('heading', name='Seal matched', exact=True)).to_be_visible()
         assert quest['ingredient'] in note_state(page)['seals']
 
         activate(page.get_by_role('button', name=quest['collect'], exact=True), touch)
         expect(page.get_by_text(quest['filed'], exact=True)).to_be_visible()
         expect(page.get_by_role('heading', name=quest['heading'], exact=True)).to_be_visible()
         expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'collected')
+        expect(page.get_by_role('heading', name='Sample collected', exact=True)).to_be_visible()
         expect(page.locator('.wa-rubbing-print .wa-molecule, .wa-die .wa-molecule')).to_have_count(2)
         assert quest['ingredient'] in note_state(page)['items']
         assert not errors, errors

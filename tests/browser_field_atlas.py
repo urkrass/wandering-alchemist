@@ -135,7 +135,7 @@ def run(save_images, source_file=None):
         prompt.click()
         expect(scene).not_to_have_attribute('data-action-target', 'perfumer')
         page.get_by_role('heading', name='The last perfumer', exact=True).wait_for()
-        press('Take Elise’s field folio')
+        press('Start collecting scents')
         page.locator('.wa-specimen-button[data-value=lavender]').click()
         expect(page.locator('.wa-mount img')).to_have_count(3)
         page.wait_for_function("Array.from(document.querySelectorAll('.wa-mount img')).every(i=>i.complete && i.naturalWidth>150)")

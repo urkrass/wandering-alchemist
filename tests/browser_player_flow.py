@@ -62,7 +62,7 @@ def check_new_journey(page, url, touch):
     activate(route_action, touch)
     check_mara_arrival(page)
     start_monitor(page)
-    activate(page.get_by_role('button', name='Take Elise’s field folio', exact=True), touch)
+    activate(page.get_by_role('button', name='Start collecting scents', exact=True), touch)
     assert page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.started")
     expect(objective).to_have_text('Find orange peel')
     expect(objective_panel).to_have_attribute('data-target', 'market')

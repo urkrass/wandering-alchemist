@@ -97,7 +97,9 @@ def classroom():
 def tap(page, label):
     # Enter uses the same visible control as a pointer, without depending on the
     # headless GPU's frame cadence for Playwright's pointer-stability checks.
-    page.get_by_role('button', name=label, exact=True).press('Enter')
+    button = page.get_by_role('button', name=label, exact=True)
+    expect(button).to_be_enabled(timeout=45_000)
+    button.press('Enter')
 
 
 def go(page, site, heading):
@@ -152,7 +154,7 @@ def work(base, code, browsers):
     print('Two independent browser profiles joined one private room.',flush=True)
 
     go(a,'perfumer','The last perfumer')
-    tap(a,'Take Elise’s field folio')
+    tap(a,'Start collecting scents')
     try:
         expect(b.locator('#objective')).to_have_text('Find orange peel',timeout=35_000)
     except Exception as error:
@@ -197,7 +199,7 @@ def work(base, code, browsers):
         tap(b,'Add one measure of '+material)
     b.get_by_role('heading',name='Fit the glass stopper').wait_for()
     tap(a,'Press the treadle')
-    a.get_by_text('Hold your place while your companion acts.').wait_for()
+    a.get_by_role('heading',name='Keep the air flowing',exact=True).wait_for()
     tap(b,'Fit the stopper')
     b.get_by_role('heading',name='First Ferry is ready',level=3,exact=True).wait_for()
     go(b,'fountain','At the fountain')

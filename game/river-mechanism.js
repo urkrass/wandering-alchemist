@@ -184,7 +184,7 @@ function landingPlate(opened, opening) {
   </svg>`;
 }
 
-export function riverMechanism({site, winding=false, opened=false, opening=false, holdUntil=0, wedged=false, actionable=true, controls=''}) {
+export function riverMechanism({site, winding=false, opened=false, opening=false, holdUntil=0, actionable=true, task=''}) {
   const state = opened?'open':winding?'winding':'slack';
   const fromWheel = site==='wheel';
   const wheel = actionable&&fromWheel
@@ -193,20 +193,19 @@ export function riverMechanism({site, winding=false, opened=false, opening=false
   const latch = actionable&&!fromWheel
     ? '<button type="button" class="wa-river-hit wa-river-latch-hit" data-kind="action" data-type="unlatch" data-target="sluice" aria-label="Lift the illustrated chest latch"></button>'
     : '';
-  const safeDeadline = wedged&&winding&&Number.isFinite(holdUntil)&&holdUntil>0 ? Math.trunc(holdUntil) : 0;
+  const parcel = opened&&!fromWheel
+    ? `<button type="button" class="wa-river-hit wa-river-parcel-hit" data-kind="tab" data-value="parcel" data-river-inspect aria-label="Inspect the illustrated parcel"${opening?' hidden':''}></button>`
+    : '';
+  const safeDeadline = Number.isFinite(holdUntil)&&holdUntil>0 ? Math.trunc(holdUntil) : 0;
   const timer = safeDeadline ? `<div class="wa-river-timer" data-river-until="${safeDeadline}">
+    <span class="wa-river-timer-label">Rope hold</span>
     <span class="wa-river-meter" aria-hidden="true"><i></i></span>
     <span class="wa-river-seconds"></span>
   </div>` : '';
   return `<div class="wa-river-rig" data-river-state="${state}" data-river-site="${site}">
     <div class="wa-river-illustration">
-      <div class="wa-river-viewport">${landingPlate(opened,opening)}${wheel}${latch}</div>
-      <div class="wa-river-stops">
-        <div><b>Winch</b><span>${wheel?'Drag the handle, or press the wheel.':state==='winding'?'Rope under tension':'West end of the landing'}</span></div>
-        <div class="wa-river-stop-state"><b>Flood chest</b><span>${opened?'Latch open':latch&&winding?'Drag the latch up, or press it.':'East end of the landing'}</span></div>
-      </div>
-      ${timer}
-      ${controls}
+      <div class="wa-river-viewport">${landingPlate(opened,opening)}${wheel}${latch}${parcel}</div>
+      <div class="wa-river-overlay">${task}${timer}</div>
     </div>
   </div>`;
 }
@@ -253,7 +252,7 @@ export function bindRiverMechanism(frame) {
     function paintHold() {
       const left=Math.max(0,until-Date.now());
       fill.style.transform=`scaleX(${Math.min(1,left/holds.wheel)})`;
-      const label=`${Math.ceil(left/1000)} s on the pawl`;
+      const label=`${Math.ceil(left/1000)} s left`;
       if(seconds.textContent!==label)seconds.textContent=label;
       if(left&&meter?.isConnected)ticker=setTimeout(paintHold,Math.min(250,left));
     }

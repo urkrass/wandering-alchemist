@@ -59,6 +59,13 @@
   width: 24%;
   height: 44%;
 }
+.wa-river-illustration .wa-river-parcel-hit {
+  top: 50%;
+  left: 77%;
+  width: 14%;
+  height: 25%;
+  cursor: pointer;
+}
 .wa-river-illustration .wa-river-hit:focus-visible {
   outline: 2px solid #fff3bc;
   outline-offset: -3px;
@@ -75,12 +82,13 @@
   box-shadow: 0 0 0 3px #faf0c46d;
   pointer-events: none;
 }
-.wa-river-wheel-hit::after { top: 8%; right: 7%; }
-.wa-river-latch-hit::after { top: 46%; left: 39%; }
+.wa-river-wheel-hit::after { top: 10%; right: 8%; }
+.wa-river-latch-hit::after { top: 46%; left: 42%; }
+.wa-river-parcel-hit::after { top: 45%; left: 45%; }
 .wa-river-hit:hover::after, .wa-river-hit:active::after {
   box-shadow: 0 0 0 5px #faf0c47b;
 }
-.wa-river-stops {
+.wa-river-overlay {
   position: absolute;
   z-index: 1;
   inset: var(--river-inset) var(--river-inset) auto;
@@ -90,46 +98,40 @@
   gap: 10px;
   pointer-events: none;
 }
-.wa-river-stops > div {
+.wa-river-stops, .wa-river-timer {
+  border-radius: 10px;
+  background: var(--wa-white);
+  box-shadow: 0 2px 6px #263a3022;
+}
+.wa-river-stops {
   display: grid;
-  max-width: min(34%, 216px);
   gap: 2px;
-  padding: 7px 11px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--wa-white) 94%, transparent);
-  box-shadow: 0 2px 5px #263a3018;
+  max-width: min(100%, 272px);
+  padding: 9px 13px;
 }
-.wa-river-stops b {
-  color: var(--wa-ink);
-  font: 670 15px/1.25 var(--ui-font);
+.wa-leaf .wa-river-stops h3 {
+  font-size: clamp(15px, 2vw, 18px);
+  font-weight: 720;
 }
-.wa-river-stops span {
+.wa-river-stops p {
   color: var(--wa-muted);
-  font: 480 12px/1.35 var(--ui-font);
-}
-.wa-river-stop-state {
-  text-align: right;
+  font: 500 12px/1.35 var(--ui-font);
 }
 .wa-river-timer {
-  position: absolute;
-  z-index: 1;
-  top: var(--river-inset);
-  left: 50%;
-  display: flex;
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: auto auto;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  transform: translateX(-50%);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--wa-white) 94%, transparent);
+  gap: 5px 11px;
+  padding: 9px 11px;
   white-space: nowrap;
-  pointer-events: none;
 }
+.wa-river-timer-label { color: var(--wa-ink); font: 670 12px/1.15 var(--ui-font); }
 .wa-river-meter {
   position: relative;
-  display: block;
-  height: 3px;
-  width: clamp(46px, 14vw, 108px);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 4px;
   border-radius: 2px;
   background: var(--wa-container);
 }
@@ -137,40 +139,17 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: #9e713c;
+  background: var(--wa-outline);
   transform-origin: left;
   transition: transform .23s linear;
 }
 .wa-river-seconds {
+  min-width: 6ch;
+  text-align: end;
   font: 590 12px/1.15 var(--ui-font);
   color: var(--wa-muted);
   font-variant-numeric: tabular-nums;
 }
-.wa-river-controls {
-  position: absolute;
-  z-index: 1;
-  inset: auto var(--river-inset) var(--river-inset);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px 18px;
-  min-height: 50px;
-  padding: 7px 9px 7px 13px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--wa-surface) 96%, transparent);
-  color: var(--wa-ink);
-  box-shadow: 0 2px 9px #2a322521;
-  pointer-events: none;
-}
-.wa-river-controls p {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  line-height: 1.35;
-}
-.wa-river-controls p .wa-icon { width: 16px; height: 16px; color: var(--wa-primary); }
-.wa-river-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
-.wa-river-actions button { pointer-events: auto; }
 .wa-river-handwheel {
   transform-origin: 148px 123px;
   transform: rotate(calc(var(--wa-river-neutral, 0deg) + var(--wa-river-drag, 0deg)));
@@ -224,13 +203,16 @@
 }
 .wa-river-rig[data-river-state="open"] .wa-river-parcel { opacity: 1; }
 
+@media (min-width: 701px) {
+  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-overlay { flex-direction: row-reverse; }
+}
 @media (max-height: 460px) {
   .wa-river-quest .wa-copy { padding-block: 7px 9px; }
-  .wa-river-stops > div { padding: 5px 8px; }
-  .wa-river-stops b, .wa-river-controls { font-size: 13px; }
-  .wa-river-stops span { font-size: 11px; }
-  .wa-river-controls { gap: 8px; padding: 4px 5px 4px 8px; }
-  .wa-river-actions button { padding-inline: 9px; font-size: 13px; }
+  .wa-river-rig { min-height: 0; }
+  .wa-river-overlay { left: 38%; }
+  .wa-river-stops { max-width: 170px; padding: 5px 8px; }
+  .wa-river-stops p { font-size: 11px; }
+  .wa-river-timer { padding: 7px 8px; }
 }
 @media (max-width: 480px) and (min-height: 461px) {
   .wa-river-viewport {
@@ -242,14 +224,8 @@
     transform: translateY(-50%);
   }
   .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-viewport { --river-focal: .85; }
-  .wa-river-stops > div { max-width: 145px; }
-  .wa-river-rig[data-river-site="wheel"]:not([data-river-state="open"]) .wa-river-stop-state,
-  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-stops > div:first-child { display: none; }
-  .wa-river-stop-state { text-align: start; }
-  .wa-river-timer { left: auto; right: var(--river-inset); transform: none; }
-  .wa-river-meter { width: 33px; }
-  .wa-river-controls { flex-direction: column; align-items: flex-start; gap: 8px; padding: 9px; }
-  .wa-river-actions { flex-wrap: wrap; }
+  .wa-river-stops { padding: 8px 10px; }
+  .wa-river-timer { gap: 5px 7px; padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-river-rig .wa-river-handwheel,

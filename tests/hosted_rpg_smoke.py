@@ -89,7 +89,7 @@ def run(key_path):
         guest.wait_for_function(scene_check,polling=150,timeout=60_000)
         print('Both hosted clients are in the room and show both travellers.',flush=True)
         go(host,'perfumer','The last perfumer')
-        tap(host,'Take Elise’s field folio')
+        tap(host,'Start collecting scents')
         expect(guest.locator('#objective')).to_have_text('Find orange peel',timeout=35000)
         guest.wait_for_function("qaTravellers.some(o=>o.visible&&o.position.x< -4&&o.position.z<7)",polling=150)
         pos=guest.evaluate("qaTravellers.map(o=>({x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2)}))")

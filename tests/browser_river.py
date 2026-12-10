@@ -67,7 +67,10 @@ def check_art_extent(page, touch):
     assert sizes['coverage'] >= (.58 if touch else .65), sizes
     stage = illustration.bounding_box()
     assert stage['height'] >= (220 if touch else 260), stage
-    for selector in ('.wa-river-stops', '.wa-river-controls'):
+    selectors = ['.wa-river-stops']
+    if page.locator('.wa-river-timer').count():
+        selectors.append('.wa-river-timer')
+    for selector in selectors:
         overlay = page.locator(selector)
         expect(overlay).to_be_in_viewport(ratio=.95)
         box = overlay.bounding_box()
@@ -144,7 +147,8 @@ def check_river(page, url, touch, reduced):
     expect(rig).to_have_attribute('data-river-state', 'winding')
 
     seconds = rig.locator('.wa-river-seconds')
-    expect(seconds).to_have_text(re.compile(r'^\d+ s on the pawl$'))
+    expect(seconds).to_have_text(re.compile(r'^\d+ s left$'))
+    expect(rig.locator('.wa-river-timer')).to_contain_text('Rope hold')
     fill = rig.locator('.wa-river-meter i')
     remaining = fill.evaluate('bar => new DOMMatrixReadOnly(getComputedStyle(bar).transform).a')
     assert 0 < remaining <= 1, remaining

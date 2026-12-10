@@ -54,21 +54,17 @@ def specimen_name(specimen):
     return f'Inspect {label} at the {location}'
 
 
-def expect_mara_layout(page, prompt, button_name, accepted, selected):
+def expect_mara_layout(page, prompt, button_name, selected):
     title = page.get_by_role('heading', name='The last perfumer', level=2, exact=True)
     stage = page.get_by_role('region', name='Elise’s specimens', exact=True)
-    status = page.locator('.wa-specimen-status')
-    hint = status.locator('p.wa-specimen-prompt')
+    hint = page.locator('.wa-page-actions .wa-action-hint')
     advance = page.get_by_role('button', name=button_name, exact=True)
     actions = page.locator('.wa-specimen-quest .wa-page-actions').get_by_role('button')
     expect(stage.locator('.wa-subhead')).to_have_count(0)
     expect(actions).to_have_count(1)
     expect(hint).to_have_text(prompt)
-    expected_count = page.locator('.wa-specimen-count')
-    if accepted:
-        expect(expected_count).to_be_in_viewport(ratio=.97)
-    else:
-        expect(expected_count).to_be_hidden()
+    expected_count = stage.get_by_role('img', name='0 of 3 specimens collected', exact=True)
+    expect(expected_count).to_be_in_viewport(ratio=.97)
     expect_panel_fits(page, title, hint, advance)
     expect_hit(advance)
 
@@ -90,27 +86,27 @@ def check_handoff(page, url, touch):
     start_with_mara(page, url, touch)
     expect(page.locator('.wa-chapter')).to_have_class(re.compile('wa-specimen-quest'))
     start_monitor(page)
-    take = 'Take Elise’s field folio'
-    expect_mara_layout(page, 'Help me remake First Ferry.', take, accepted=False, selected=None)
+    take = 'Start collecting scents'
+    expect_mara_layout(page, 'Gather three scents to remake First Ferry.', take, selected=None)
     for specimen in SPECIMENS:
         quest_button(page, specimen_name(specimen), touch)
-        expect_mara_layout(page, specimen[2], take, accepted=False, selected=specimen)
+        expect_mara_layout(page, specimen[2], take, selected=specimen)
     vanilla = SPECIMENS[2]
     quest_button(page, specimen_name(vanilla), touch)
-    expect_mara_layout(page, 'Help me remake First Ferry.', take, accepted=False, selected=None)
+    expect_mara_layout(page, 'Gather three scents to remake First Ferry.', take, selected=None)
 
     quest_button(page, specimen_name(vanilla), touch)
     assert not page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.started")
     quest_button(page, take, touch)
     expect(page.locator('#objective')).to_have_text('Find orange peel')
     assert page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.started")
-    expect_mara_layout(page, vanilla[2], vanilla[3], accepted=True, selected=vanilla)
+    expect_mara_layout(page, vanilla[2], vanilla[3], selected=vanilla)
 
     quest_button(page, specimen_name(vanilla), touch)
-    expect_mara_layout(page, 'Gather three scents for First Ferry.', SPECIMENS[0][3], accepted=True, selected=None)
+    expect_mara_layout(page, 'Find orange peel.', SPECIMENS[0][3], selected=None)
     for specimen in SPECIMENS:
         quest_button(page, specimen_name(specimen), touch)
-        expect_mara_layout(page, specimen[2], specimen[3], accepted=True, selected=specimen)
+        expect_mara_layout(page, specimen[2], specimen[3], selected=specimen)
 
     quest_button(page, specimen_name(SPECIMENS[1]), touch)
     finish_monitor(page)

@@ -293,7 +293,7 @@ export function createPhysicalBench({mount,send,effect=()=>{},close=()=>{},onFin
       focus='stopper';markerLabel='Fit stopper';primary='Fit the glass stopper';
     }else if(full){
       title='The blend is ready. Use the air treadle.';
-      detail=solo?'Go to the treadle, hang the workshop weight, then return here.':'Ask another player to press the treadle and stay beside it. The stopper becomes available while they hold it.';
+      detail=solo?'Press the air treadle, then return to fit the stopper.':'Ask another player to press the treadle and stay beside it. The stopper becomes available while they hold it.';
       primary=solo?'Go to the air treadle':'Waiting for a partner';
     }else if(selected===target){
       title='Pour one measure of '+noun.toLowerCase();

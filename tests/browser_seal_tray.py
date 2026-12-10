@@ -59,10 +59,10 @@ def check_cutaway(page, touch):
 
     press_layer(page, 'flesh', touch)
     expect(labels.get_by_role('button', name=FRUIT_LABELS['flesh'], exact=True)).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('.wa-instruction')).to_contain_text('Juice wets the paper')
+    expect(page.locator('.wa-fruit-cue')).to_contain_text('Juice wets the paper')
     press_layer(page, 'pith', touch)
     expect(labels.get_by_role('button', name=FRUIT_LABELS['pith'], exact=True)).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('.wa-instruction')).to_contain_text('white pith')
+    expect(page.locator('.wa-fruit-cue')).to_contain_text('white pith')
     press_layer(page, 'rind', touch)
     expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matching')
 
@@ -74,8 +74,9 @@ def check_tray(page, touch):
     cards = {molecule: seal_choice(page, molecule) for molecule in MOLECULES}
     for card in cards.values():
         expect(card).to_be_in_viewport(ratio=.95)
-    expect(cards['Linalool']).to_have_attribute('aria-pressed', 'true')
-    expect(page.get_by_role('button', name='Stamp the Linalool impression', exact=True)).to_be_visible()
+    wax = page.get_by_role('button', name='Press the wax seal', exact=True)
+    expect(tray.locator('[aria-pressed=true]')).to_have_count(0)
+    expect(wax).to_be_disabled()
 
     before = {molecule: card.bounding_box() for molecule, card in cards.items()}
     for molecule, activation in (('Limonene', 'Enter'), ('Linalool', 'Space'),
@@ -88,7 +89,8 @@ def check_tray(page, touch):
             expect(choice).to_be_focused()
         expect(tray.locator('[aria-pressed=true]')).to_have_count(1)
         expect(choice).to_have_attribute('aria-pressed', 'true')
-        expect(page.get_by_role('button', name=f'Stamp the {molecule} impression', exact=True)).to_be_visible()
+        expect(seal.locator('.wa-die').get_by_role('img', name=f'{molecule} skeletal structure')).to_be_visible()
+        expect(wax).to_be_enabled()
         expect(seal).to_have_attribute('data-seal-state', 'matching')
         expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()
         assert 'orange' not in note_state(page)['seals']

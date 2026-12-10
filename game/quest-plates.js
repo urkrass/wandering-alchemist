@@ -42,17 +42,15 @@ export function stitching(id){
   const s=specimens[id];
   return `<span class="wa-stitches" style="--thread:${s.tone}" aria-label="${s.stitches} ${s.stitches===1?'stitch':'stitches'}">${'<i aria-hidden="true"></i>'.repeat(s.stitches)}</span>`;
 }
-export function collection(c,selected='',{summary=true}={}) {
+export function collection(c,selected='',{summary=true,lead=''}={}) {
   const heading=summary?`<div class="wa-subhead"><h3>Elise’s specimens</h3><span>${c.items.length} of 3 collected</span></div>`:'';
   return `<div class="wa-collection">${heading}<div class="wa-triptych">${Object.entries(specimens).map(([id,s])=>{
     const has=c.items.includes(id);
-    return `<button type="button" class="wa-specimen-button ${id===selected?'is-selected':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}" ${has?'aria-description="Collected"':''}><span class="wa-mount">${plate(id)}${has?'<span class="wa-taken">'+icon('check')+'</span>':''}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
+    const isNext=id===lead&&!has;
+    const badge=has?`<span class="wa-taken">${icon('check')}</span>`:isNext?`<span class="wa-specimen-next">${icon('route')}</span>`:'';
+    const status=has?' aria-description="Collected"':isNext?' aria-description="Next specimen"':'';
+    return `<button type="button" class="wa-specimen-button${id===selected?' is-selected':''}${isNext?' is-next':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}"${status}><span class="wa-mount">${plate(id)}${badge}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
   }).join('')}</div></div>`;
-}
-export function specimenSheet(id,caption,body='',action=''){
-  const s=specimens[id];
-  const figure=id==='lavender'?`<button type="button" class="wa-rub-flower" aria-label="Rub the illustrated lavender sprig" data-kind="tab" data-value="rub">${plate(id)}<span class="wa-touch-tip">${icon('touch')}</span></button>`:plate(id);
-  return `<div class="wa-spread"><figure class="wa-figure">${figure}<figcaption><strong>${s.title}</strong>${stitching(id)}</figcaption></figure><div class="wa-annotation"><h3>${caption}</h3>${body}${action}</div></div>`;
 }
 export function mechanism(left,right,active,labels,control) {
   function instrument(id){
@@ -101,7 +99,11 @@ const cedarLines={
   paper:['The paper','Lay the three papers out from dawn to dusk.'],
   spark:['The spark','Finish with the spark that vanishes first.']
 };
-export function rubbings(c) {
-  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>c.inscriptions.includes(id)?`<div class="wa-rub revealed"><span class="wa-rub-symbol">${icon(id)}</span><span><strong>${name}</strong><span class="wa-rub-words">${words}</span></span>${icon('check')}</div>`:`<button type="button" class="wa-rub latent" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}"><span class="wa-rub-symbol">${icon(id)}</span><strong>${name}</strong><span class="wa-rub-verb">Rub carving ${icon('right')}</span></button>`).join('')}</div>`;
+export function rubbings(c,lead='') {
+  return `<div class="wa-rubbings">${Object.entries(cedarLines).map(([id,[name,words]])=>{
+    const symbol=`<span class="wa-rub-symbol">${icon(id)}</span>`;
+    if(c.inscriptions.includes(id))return `<div class="wa-rub revealed">${symbol}<span class="wa-rub-caption"><strong>${name}</strong><span class="wa-rub-words">${words}</span></span><span class="wa-rub-mark">${icon('check')}</span></div>`;
+    return `<button type="button" class="wa-rub latent${id===lead?' is-next':''}" aria-label="Rub the carving · ${name}" data-kind="action" data-type="rubbing" data-target="cedar" data-value="${id}">${symbol}<span class="wa-rub-caption"><strong>${name}</strong></span></button>`;
+  }).join('')}</div>`;
 }
 export function routeButton(id,label){return `<button class="wa-route game-button game-button--secondary" data-kind="track" data-value="${id}" type="button">${icon('route')}${label}</button>`;}
