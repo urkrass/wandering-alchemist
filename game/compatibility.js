@@ -4,7 +4,7 @@ import * as T from 'three';
 import {characterFrame} from './wardrobe-raster.js';
 import {canvasContactShadow} from './art/contact-shadows.js';
 import {HOUSES} from '../shared/terrain.js';
-import {riverLength,riverLevel,riverPoint,surfaceStreaks} from './art/river.js';
+import {bakeCanvasRiver,drawCanvasRiver} from './art/river-canvas.js';
 import {fountainCenter,fountainImpacts,fountainStreams,streamPoint} from './art/fountain.js';
 import {projectedHighlight} from './art/projected-highlight.js';
 import {highlightTint} from './art/interaction-highlight.js';
@@ -51,11 +51,14 @@ export function createCompatibilityWorld(canvas){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
   const point=new T.Vector3(),pointB=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(),center=new T.Vector3();
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),mouse=new T.Vector2();
-  const plates={},images={},water=surfaceStreaks();
+  const plates={},images={},rivers={};
   const ready=Promise.all([
     ...Object.entries(maps).map(async ([key,spec])=>{plates[key]=await loadPlate(spec);}),
     ...Object.entries(assets).map(async ([path,url])=>{const name=path.split('/').at(-1).slice(0,-5);images[name]=await loadImage(url);})
-  ]);
+  ]).then(()=>{
+    rivers.village=bakeCanvasRiver(plates.village,images['scenery-fresh'],depthAt);
+    rivers.workshop=bakeCanvasRiver(plates.workshop,images['scenery-workshop'],depthAt);
+  });
   let ratio=Math.min(window.devicePixelRatio||1,1.5),w=0,h=0,inside=false,elapsed=0,riverTravel=0,initialized=false;
   let chapter={},hero=null;
   const renderer={getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;resize();}};
@@ -153,32 +156,6 @@ export function createCompatibilityWorld(canvas){
     const {mask,u,v,uw,vh}=masks.get(plate);
     drawGlow(mask,rect.x+u*rect.w,rect.y+v*rect.h,uw*rect.w,vh*rect.h);
   }
-  const riverSample=new T.Vector3();
-  function drawRiver(plate,rect,pixelsPerMetre){
-    const y=riverLevel+.006;
-    function visible(along,across){
-      const {x,z}=riverPoint(along,across,riverSample);
-      const at=screen(x,y,z);
-      if(at.x<-32||at.x>w+32||at.y<-32||at.y>h+32)return null;
-      const depth=(pointB.set(x,y,z).project(plate.camera).z+1)*.5;
-      if(depthAt(plate,(at.x-rect.x)/rect.w,(at.y-rect.y)/rect.h)<depth-.0008)return null;
-      return at;
-    }
-    ctx.lineCap='round';
-    for(const streak of water){
-      const fade=.46+.54*Math.sin(elapsed*.83+streak.phase);
-      if(fade<=0)continue;
-      const drift=(riverTravel*(streak.edge?.49:1))%riverLength;
-      const along=(streak.along-drift+riverLength)%riverLength;
-      const side=streak.across+Math.sin(along*1.2+streak.phase)*.046;
-      const a=visible(along,side),b=visible(along+streak.length,side+.017);
-      if(!a||!b)continue;
-      ctx.strokeStyle='rgba(195,235,214,'+((streak.edge?.42:.29)*fade)+')';
-      ctx.lineWidth=Math.max(.68,pixelsPerMetre*(streak.edge?.027:.020));
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-    }
-    ctx.lineCap='butt';
-  }
   const fountainPoint=new T.Vector3();
   function drawFountain(plate,rect,pixelsPerMetre){
     const center=screen(fountainCenter.x,.9,fountainCenter.z);
@@ -232,14 +209,14 @@ export function createCompatibilityWorld(canvas){
     }
   }
   function render(){
-    const plate=plates[inside?'workshop':'village'];if(!plate)return;
+    const edition=inside?'workshop':'village',plate=plates[edition];if(!plate)return;
     const pxPerMetre=h/(2*camera.top),at=screen(plate.x,.28,plate.z);
     const rect={x:at.x-plate.halfWidth*pxPerMetre,y:at.y-plate.halfHeight*pxPerMetre,w:2*plate.halfWidth*pxPerMetre,h:2*plate.halfHeight*pxPerMetre};
     ctx.fillStyle='#c5ded9';ctx.fillRect(0,0,w,h);
     ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);
     const waters=images['scenery-'+(inside?'workshop':chapter.complete?'festival':chapter.tide==='open'?'open':'fresh')];
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
-    drawRiver(plate,rect,pxPerMetre);
+    drawCanvasRiver(ctx,rivers[edition],rect,riverTravel,w,h);
     drawFountain(plate,rect,pxPerMetre);
     drawPropGlow(plate,rect);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
@@ -252,6 +229,15 @@ export function createCompatibilityWorld(canvas){
   }
   return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
     setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
-    dispose(){scene.clear();for(const k of Object.keys(images))delete images[k];for(const k of Object.keys(plates))delete plates[k];scratch.width=scratch.height=0;}
+    dispose(){
+      scene.clear();
+      for(const k of Object.keys(images))delete images[k];
+      for(const k of Object.keys(plates))delete plates[k];
+      for(const {tiles,rocks} of Object.values(rivers)){
+        for(const {loop} of tiles)for(const frame of loop)frame.width=frame.height=0;
+        for(const {canvas} of rocks)canvas.width=canvas.height=0;
+      }
+      scratch.width=scratch.height=0;
+    }
   };
 }

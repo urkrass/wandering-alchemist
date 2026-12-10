@@ -5,7 +5,7 @@ import {newActor} from './presentation.js';
 import {characterFrame} from './wardrobe-raster.js';
 
 const colors={
-  water:'#3c8f90',shallows:'#73b1a6',grass:'#acc39e',path:'#ded8b9',
+  water:'#3a777e',shallows:'#689a88',grass:'#acc39e',path:'#ded8b9',
   wood:'#aa805a',edge:'#795639',cream:'#efd9a9'
 };
 const sun=[-.60,.72,.36];
@@ -231,6 +231,19 @@ const cameraShots=[
   {eye:[.81,2.27,6.68],look:[0,1.53,-.18],drift:[-.21,-.13,-.36],fov:42}
 ];
 
+// The landing uses local coordinates rather than the world river mesh. Keep
+// broad highlights, fast details and edge ribbons in three inexpensive paths.
+const landingCurrent=[
+  {speed:.32,colour:'rgba(160,208,189,.24)',width:2,count:19,z:(i,v)=>-.81+2.84*v,length:1.04},
+  {speed:.66,colour:'rgba(207,226,195,.38)',width:.92,count:27,z:(i,v)=>-.77+2.73*v,length:.55},
+  {speed:.28,colour:'rgba(219,234,209,.51)',width:.91,count:17,z:(i,v)=>i%2===0?-1.01+v*.09:2.14-v*.11,length:.44}
+].map(({count,z,length,...group},band)=>({
+  ...group,marks:Array.from({length:count},(_,i)=>{
+    const seed=i+band*43,v=.5+.5*Math.sin(seed*19.491+3.1);
+    return {x:(i*3.89+v*2.4+band*8.6)%23,z:z(i,v),length:length*(.36+v*.86),phase:seed*2.23};
+  })
+}));
+
 export function createOpeningFallback(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw new Error('Opening canvas unavailable');
@@ -294,13 +307,20 @@ export function createOpeningFallback(canvas){
     ctx.lineWidth=weight;ctx.strokeStyle=color;ctx.stroke();
   }
   function current(time){
-    for(let i=0;i<75;i++){
-      const z=-1.07+(i*1.714%3.23),x=((i*7.541+time*.39)%16)-8;
-      const a=[x,-.031,z],b=[x+.22+((i*1.1)%3)*.16,-.031,z+.025];
-      if(cameraPoint(a)[2]<.1||cameraPoint(b)[2]<.1)continue;
-      const alpha=.14+.13*Math.sin(i*1.61+time*2.2)**2;
-      stroke([project(a),project(b)],'rgba(206,241,222,'+alpha+')',Math.max(.6,height/600*1.25));
+    ctx.lineCap='round';
+    for(const {speed,colour,width:weight,marks} of landingCurrent){
+      ctx.beginPath();ctx.strokeStyle=colour;ctx.lineWidth=Math.max(.53,height/600*weight);
+      for(const mark of marks){
+        const x=(mark.x+time*speed)%23-11.5;
+        const swell=.08*Math.sin(mark.phase+x*.68),length=mark.length*(.74+.26*Math.sin(mark.phase+time*1.35));
+        const z=mark.z+swell*.32;
+        const a=cameraPoint([x,-.031,z]), b=cameraPoint([x+length*.55,-.031,z+swell]), c=cameraPoint([x+length,-.031,z+swell*.4]);
+        if(Math.min(a[2],b[2],c[2])<.1)continue;
+        ctx.moveTo(...pixels(a));ctx.quadraticCurveTo(...pixels(b),...pixels(c));
+      }
+      ctx.stroke();
     }
+    ctx.lineCap='butt';
   }
   function letter({rim}){
     stroke([...rim.map(project),project(rim[0])],'#ac966d',Math.max(.65,height/530));
@@ -371,7 +391,7 @@ export function createOpeningFallback(canvas){
         return project([x,-.036,.68+x*.08+.73*Math.sin(a)]);
       });
       path(hullShadow);
-      ctx.fillStyle='#296b6d';
+      ctx.fillStyle='#315e62';
       ctx.fill();
       drawFaces(set.scenery);
       const wave=reduced?0:time;

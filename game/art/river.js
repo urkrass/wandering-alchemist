@@ -28,19 +28,3 @@ export function riverPoint(along,across,out){
   out.z=s.z+s.dz*t+nz*across;
   return out;
 }
-
-export function surfaceStreaks(){
-  const streaks=[];
-  for(let i=0;i<Math.floor(riverLength/.7);i++){
-    const variation=.5+.5*Math.sin(i*57.63);
-    const across=1.17*Math.sin(i*21.03);
-    streaks.push({along:i*.7+variation*.58, across, length:.13+variation*.31, phase:i*1.77});
-  }
-  for(let i=0;i<Math.floor(riverLength/1.8);i++){
-    const variation=.5+.5*Math.sin(i*75.41);
-    const side=i%2===0?-1:1;
-    streaks.push({along:i*1.8+variation*.7, across:side*(1.37+variation*.18),
-      length:.18+variation*.36, phase:i*2.13, edge:true});
-  }
-  return streaks;
-}

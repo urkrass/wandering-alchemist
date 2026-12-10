@@ -6,6 +6,7 @@ import {workshop,fountain,market,garden,sluice,liftBasket,furnishings,interior} 
 import {landscapeDressing,flowersEnding,diegeticSign,villageEdges,backdrop} from './art/dressing.js';
 import {tree} from './art/foliage.js';
 import {landscape} from './art/landscape.js';
+import {makeRiverStones} from './art/river-stones.js';
 import {makeFountainWater} from './art/fountain.js';
 import {attachContactShadows} from './art/contact-shadows.js';
 import {HOUSES,TREES} from '../shared/terrain.js';
@@ -26,7 +27,8 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
   const rim=new T.DirectionalLight(0xd0e9ff,.38);rim.position.set(12,14,-18);
   scene.add(sun,sun.target,skylight,rim);
   const camera=new T.OrthographicCamera(-18,18,10,-10,.1,170);
-  const materials=surfaceMaterials(),land=landscape(scene,renderer,!plates);
+  const materials=surfaceMaterials(),land=landscape(scene,renderer,{withGround:!plates,compact:economical&&!bake,plateLighting:plates});
+  const riverStones=makeRiverStones(scene,materials);
   const built=new T.Group();scene.add(built);const roofs=[];
   const fountainWater=bake?null:makeFountainWater({cached:plates});
   if(fountainWater)scene.add(fountainWater.group);
@@ -61,7 +63,7 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
   const contacts=!bake&&!cinematic?attachContactShadows(scene):null;
   if(bake){
     scene.traverse(o=>o.layers.set(1));
-    for(const obj of [land.water,flowers,basket,flask,cork,swifts,pollen]) obj.traverse(o=>o.layers.set(0));
+    for(const obj of [land.water,riverStones,flowers,basket,flask,cork,swifts,pollen]) obj.traverse(o=>o.layers.set(0));
     scene.traverse(o=>{if(o.isLight)o.layers.enable(0);});camera.layers.enable(1);
   }
   let insideShop=false,previousInterior=false;
