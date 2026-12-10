@@ -6,10 +6,7 @@
   --hud-right:max(var(--hud-gap),env(safe-area-inset-right));
   --hud-top:max(var(--hud-gap),env(safe-area-inset-top));
   --hud-foot:max(14px,env(safe-area-inset-bottom));
-  --hud-plaque-shadow:inset 0 -2px 0 var(--ui-sand),0 2px 5px var(--ui-shadow);
-  --hud-glaze-hover:color-mix(in srgb,var(--ui-teal) 91%,var(--ui-glaze));
-  --hud-glaze-shine:color-mix(in srgb,var(--ui-cream) 22%,transparent);
-  --hud-glaze-rim:color-mix(in srgb,var(--ui-teal-dark) 72%,transparent);
+  --hud-ink-wash:color-mix(in srgb,var(--ui-teal-dark) 94%,transparent);
   pointer-events:none;
   color:var(--ui-ink);
   font-family:var(--ui-font,system-ui,sans-serif);
@@ -20,56 +17,51 @@
   top:var(--hud-top);
   left:var(--hud-left);
   max-width:min(366px,46vw);
-  padding:10px 14px 12px;
-  border:1px solid var(--ui-line);
-  border-inline-start:4px solid var(--ui-clay);
+  padding:10px 14px 11px;
   border-radius:var(--ui-radius);
   background:var(--ui-glaze);
-  box-shadow:var(--hud-plaque-shadow);
+  box-shadow:var(--ui-float-shadow);
 }
 .chapter-id{
   display:flex;
   align-items:center;
-  gap:6px;
-  margin-bottom:4px;
-  color:var(--ui-clay);
+  gap:5px;
+  margin-bottom:3px;
+  color:var(--ui-teal);
   font-size:12px;
-  font-weight:720;
+  font-weight:630;
   line-height:16px;
 }
 .chapter-id i svg{width:15px;height:15px}
-#objective{font-size:15px;font-weight:570;line-height:1.32;text-wrap:pretty}
+#objective{font-size:15px;font-weight:560;line-height:1.32;text-wrap:pretty}
 
 .hud-tools{
   top:var(--hud-top);
   right:var(--hud-right);
   display:flex;
   align-items:center;
-  gap:3px;
-  padding:3px;
-  border:1px solid var(--ui-teal-dark);
+  padding:3px 4px;
   border-radius:var(--ui-radius);
-  background:var(--ui-teal-dark);
-  box-shadow:0 2px 5px var(--ui-shadow);
+  background:var(--hud-ink-wash);
+  box-shadow:var(--ui-float-shadow);
 }
 .hud-tools button{
   display:inline-flex;
   align-items:center;
   justify-content:center;
   gap:6px;
-  height:42px;
-  min-width:42px;
-  padding:0 10px;
-  border:1px solid var(--hud-glaze-shine);
+  height:44px;
+  min-width:44px;
+  padding:0 11px;
+  border:0;
   border-radius:9px;
-  background:var(--ui-teal);
-  box-shadow:inset 0 -2px 0 var(--hud-glaze-rim);
+  background:transparent;
   color:var(--ui-cream);
-  font:680 13px/18px var(--ui-font,system-ui,sans-serif);
-  transition:background-color .16s ease,box-shadow .16s ease;
+  font:650 13px/18px var(--ui-font,system-ui,sans-serif);
+  transition:background-color .14s ease;
 }
-.hud-tools button:hover{background:var(--hud-glaze-hover)}
-.hud-tools button:active{background:var(--ui-teal-dark);box-shadow:inset 0 2px 2px var(--ui-shadow)}
+.hud-tools button:hover{background:color-mix(in srgb,var(--ui-cream) 12%,transparent)}
+.hud-tools button:active{background:color-mix(in srgb,var(--ui-cream) 19%,transparent)}
 .hud-tools button:focus-visible{outline:2px solid var(--ui-cream);outline-offset:-4px}
 .hud-tools i svg{width:18px;height:18px}
 
@@ -77,10 +69,9 @@
   right:var(--hud-right);
   bottom:var(--hud-foot);
   padding:7px 11px 8px;
-  border:1px solid var(--ui-line);
   border-radius:10px;
   background:var(--ui-paper);
-  box-shadow:var(--hud-plaque-shadow);
+  box-shadow:var(--ui-float-shadow);
   color:var(--ui-ink);
   font:600 12px/16px var(--ui-font,system-ui,sans-serif);
 }
@@ -91,29 +82,29 @@
 }
 #interact kbd{
   display:grid;place-items:center;width:25px;height:25px;padding:0;
-  border:1px solid var(--ui-line);border-radius:8px;
-  background:var(--ui-paper);box-shadow:var(--hud-plaque-shadow);
+  border-radius:8px;
+  background:var(--ui-glaze);box-shadow:var(--ui-float-shadow);
   font:710 13px/1 var(--ui-font,system-ui,sans-serif);
   transition:background-color .16s ease;
 }
-#interact:hover kbd,#interact:focus-visible kbd{background:var(--ui-glaze)}
-#interact:active kbd{background:var(--ui-sand);box-shadow:inset 0 2px 2px var(--ui-shadow)}
+#interact:hover kbd,#interact:focus-visible kbd{background:var(--ui-paper)}
+#interact:active kbd{background:var(--ui-sand)}
 #interact:focus-visible{outline-offset:-3px}
 #play.folio-open #interact,#play:has(.wa-chapter:not([hidden])) #interact,body:has(#sheet[open]) #interact{visibility:hidden}
 
 #caption{
   left:50%;bottom:30px;transform:translateX(-50%);
   width:max-content;max-width:min(660px,84vw);padding:8px 14px 9px;
-  border:1px solid var(--hud-glaze-shine);border-radius:12px;
-  background:var(--ui-teal-dark);box-shadow:0 2px 5px var(--ui-shadow);
+  border-radius:12px;
+  background:var(--hud-ink-wash);box-shadow:var(--ui-float-shadow);
   color:var(--ui-cream);text-align:center;
   font:450 15px/1.45 var(--ui-font,system-ui,sans-serif);
 }
 #toasts{
   top:108px;left:var(--hud-left);max-width:min(330px,calc(100% - 32px));
-  border-radius:10px;border-inline-start:3px solid var(--ui-brass);
+  border-radius:10px;
   padding:9px 12px;background:var(--ui-teal-dark);color:var(--ui-cream);
-  box-shadow:0 2px 5px var(--ui-shadow);
+  box-shadow:var(--ui-float-shadow);
   font:500 14px/20px var(--ui-font,system-ui,sans-serif);
 }
 #toasts:empty{display:none}
@@ -121,11 +112,11 @@
 
 @media(max-width:700px){
   #hud{--hud-gap:8px;--hud-foot:max(8px,env(safe-area-inset-bottom))}
-  #heading{padding:7px 9px 8px;max-width:calc(100% - var(--hud-left) - var(--hud-right) - 141px);border-radius:12px}
+  #heading{padding:8px 11px 9px;max-width:calc(100% - var(--hud-left) - var(--hud-right) - 146px);border-radius:12px}
   #objective{font-size:13px;line-height:1.32}
   .chapter-id{font-size:11px;margin-bottom:2px}
-  .hud-tools{padding:2px;gap:2px;border-radius:12px}
-  .hud-tools button{width:42px;height:42px;min-width:42px;padding:0}
+  .hud-tools{padding:2px 3px;border-radius:12px}
+  .hud-tools button{width:44px;padding:0}
   .hud-tools button span{display:none}
   #party{padding:5px 9px 6px}
   #caption{bottom:24px;font-size:14px}

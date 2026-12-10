@@ -9,10 +9,9 @@
   box-sizing: border-box;
   display: none;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--ui-cream) 68%, transparent);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ui-teal-dark) 76%, transparent);
-  box-shadow: 0 1px 5px var(--ui-shadow), inset 0 0 0 3px color-mix(in srgb, var(--ui-cream) 12%, transparent);
+  background: color-mix(in srgb, var(--ui-teal-dark) 84%, transparent);
+  box-shadow: var(--ui-float-shadow);
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -29,10 +28,8 @@
   width: 36%;
   height: 36%;
   box-sizing: border-box;
-  border: 1px solid var(--ui-cream);
   border-radius: 50%;
-  background: var(--ui-sand);
-  box-shadow: inset 0 -2px 0 var(--ui-line),0 1px 3px var(--ui-shadow);
+  background: var(--ui-paper);
   transform: translate3d(var(--stick-x), var(--stick-y), 0);
   transition: transform 140ms ease-out;
   pointer-events: none;

@@ -7,7 +7,7 @@ Open **Choose your traveller** from the title, or **Dress your traveller** in th
 * Drag a piece from the shelf onto the traveller to try it on. A tap or click also equips it. With a keyboard, use Tab to reach the shelf and the arrow keys to choose a piece.
 * Undo reverses a change. **Wear this outfit** saves the selection. The back arrow or Escape discards unconfirmed changes.
 
-Desktop gives the character its own stage beside the wardrobe. A compact screen stacks the stage above a three-piece tray that can be reached with a thumb. The stage supports direct picking against the animated character mesh with both WebGL and Canvas2D. Pose, rotation and bone attachments are shared between the renderers. The studio shares the game's glazed teal controls, plaster panels and brass trim.
+Desktop gives the character its own stage beside the wardrobe. A compact screen stacks the stage above a three-piece tray that can be reached with a thumb. The stage supports direct picking against the animated character mesh with both WebGL and Canvas2D. Pose, rotation and bone attachments are shared between the renderers. The studio shares the game's glazed teal controls and plaster panels.
 
 The Wayfarer, Archivist and Boatwright use the existing Rogue, Mage and Barbarian rigs. The mantle, embroidered sprig, hats, satchel, field book and roll are original geometry attached to the animated head and chest bones. The wool weave and brass trim were made for this release. The shelf illustrations were rendered from the same character and equipment models. The sunlit fitting studio is a Blender scene, lit and rendered in Cycles. [Studio source](../game/wardrobe-art/studio-material.py) · [Cast provenance and licences](assets.md)
 

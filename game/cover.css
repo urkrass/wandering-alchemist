@@ -7,15 +7,14 @@
   width:100%;max-width:1760px;min-height:76px;flex:none;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:12px clamp(20px,4vw,68px);
-  border-bottom:1px solid color-mix(in srgb,var(--ui-line) 50%,transparent);
 }
 .game-brand,.cover-header nav,.cover-tool,.chapter-meta,.chapter-meta>span,.cover-actions,.cover-wardrobe{display:flex;align-items:center}
 .game-brand{gap:12px;font:400 clamp(16px,1.6vw,25px)/1.2 var(--ui-display);letter-spacing:-.02em;color:var(--ui-teal-dark)}
-.game-brand>i{width:38px;height:38px;color:var(--ui-cream);background:var(--ui-teal);border:1px solid var(--ui-teal-dark);border-radius:10px;box-shadow:inset 0 1px #ffffff36,0 2px var(--ui-teal-dark)}
+.game-brand>i{width:38px;height:38px;color:var(--ui-cream);background:var(--ui-teal);border-radius:11px}
 .game-brand>i svg{width:24px;height:24px}
 .cover-header nav{gap:8px}
-.cover-tool{justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid transparent;border-radius:9px;background:transparent;font:650 14px/1.2 var(--ui-font);color:var(--ui-teal-dark);text-decoration:none}
-.cover-tool:hover,.cover-wardrobe:hover{background:var(--ui-glaze);border-color:var(--ui-line)}
+.cover-tool{justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;font:650 14px/1.2 var(--ui-font);color:var(--ui-teal-dark);text-decoration:none}
+.cover-tool:hover,.cover-wardrobe:hover{background:var(--ui-glaze)}
 .cover-tool svg{width:16px;height:16px}
 .chapter-select {
   flex:1;min-height:530px;width:100%;max-width:1760px;display:grid;
@@ -25,7 +24,7 @@
 .cover-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(18px,5.5vw,104px);padding-right:clamp(12px,2vw,36px)}
 .chapter-meta{gap:15px;margin:0 0 clamp(18px,2.5vh,30px);font:650 14px/20px var(--ui-font);color:var(--ui-brass-ink)}
 .chapter-meta>span{gap:6px}
-.chapter-meta>span+span{border-left:1px solid var(--ui-line);padding-left:14px;color:var(--ui-muted)}
+.chapter-meta>span+span{color:var(--ui-muted)}
 .chapter-meta i svg{width:17px;height:17px}
 .cover-copy h1{font:400 clamp(56px,7.52vw,132px)/.93 var(--ui-display);letter-spacing:-.06em;margin:0;color:var(--ui-teal-dark)}
 .cover-intro{font:450 clamp(16px,1.25vw,22px)/1.5 var(--ui-font);max-width:35ch;margin:clamp(19px,3vh,32px) 0 0;color:var(--ui-muted)}
@@ -34,14 +33,14 @@
 .cover-actions svg{width:18px;height:18px}
 #boot-status{margin:6px 0;font:600 14px/1.4 var(--ui-font);color:var(--ui-clay)}
 #boot-status:empty{display:none}
-.cover-wardrobe {margin-top:clamp(20px,4.8vh,60px);gap:11px;padding:5px 10px 5px 5px;background:transparent;border:1px solid color-mix(in srgb,var(--ui-line) 72%,transparent);border-radius:12px;text-align:left}
-.traveller-portrait{display:grid;place-items:center;background:var(--ui-sand);width:46px;height:46px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ui-line) 55%,transparent);border-radius:8px}
+.cover-wardrobe{margin-top:clamp(20px,4.8vh,60px);gap:11px;padding:5px 10px 5px 5px;background:transparent;border:0;border-radius:12px;text-align:left}
+.traveller-portrait{display:grid;place-items:center;background:color-mix(in srgb,var(--ui-sand) 60%,var(--ui-glaze));width:46px;height:46px;overflow:hidden;border-radius:10px}
 .traveller-portrait img{width:100%;height:100%;object-fit:contain}
 .wardrobe-entry {display:grid;line-height:1.4}
 .wardrobe-entry strong{font-size:14px;font-weight:680}
 #equipped-name{font-size:12px;color:var(--ui-muted)}
 .cover-wardrobe>i{margin:0 4px 0 8px;color:var(--ui-brass-ink)}
-.frontispiece{min-width:0;border:1px solid var(--ui-line);border-radius:22px;background:var(--ui-sand) url('./art/chapter-village.webp') center/cover no-repeat;box-shadow:inset 0 0 0 1px #fff7e84d,0 3px 0 #c1ad8861}
+.frontispiece{min-width:0;border-radius:24px;background:var(--ui-sand) url('./art/chapter-village.webp') center/cover no-repeat;box-shadow:var(--ui-float-shadow)}
 @media(min-width:1600px){.chapter-select{max-height:1020px;margin:auto 0}}
 @media(max-width:740px) and (min-height:520px) {
  .cover-header{min-height:64px;padding:8px 15px}

@@ -42,6 +42,7 @@ export function createPocketMap({hud,onFullMap}){
   }
   const heading=hud.querySelector('#heading'),toolbar=hud.querySelector('.hud-tools'),caption=hud.querySelector('#caption');
   function layout(){
+    if(panel.hidden)return;
     const bounds=hud.getBoundingClientRect(),panelBounds=panel.getBoundingClientRect();
     width=bounds.width;height=bounds.height;
     const intersect=rect=>rect.width>0&&rect.right>panelBounds.left&&rect.left<panelBounds.right;
@@ -70,8 +71,10 @@ export function createPocketMap({hud,onFullMap}){
     target=options.find(o=>o.key===selected)||options[0]||null;
   };
   function update({chapter,player,party,playerId,now,blocked:isBlocked}){
+    const wasHidden=panel.hidden;
     blocked=isBlocked;panel.hidden=blocked;
     if(blocked){arrow.hidden=true;linger=0;return;}
+    if(wasHidden)layout();
     options=questStops(chapter,playerId,party,now);
     const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
     if(nextSignature!==signature){manual=null;signature=nextSignature;}

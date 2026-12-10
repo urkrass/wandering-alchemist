@@ -31,14 +31,12 @@
   padding-bottom:max(26px,env(safe-area-inset-bottom));
 }
 .opening-caption{
-  grid-column:2;margin:0;padding:10px 16px;background:#15383ced;border:1px solid #b47b3478;border-radius:10px;
+  grid-column:2;margin:0;padding:11px 17px;background:#15383ced;border-radius:12px;
   text-align:center;text-wrap:pretty;font:520 clamp(16px,2vw,22px)/1.4 var(--ui-font);
 }
 .opening-cinematic .game-button{white-space:nowrap}
-.opening-cinematic .game-button--quiet{
-  background:#15383ce8;color:var(--ui-cream);border:1px solid #fff5df83;border-bottom:2px solid var(--ui-brass);
-}
-.opening-cinematic .game-button--quiet:hover{background:var(--ui-teal);border-color:var(--ui-cream)}
+.opening-cinematic .game-button--quiet{background:#15383ce8;color:var(--ui-cream)}
+.opening-cinematic .game-button--quiet:hover{background:var(--ui-teal)}
 .opening-cinematic button:focus-visible{outline:2px solid var(--ui-cream);outline-offset:3px}
 .opening-skip{justify-self:end}
 @media(max-width:720px){

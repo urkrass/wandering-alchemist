@@ -3,21 +3,13 @@
   right:var(--hud-right,16px);
   width:176px;
   overflow:hidden;
-  border:1px solid var(--ui-line);
-  border-radius:12px;
-  background:var(--ui-paper);
-  box-shadow:var(--hud-plaque-shadow);
-  color:var(--ui-ink);
+  border-radius:var(--ui-radius);
+  background:var(--ui-teal);
+  box-shadow:var(--ui-float-shadow);
+  color:var(--ui-cream);
   font-family:var(--ui-font,system-ui,sans-serif);
 }
 .pocket-bar,.pocket-bearing{display:flex;align-items:center}
-.pocket-bar{
-  border-bottom:1px solid var(--ui-teal-dark);
-  background:var(--ui-teal);
-  color:var(--ui-cream);
-  box-shadow:inset 0 -2px 0 var(--hud-glaze-rim);
-}
-.pocket-folded .pocket-bar{border-bottom:0}
 .pocket-plan button{
   display:inline-flex;
   align-items:center;
@@ -28,9 +20,9 @@
   color:inherit;
   cursor:pointer;
 }
-.pocket-bar button:hover{background:var(--hud-glaze-hover)}
-.pocket-bar button:active{background:var(--ui-teal-dark)}
-.pocket-bar button:focus-visible{outline:2px solid var(--ui-cream);outline-offset:-3px}
+.pocket-plan button:hover{background:color-mix(in srgb,var(--ui-teal) 87%,var(--ui-cream))}
+.pocket-plan button:active{background:var(--ui-teal-dark)}
+.pocket-plan button:focus-visible{outline:2px solid var(--ui-cream);outline-offset:-3px}
 .pocket-fold{
   flex:1;
   gap:6px;
@@ -42,8 +34,7 @@
 .pocket-fold svg:first-child{width:16px}
 .pocket-fold svg:last-child{margin-left:auto}
 .pocket-folded .pocket-fold svg:last-child{transform:rotate(180deg)}
-.pocket-expand,.pocket-next{width:42px;flex:none}
-.pocket-plan .pocket-expand{border-inline-start:1px solid var(--hud-glaze-shine)}
+.pocket-expand,.pocket-next{width:44px;flex:none}
 .pocket-folded{width:157px}
 .pocket-chart{width:100%;max-height:var(--chart-room,100dvh)}
 .pocket-chart .chart-itinerary.route-overlay{stroke-width:5}
@@ -52,21 +43,17 @@
 .pocket-friends circle{r:6;fill:var(--ui-clay);stroke:var(--chart-halo);stroke-width:2}
 .pocket-dest circle:first-child{fill:var(--chart-route);stroke:var(--chart-halo);stroke-width:2.5}
 .pocket-dest circle:last-child{fill:var(--ui-cream)}
-.pocket-bearing{min-height:42px;padding-inline-start:10px;gap:5px;border-top:1px solid var(--ui-line)}
+.pocket-bearing{min-height:42px;padding-inline-start:10px;gap:5px}
 .pocket-track-label{font-size:12px;font-weight:680;line-height:1.2}
 .pocket-range{
   margin-left:auto;
   margin-right:8px;
-  color:var(--ui-muted);
+  color:color-mix(in srgb,var(--ui-cream) 77%,var(--ui-teal));
   white-space:nowrap;
   font-size:11px;
   font-variant-numeric:tabular-nums;
 }
 .pocket-range:has(+button:not([hidden])){margin-right:0}
-.pocket-plan .pocket-next{color:var(--ui-teal);border-inline-start:1px solid var(--ui-line)}
-.pocket-next:hover{background:var(--ui-glaze)}
-.pocket-next:active{background:var(--ui-sand)}
-.pocket-next:focus-visible{outline:2px solid var(--ui-brass-ink);outline-offset:-3px}
 
 .quest-compass{position:absolute;left:0;top:0;width:22px;height:22px;pointer-events:none;line-height:0;will-change:transform}
 .quest-compass svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}

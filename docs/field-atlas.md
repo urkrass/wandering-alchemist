@@ -15,21 +15,22 @@ A class can enter the village solo or gather a room of four. Once inside, the pl
 
 | Colour | Hex | Role |
 | --- | --- | --- |
-| Warm plaster | `#F6EDDB` | Main sheets and secondary actions |
-| Ivory glaze | `#FFF7E8` | Raised control faces and bright edges |
+| Warm plaster | `#F6EDDB` | Main sheets |
+| Ivory glaze | `#FFF7E8` | Objective plaque, interaction key and detail surfaces |
 | Sand | `#E5D7BD` | Recessed trays and tracks |
+| Soft sand | `#EADFC9` | Secondary buttons and tabs |
 | Glazed teal | `#23545A` | Main actions, active selections and routes |
-| Deep teal | `#15383C` | Button rims and dark surfaces |
+| Deep teal | `#15383C` | HUD controls and dark overlays |
 | Terracotta | `#9E4434` | Physical workshop actions and warnings |
 | Aged brass | `#B47B34` | Waypoints, focal details and hardware |
 | Dark brass | `#805218` | Focus outlines and small labels on light surfaces |
 | Ink | `#182D2E` | Text |
 
-Action buttons have a softly rounded face and a thicker lower rim. They settle one pixel when pressed. Quiet actions use a flat inset, and a deeper clay colour marks destructive confirmations. Selected items carry text, a check or an outline alongside colour. Sliders, tabs and buttons are built with native HTML controls. Overpass and the styles ship offline. [Styles](../game/style.css)
+Action buttons have a softly rounded face and settle one pixel when pressed. Quiet actions respond with a soft fill on hover, and a deeper clay colour marks destructive confirmations. Panels use spacing, colour and a soft shadow to separate them from the village. Selected items carry text or a check alongside colour, and keyboard focus has a visible outline. Sliders, tabs and buttons are built with native HTML controls. Overpass and the styles ship offline. [Styles](../game/style.css)
 
 ## Visual decisions
 
-The HUD pairs a plaster objective plaque with a compact row of glazed controls. The folio and wardrobe carry the same materials into larger panels. The wardrobe lets a player choose a part on the model while keeping the corresponding catalogue within reach.
+The HUD pairs an ivory objective plaque with a shared teal surface for the map, folio and settings controls. The folio and wardrobe carry the same palette into larger panels. The wardrobe lets a player choose a part on the model while keeping the corresponding catalogue within reach.
 
 The title opens on the playable village. After completing the solo chapter, returning players see the bottle they blended. The perfume still is built from a hollow, fluted glass bottle, a separate liquid mesh, lavender stems and a two-sided orange peel. [Render source](../scripts/render-chapter-cover.py)
 

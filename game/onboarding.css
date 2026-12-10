@@ -1,7 +1,7 @@
 .controls-coach {
   position:absolute;left:16px;top:90px;width:min(264px,calc(100% - 218px));
-  padding:12px 15px 11px;border:1px solid var(--ui-line);border-radius:var(--ui-radius);
-  box-shadow:var(--hud-plaque-shadow);
+  padding:13px 16px 12px;border-radius:var(--ui-radius);
+  box-shadow:var(--ui-float-shadow);
   background:var(--ui-paper);color:var(--ui-ink);
   font-family:var(--ui-font,system-ui,sans-serif);pointer-events:none;
 }
@@ -10,7 +10,7 @@
 .controls-coach header,.controls-coach footer,.cc-shortcuts{display:flex;align-items:center;gap:6px}
 .controls-coach header{justify-content:space-between;margin-bottom:8px}
 .cc-figure{
-  display:grid;place-items:center;width:53px;height:40px;border:1px solid var(--ui-line);
+  display:grid;place-items:center;width:53px;height:40px;
   border-radius:9px;background:var(--ui-sand);color:var(--ui-teal-dark);
 }
 .cc-figure svg{display:block;width:39px;height:28px}

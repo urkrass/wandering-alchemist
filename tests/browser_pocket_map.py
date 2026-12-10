@@ -48,6 +48,16 @@ def check_map(page, width, height, url):
     expect(page.locator('#sheet[open]')).to_be_visible()
     expect(page.locator('.village-chart .chart-aerial')).to_have_attribute('href', plate)
     expect(arrow).to_be_hidden()
+    if width == 390:
+        expect(panel).to_have_attribute('hidden', '')
+        page.set_viewport_size({'width': 320, 'height': 568})
+        page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+        page.locator('#dismiss').click()
+        expect(panel).to_be_visible()
+        toolbar = page.locator('.hud-tools').bounding_box()
+        assert panel.bounding_box()['y'] >= toolbar['y'] + toolbar['height']
+        page.get_by_role('button', name='Field folio').click(timeout=5000)
+        expect(page.get_by_role('heading', name='The field folio')).to_be_visible()
     if not small:
         page.locator('button[data-place="perfumer"]').click()
         expect(page.locator('.wa-exit')).to_be_visible(timeout=45000)
