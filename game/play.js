@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createWorld} from './world.js';
 import {createPocketMap} from './pocket-map.js';
+import {createTouchJoystick} from './touch-joystick.js';
 import {newActor,openSound} from './presentation.js';
 import {readOutfit,outfitKey} from './wardrobe-state.js';
 import {createChapter} from './chapter.js';
@@ -25,7 +26,7 @@ const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','Ar
 function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
 
 export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd,openingShown=false}) {
-  const canvas=$('#village'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
+  const canvas=$('#village'),hud=$('#hud'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
   let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,hudTime=0;
@@ -79,7 +80,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const reduceInteractionMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let highlightStart=0;
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
-  function stopWalking(){route=[];approach=null;openGlasswareOnArrival=false;keys.clear();player.animation='idle';}
+  function clearRoute(){route=[];approach=null;openGlasswareOnArrival=false;}
+  function stopWalking(){clearRoute();keys.clear();joystick.reset();player.animation='idle';}
   function caption(id,words){
     if(dead)return;
     clearTimeout(subTimer);const box=$('#caption');box.textContent=words||'';box.hidden=!words;
@@ -132,12 +134,14 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }catch{physical?.hide();folio.openSite('still');toast('The close-up could not open. You can still blend using the folio.');}
     finally{benchLoading=false;}
   }
-  const pocket=createPocketMap({hud:$('#hud'),onFullMap:onMap});
+  const pocket=createPocketMap({hud,onFullMap:onMap});
   const folio=createChapter({
     onTrack:pocket.track,onWalk:id=>walkToSite(id,id==='still'&&!world.compatibility),
     mount:$('#chapter-root'),send,voice:caption,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
   });
+  const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
+  const joystick=createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute});
   function projectInteraction(site,above=false){
     const actor=folk[npcIds.indexOf(idsForSite[site.id])]?.root;
     if(actor){
@@ -271,7 +275,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   window.addEventListener('pagehide',autosave,wiring);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopWalking();autosave();}},wiring);
   canvas.addEventListener('pointerdown',event=>{
-    if(isModal()||folio.isOpen||disconnected||event.button!==0)return;
+    if(controlsBlocked()||event.button!==0||(event.pointerType==='touch'&&!event.isPrimary))return;
     canvas.focus();
     const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
     let intended=null,min=24;
@@ -285,14 +289,19 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const hit=world.screenToGround(event.clientX,event.clientY);if(hit)walkTo(hit.x,hit.z);
   },wiring);
   function movement(dt) {
-    let dx=0,dz=0;
+    let dx=0,dz=0,effort=1;
     const pressed=(...codes)=>codes.some(c=>keys.has(c));
-    const horizontal=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
-    const vertical=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown'));
+    let horizontal=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
+    let vertical=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown'));
+    if(!horizontal&&!vertical){
+      horizontal=joystick.x;vertical=-joystick.y;
+      effort=Math.min(1,Math.hypot(horizontal,vertical));
+    }
     if(horizontal||vertical){
       world.camera.getWorldDirection(facingForward);facingForward.y=0;facingForward.normalize();
       dx=vertical*facingForward.x-horizontal*facingForward.z;dz=vertical*facingForward.z+horizontal*facingForward.x;
     }else if(route.length){
+      effort=1;
       while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
       if(approach){
         const site=sites.find(s=>s.id===approach);
@@ -307,7 +316,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const length=Math.hypot(dx,dz),mode=pressed('ShiftLeft','ShiftRight')?'run':'walk';
     const previousX=player.x,previousZ=player.z;
     if(length>.001){
-      const dist=Math.min(pace[mode]*dt,route.length?length:Infinity);
+      const dist=Math.min(effort*pace[mode]*dt,route.length?length:Infinity);
       const x=player.x+dx/length*dist,z=player.z+dz/length*dist;
       if(clearSegment(player.x,player.z,x,z)){player.x=x;player.z=z;}
       else if(clearSegment(player.x,player.z,x,player.z))player.x=x;
@@ -334,8 +343,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       frameWindow=0;lowFrames=0;
     }
     let distance=0;
-    if(!isModal()&&!folio.isOpen&&!physical?.isOpen&&!disconnected)distance=movement(dt)||0;
-    else player.animation=now<interacting?'interact':'idle';
+    if(!controlsBlocked())distance=movement(dt)||0;
+    else{joystick.reset();player.animation=now<interacting?'interact':'idle';}
     hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=player.facing;
     const footfalls=hero.update(dt,player.animation,distance);
     if(footfalls){
@@ -388,7 +397,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
-      requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }

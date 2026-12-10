@@ -92,6 +92,12 @@ i[data-icon] svg{pointer-events:none;width:20px;height:20px}
 .slider-row label{font-size:15px;font-weight:500}
 .slider-row output{color:var(--md-sys-color-on-surface-variant);font:500 13px/20px var(--md-font);font-variant-numeric:tabular-nums}
 .slider-row md-slider{grid-column:2/4;width:100%;margin:0;--md-slider-active-track-color:var(--md-sys-color-primary);--md-slider-inactive-track-color:var(--md-sys-color-secondary-container)}
+.joystick-setting{min-width:0;margin:0 0 9px;padding:0 0 12px;border:0;border-bottom:1px solid var(--md-sys-color-outline-variant)}
+.joystick-setting legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:550}
+.joystick-setting > div{display:flex;gap:8px}
+.joystick-setting label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:86px;padding:0 14px;border:1px solid var(--md-sys-color-outline-variant);border-radius:999px;color:var(--md-sys-color-on-surface-variant);cursor:pointer;font:550 14px/20px var(--md-font)}
+.joystick-setting label:has(:checked){border-color:transparent;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.joystick-setting input{margin:0;accent-color:var(--md-sys-color-primary)}
 .key-list{list-style:none;padding:0;margin:4px 0 12px}
 .key-list li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:39px;color:var(--md-sys-color-on-surface-variant);font-size:14px;}
 kbd{font:550 12px/18px var(--md-font);border:1px solid var(--md-sys-color-outline-variant);border-radius:4px;padding:2px 5px;background:var(--md-sys-color-surface);white-space:nowrap}

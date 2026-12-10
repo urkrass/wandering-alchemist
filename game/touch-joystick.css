@@ -1,0 +1,76 @@
+.touch-joystick {
+  --stick-x: 0px;
+  --stick-y: 0px;
+  position: absolute;
+  left: max(14px, calc(env(safe-area-inset-left) + 10px));
+  bottom: var(--stick-bottom, 18px);
+  width: var(--stick-size, 108px);
+  height: var(--stick-size, 108px);
+  box-sizing: border-box;
+  display: none;
+  place-items: center;
+  border: 1px solid #f7faf5ad;
+  border-radius: 50%;
+  background: #233e34ae;
+  box-shadow: 0 1px 5px #18291e38, inset 0 0 0 1px #203b2d3d;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-joystick-side='right'] .touch-joystick {
+  left: auto;
+  right: max(14px, calc(env(safe-area-inset-right) + 10px));
+}
+
+.touch-stick-knob {
+  width: 36%;
+  height: 36%;
+  box-sizing: border-box;
+  border: 1px solid #f5fff6ad;
+  border-radius: 50%;
+  background: #d1eadbd9;
+  box-shadow: 0 1px 3px #12291c66;
+  transform: translate3d(var(--stick-x), var(--stick-y), 0);
+  transition: transform 140ms ease-out;
+  pointer-events: none;
+}
+
+.touch-joystick[data-active] .touch-stick-knob {
+  background: #e2f5e8;
+  transition: none;
+}
+
+@media (any-pointer: coarse) {
+  #hud:has(> .touch-joystick) {
+    --stick-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    --stick-size: 108px;
+  }
+
+  .touch-joystick { display: grid; }
+
+  #hud:has(> .touch-joystick) #caption {
+    bottom: calc(var(--stick-bottom) + var(--stick-size) + 8px);
+  }
+
+  #hud[data-joystick-side='right'] #party {
+    left: max(8px, calc(env(safe-area-inset-left) + 8px));
+    right: auto;
+  }
+}
+
+@media (any-pointer: coarse) and (max-height: 460px) {
+  #hud:has(> .touch-joystick) { --stick-size: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-stick-knob { transition: none; }
+}
+
+#play.folio-open .touch-joystick,
+#play:has(.wa-chapter:not([hidden])) .touch-joystick,
+#play:has(.physical-bench:not([hidden])) .touch-joystick,
+#play[aria-busy] .touch-joystick,
+body:has(#sheet[open]) .touch-joystick { visibility: hidden; }

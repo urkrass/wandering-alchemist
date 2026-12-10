@@ -12,6 +12,9 @@ import {drawAtlas} from './atlas.js';
 
 const $=selector=>document.querySelector(selector);
 const sheet=$('#sheet'), body=$('#sheet-body'), title=$('#title-screen'), play=$('#play');
+const hud=$('#hud'), joystickSideKey='first-ferry:joystick-side';
+hud.dataset.joystickSide='left';
+try{if(localStorage.getItem(joystickSideKey)==='right')hud.dataset.joystickSide='right';}catch{}
 const loader=$('#journey-loading'), loadingStatus=$('#journey-loading-status');
 function showLoading(message,scene='ferry'){
   loader.removeAttribute('data-leaving');
@@ -100,6 +103,13 @@ function showSettings(){
     </md-tabs>
     <div class="settings-tabpanel" id="audio-panel" role="tabpanel" aria-labelledby="audio-tab"></div>
     <div class="settings-tabpanel" id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
+      <fieldset class="joystick-setting">
+        <legend>Joystick side</legend>
+        <div>
+          <label><input type="radio" name="joystick-side" value="left">Left</label>
+          <label><input type="radio" name="joystick-side" value="right">Right</label>
+        </div>
+      </fieldset>
       <ul class="key-list">
         <li>Walk <kbd>W A S D / ↑ ← ↓ →</kbd></li>
         <li>Run <kbd>Shift + walk</kbd></li>
@@ -109,6 +119,13 @@ function showSettings(){
       </ul>
     </div>`;
   const audio=body.querySelector('#audio-panel'), controls=body.querySelector('#controls-panel');
+  for(const input of controls.querySelectorAll('input[name=joystick-side]')){
+    input.checked=input.value===hud.dataset.joystickSide;
+    input.addEventListener('change',()=>{
+      hud.dataset.joystickSide=input.value;
+      try{localStorage.setItem(joystickSideKey,input.value);}catch{}
+    });
+  }
   const tabs=body.querySelector('md-tabs');
   tabs.addEventListener('change',()=>{
     audio.hidden=tabs.activeTabIndex!==0;

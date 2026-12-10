@@ -1,0 +1,141 @@
+"""Exercise touch movement and handedness against a built or hosted game in Chromium."""
+
+import os
+from argparse import ArgumentParser
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from math import hypot
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+class QuietFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+@contextmanager
+def game_url(url, dist):
+    if url:
+        yield url
+        return
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietFiles, directory=dist)) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/'
+        finally:
+            server.shutdown()
+
+
+def enter_village(page):
+    expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
+    begin = page.locator('#solo')
+    fresh = begin.inner_text().strip() == 'Begin the chapter'
+    begin.click()
+    if fresh:
+        page.get_by_role('button', name='Skip opening').click(timeout=30000)
+    expect(page.locator('#play:not([aria-busy])')).to_be_visible(timeout=45000)
+
+
+def open_controls(page, button):
+    page.locator(button).click()
+    page.get_by_role('tab', name='Controls').click()
+    expect(page.locator('#controls-panel')).to_be_visible()
+
+
+def joystick_corner(page, side):
+    joystick = page.locator('.touch-joystick')
+    expect(joystick).to_be_visible()
+    expect(page.locator('#hud')).to_have_attribute('data-joystick-side', side)
+    w, h = page.viewport_size['width'], page.viewport_size['height']
+    box = joystick.bounding_box()
+    left, right = box['x'], w - box['x'] - box['width']
+    bottom = h - box['y'] - box['height']
+    assert 0 <= bottom < 60 and box['y'] >= 0, (h, box)
+    assert left >= 0 and right >= 0 and (left if side == 'left' else right) < 60, (w, box)
+    assert (left < right) == (side == 'left'), box
+    assert joystick.evaluate('element => { const r = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }')
+    return box
+
+
+def position(page):
+    return page.evaluate("""() => {
+        dispatchEvent(new PageTransitionEvent('pagehide'));
+        return JSON.parse(localStorage.getItem('first-ferry:solo:v1')).player;
+    }""")
+
+
+def drag_and_stop(page, touch, box, end):
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    before = position(page)
+    touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    try:
+        # Pull up outside the base. Capture should keep the same finger in control.
+        touch.send('Input.dispatchTouchEvent', {
+            'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - box['height'] * .82}],
+        })
+        page.wait_for_function("""start => {
+            dispatchEvent(new PageTransitionEvent('pagehide'));
+            const {x, z} = JSON.parse(localStorage.getItem('first-ferry:solo:v1')).player;
+            return x < start.x - .15 && z < start.z - .35;
+        }""", arg=before, timeout=6000)
+    finally:
+        touch.send('Input.dispatchTouchEvent', {'type': end, 'touchPoints': []})
+    stopped = position(page)
+    page.wait_for_timeout(520)
+    final = position(page)
+    assert hypot(final['x'] - stopped['x'], final['z'] - stopped['z']) < .13, (end, stopped, final)
+
+
+def check_mobile(browser, url):
+    with browser.new_context(viewport={'width': 390, 'height': 740}, is_mobile=True, has_touch=True) as context:
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        touch = context.new_cdp_session(page)
+        page.goto(url)
+        expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
+        open_controls(page, '#title-settings')
+        expect(page.locator('input[name=joystick-side][value=left]')).to_be_checked()
+        page.locator('#dismiss').click()
+        enter_village(page)
+        drag_and_stop(page, touch, joystick_corner(page, 'left'), 'touchEnd')
+
+        open_controls(page, '#settings-btn')
+        expect(page.locator('.touch-joystick')).to_be_hidden()
+        page.locator('input[name=joystick-side][value=right]').check()
+        page.locator('#dismiss').click()
+        joystick_corner(page, 'right')
+
+        page.reload()
+        enter_village(page)
+        joystick_corner(page, 'right')
+        page.set_viewport_size({'width': 740, 'height': 390})
+        drag_and_stop(page, touch, joystick_corner(page, 'right'), 'touchCancel')
+        assert not errors, errors
+
+
+def check_desktop(browser, url):
+    with browser.new_context(viewport={'width': 1100, 'height': 740}) as context:
+        page = context.new_page()
+        page.goto(url)
+        enter_village(page)
+        expect(page.locator('.touch-joystick')).to_be_hidden()
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=Path(__file__).resolve().parents[1] / 'dist')
+    parser.add_argument('--url', help='Test a deployed URL instead of the local build.')
+    args = parser.parse_args()
+    with game_url(args.url, args.dist) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.getenv('CHROMIUM_PATH'), args=['--no-sandbox', '--disable-webgl'],
+        )
+        check_mobile(browser, url)
+        check_desktop(browser, url)
+        browser.close()
+    print('Joystick movement, release and cancellation passed. Settings persist across reload and landscape. Desktop joystick is hidden.')
