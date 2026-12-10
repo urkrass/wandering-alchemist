@@ -4,7 +4,7 @@ A class can enter the village solo or gather a room of four. Once inside, the pl
 
 | Screen | What leads | What the player can do |
 | --- | --- | --- |
-| Chapter selection | The chapter and its setting | Start or continue, invite classmates, open the wardrobe |
+| Chapter selection | A full-screen view of the village | Start or continue, invite classmates, open the wardrobe or pause the preview |
 | Wardrobe | A full-screen view of the equipped character | Turn the model, select a body area, try an item and save the outfit |
 | Exploration | The village and the next objective | Walk, fold the map, choose a destination or track the next quest stop |
 | Field folio | A diagram, specimen or structure | Inspect a material, compare witnesses and record a choice |
@@ -32,6 +32,6 @@ Action buttons have a softly rounded face and settle one pixel when pressed. Qui
 
 The HUD pairs an ivory objective plaque with a shared teal surface for the map, folio and settings controls. The folio and wardrobe carry the same palette into larger panels. The wardrobe lets a player choose a part on the model while keeping the corresponding catalogue within reach.
 
-The title opens on the playable village. After completing the solo chapter, returning players see the bottle they blended. The perfume still is built from a hollow, fluted glass bottle, a separate liquid mesh, lavender stems and a two-sided orange peel. [Render source](../scripts/render-chapter-cover.py)
+The title opens on a live view of the village with the chapter actions centered over it. The camera and cast animate independently of the saved game. Reduced motion starts the preview paused, and the pause control is available whenever the preview is ready.
 
 The loading art frames the ferry and the perfumery using the opening’s own 3D sets. The atlas, minimap and folio share a north-up render of the playable village. The route overlay and quest chevron use the same walkable paths, and the folio uses seven hand-authored object diagrams. [Loading art](../scripts/render-loading-art.py) · [Aerial map](../scripts/render-village-map.py) · [Field diagrams](../game/art/quest/README.md)

@@ -1,10 +1,11 @@
 # Anatomy of a journey
 
-The static client loads its printed frontispiece first. Entering the village loads Three.js, geometry, the skinned cast and sound. Rendering, input, interaction sheets, room transport and the chapter rules have separate entry points.
+The title opens on a village still while the preview loads its renderer and cast. The preview animates the village behind the play controls. Starting the chapter frees the preview renderer and opens the playable scene with input, sound and quest state.
 
 | Path | Responsibility |
 | --- | --- |
-| game/main.js | Title, settings, private invitation flow, solo saves and session lifecycle |
+| game/main.js | Title, preview and game lifecycle, settings, private invitations and solo saves |
+| game/title-preview.js | Village camera and cast animation for the title screen |
 | game/play.js | Camera-relative controls, click interactions, character interpolation, field folio, subtitles and action acknowledgements |
 | game/world.js and game/art/ | Orthographic camera, visual collision occlusion, lighting, materials and village objects |
 | game/navigation.js and shared/terrain.js | Walkable space, collision and obstacle-aware routes shared with authority |

@@ -11,6 +11,9 @@ const $=selector=>document.querySelector(selector);
 const sheet=$('#sheet'), body=$('#sheet-body'), title=$('#title-screen'), play=$('#play');
 const hud=$('#hud'), joystickSideKey='first-ferry:joystick-side';
 const touchscreen=navigator.maxTouchPoints>0;
+const titleBackdrop=title.querySelector('.frontispiece'),previewToggle=$('#preview-toggle');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let titlePreview=null,previewLoad=null,previewPaused=reducedMotion.matches;
 hud.dataset.joystickSide='left';
 try{if(localStorage.getItem(joystickSideKey)==='right')hud.dataset.joystickSide='right';}catch{}
 const loader=$('#journey-loading'), loadingStatus=$('#journey-loading-status');
@@ -34,7 +37,7 @@ async function hideLoading(){
   loader.hidden=true;
 }
 async function revealTitle(){
-  const background=getComputedStyle(title.querySelector('.frontispiece')).backgroundImage;
+  const background=getComputedStyle(titleBackdrop).backgroundImage;
   const url=background.match(/^url\("(.*)"\)$/)?.[1];
   if(url){
     const cover=new Image();
@@ -45,7 +48,44 @@ async function revealTitle(){
   }
   await hideLoading();
   title.inert=false;
+  startTitlePreview();
 }
+function syncTitlePreview(){
+  previewToggle.setAttribute('aria-pressed',String(previewPaused));
+  titlePreview?.setPaused(previewPaused||document.hidden||Boolean(document.querySelector('dialog[open]')));
+}
+async function startTitlePreview(){
+  if(title.hidden||title.inert||document.hidden||document.querySelector('dialog[open]')||titlePreview||previewLoad)return;
+  const load=new AbortController();
+  previewLoad=load;
+  try{
+    const {createTitlePreview}=await import('./title-preview.js');
+    if(load.signal.aborted)return;
+    const previous=titleBackdrop.querySelector('canvas'),canvas=previous.cloneNode(false);
+    previous.replaceWith(canvas);
+    const scene=await createTitlePreview(canvas,{signal:load.signal,completed:title.dataset.completed==='true',outfit:readOutfit()});
+    if(load.signal.aborted){scene.dispose();return;}
+    titlePreview=scene;
+    titleBackdrop.dataset.preview=scene.renderer;
+    previewToggle.hidden=false;
+    syncTitlePreview();
+  }catch(error){
+    if(!load.signal.aborted)console.warn('The village preview could not open.',error);
+  }finally{
+    if(previewLoad===load)previewLoad=null;
+  }
+}
+function stopTitlePreview(){
+  previewLoad?.abort();previewLoad=null;
+  titlePreview?.dispose();titlePreview=null;
+  delete titleBackdrop.dataset.preview;
+  previewToggle.hidden=true;
+}
+previewToggle.onclick=()=>{previewPaused=!previewPaused;syncTitlePreview();};
+reducedMotion.addEventListener('change',event=>{previewPaused=event.matches;syncTitlePreview();});
+document.addEventListener('visibilitychange',()=>{syncTitlePreview();if(!document.hidden)startTitlePreview();});
+window.addEventListener('pagehide',stopTitlePreview);
+window.addEventListener('pageshow',startTitlePreview);
 let live=null,room=null,roomAttempt=0,starting=false,roomMode='join',school,openKind='';
 const defaults={music:.48,ambience:.65,sfx:.7,dialogue:.88};
 let volumes={...defaults};
@@ -57,9 +97,6 @@ function titleMode(){
   const save=savedJourney();
   const complete=Boolean(save?.chapter.complete);
   title.dataset.completed=String(complete);
-  title.querySelector('.frontispiece').setAttribute('aria-label',complete
-    ? 'First Ferry, the finished perfume, in a fluted glass bottle beside lavender and orange peel.'
-    : 'The traveller and Mara at the village perfumery.');
   $('#solo').firstChild.textContent=save&&!save.chapter.complete?'Continue the chapter ':save?.chapter.complete?'Revisit the village ':'Begin the chapter ';
 }
 function updateTraveller(){
@@ -71,14 +108,18 @@ window.addEventListener('alchemist:outfit', updateTraveller);
 updateTraveller();
 async function showWardrobe(){
   const origin=live?$('#settings-btn'):$('#title-wardrobe');
+  const fromTitle=!live;
   live?.stopWalking();
   if(sheet.open)dismiss();
   try{
     const {openWardrobe}=await import('./wardrobe.js');
-    openWardrobe({onClose:()=>origin?.focus({preventScroll:true})});
+    if(fromTitle&&(title.hidden||title.inert))return;
+    if(fromTitle)stopTitlePreview();
+    openWardrobe({onClose:()=>{origin?.focus({preventScroll:true});if(fromTitle)startTitlePreview();}});
   }catch(error){
     const message='The dressing room could not open. Please try again.';
     if(live)toast(message);else $('#boot-status').textContent=message;
+    if(fromTitle)startTitlePreview();
     console.error(error);
   }
 }
@@ -87,9 +128,10 @@ function openSheet(kind,name){
   openKind=kind;sheet.dataset.kind=kind;
   $('#sheet-title').textContent=name;body.replaceChildren();
   if(!sheet.open)sheet.showModal();
+  syncTitlePreview();
 }
 function dismiss(){if(sheet.open)sheet.close();}
-sheet.addEventListener('close',()=>{openKind='';roomAttempt++;if(live&&!document.querySelector('dialog[open]'))$('#village').focus({preventScroll:true});});
+sheet.addEventListener('close',()=>{openKind='';roomAttempt++;syncTitlePreview();startTitlePreview();if(live&&!document.querySelector('dialog[open]'))$('#village').focus({preventScroll:true});});
 $('#dismiss').onclick=dismiss;
 sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
 function showSettings(){
@@ -225,6 +267,7 @@ async function start(session=null,{resume=false}={}){
   const label=$('#solo'),status=$('#boot-status');label.disabled=true;$('#coop').disabled=true;
   const restore=session?null:savedJourney();
   title.inert=true;
+  stopTitlePreview();
   const goingStraightToVillage=resume||restore||session?.state?.quest?.started;
   if(goingStraightToVillage)showLoading('Entering the village…','village');
   else showLoading('Preparing the opening…');
@@ -269,6 +312,7 @@ async function start(session=null,{resume=false}={}){
     console.error(error);
     await hideLoading();
     title.inert=false;
+    startTitlePreview();
   }finally{starting=false;label.disabled=false;$('#coop').disabled=false;}
 }
 function ended(message){
@@ -282,6 +326,7 @@ function ended(message){
 }
 async function leaveGame(){
   const old=live,oldRoom=room;live=null;room=null;old?.dispose();dismiss();play.hidden=true;title.hidden=false;title.inert=false;titleMode();
+  startTitlePreview();
   if(oldRoom)await oldRoom.leave();
 }
 async function getSchool(){
