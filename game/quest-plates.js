@@ -60,9 +60,40 @@ export function mechanism(left,right,active,labels,control) {
   }
   return `<div class="wa-mechanism ${active?'is-working':''}"><figure class="${control?.id===left?'is-local':''}">${instrument(left)}<figcaption><b>${labels[0]}</b><small>${labels[1]}</small></figcaption></figure><span class="wa-linkage" aria-hidden="true">${icon('arrow')}</span><figure class="${control?.id===right?'is-local':''}">${instrument(right)}<figcaption><b>${labels[2]}</b><small>${labels[3]}</small></figcaption></figure></div>`;
 }
+const orangeParts=[
+  {id:'flesh',label:'Flesh',action:'Press the flesh',x:104,y:32,color:'#efa34b'},
+  {id:'pith',label:'Pith',action:'Press the pith',x:131,y:72,color:'#fff2c5'},
+  {id:'rind',label:'Rind',action:'Flex the coloured rind',x:125,y:112,color:'#d77938'},
+];
+const fleshSegments=Array.from({length:9},(_,index)=>`<g transform="rotate(${index*40})">
+  <path d="M0-4C-5-13-11-30-15-44Q-1-51 15-44C12-31 6-14 0-4Z" fill="${['#efa34b','#f4ac52','#ef9c46'][index%3]}"/>
+  <path d="M0-13Q-2-28-5-42M3-18L3-37M7-26l4-13M-5-26l-5-11M-1-20l1-11" fill="none" stroke="#fbd891" stroke-width=".85" stroke-linecap="round"/>
+</g>`).join('');
+const rindPores=Array.from({length:44},(_,index)=>{
+  const turn=index*360/44+(index%4-1.5)*.9;
+  return `<circle cy="${-(63+index%4*.73)}" r="${.44+index%3*.2}" transform="rotate(${turn})"/>`;
+}).join('');
+
 export function crossSection(pressed){
-  const parts=[['flesh','Flesh','Press the flesh'],['pith','Pith','Press the pith'],['rind','Rind','Flex the coloured rind']];
-  return `<div class="wa-cross-section"><svg viewBox="0 0 184 115" aria-hidden="true"><g transform="translate(55,56)" class="wa-fruit-regions"><circle data-kind="tab" data-value="rind" r="43" fill="#e67325" stroke="#854628"/><circle data-kind="tab" data-value="pith" r="39" fill="#fff2bd"/><circle data-kind="tab" data-value="flesh" r="32" fill="#ffb657"/>${Array.from({length:10},(_,i)=>`<g pointer-events="none" transform="rotate(${i*36})"><path d="M0 2 1 32 M4 7 14 24 M6 14 15 27" fill="none" stroke="#ffe2a0" stroke-width="1.3"/><path d="M0 5 9 25" stroke="#e99b37" stroke-width=".6"/></g>`).join('')}<circle pointer-events="none" r="3" fill="#fff1ba"/>${pressed==='flesh'?'<ellipse class="wa-press-mark" cx="-10" cy="-7" rx="13" ry="8" transform="rotate(-28)" fill="#b6612c" opacity=".65"/>':pressed==='pith'?'<path class="wa-press-mark" d="M31 18Q25 32 15 33" stroke="#998977" stroke-width="5" fill="none"/>':''}</g><g pointer-events="none" fill="none" stroke="#698074" stroke-width=".9"><path d="M62 51 112 24 138 24 M86 76 108 56 138 56 M96 67 112 89 138 89"/></g></svg><div>${parts.map(([id,label,aria])=>`<button type="button" aria-label="${aria}" aria-pressed="${pressed===id}" data-kind="tab" data-value="${id}">${label}</button>`).join('')}</div></div>`;
+  const guides=orangeParts.map(({id,x,y,color})=>`<g data-layer="${id}"><path d="M${x} ${y}H161"/><circle cx="${x}" cy="${y}" r="2.6" fill="${color}"/></g>`).join('');
+  const labels=orangeParts.map(({id,label,action,y,color})=>`<button type="button" aria-label="${action}" aria-pressed="${pressed===id}" data-kind="tab" data-value="${id}" style="--fruit-label-y:${y/144*100}%;--fruit-swatch:${color}">${label}</button>`).join('');
+  const pressMark=pressed==='flesh'
+    ?'<ellipse cx="-13" cy="-7" rx="16" ry="9" transform="rotate(-28)" fill="#b46531" opacity=".48"/>'
+    :pressed==='pith'?'<path d="M-52 21Q-47 34-34 46" stroke="#9a8664" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>':'';
+
+  return `<div class="wa-cross-section">
+    <svg viewBox="0 0 216 144" aria-hidden="true">
+      <g transform="translate(74 72)" class="wa-fruit-regions">
+        <circle data-kind="tab" data-value="rind" r="67" fill="#d77938" stroke="#854628" stroke-width="1.15"/>
+        <g pointer-events="none" fill="#7c3f29" opacity=".5">${rindPores}</g>
+        <circle data-kind="tab" data-value="pith" r="60" fill="#fff2c5" stroke="#a96739" stroke-width=".7"/>
+        <circle data-kind="tab" data-value="flesh" r="52" fill="#ffde98" stroke="#d69650" stroke-width=".65"/>
+        <g pointer-events="none">${fleshSegments}<circle r="3.5" fill="#fff2c5"/>${pressMark}</g>
+      </g>
+      <g class="wa-fruit-guides" pointer-events="none" fill="none" stroke="#696b4b" stroke-width=".95" stroke-linecap="round">${guides}</g>
+    </svg>
+    <div class="wa-fruit-labels" role="group" aria-label="Layers of the orange">${labels}</div>
+  </div>`;
 }
 const cedarLines={
   rain:['The rain','Begin with what the rain could not wash away.'],
