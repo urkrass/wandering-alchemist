@@ -1,0 +1,97 @@
+import './sparring.css';
+import * as T from 'three';
+import {weapons,healthLimit,dodgeDuration,waveCount} from '../shared/combat.js';
+import {fieldItem} from './art/sparring-objects.js';
+import {characterFrame} from './wardrobe-raster.js';
+
+const pictures=new Map();
+function itemPicture(id){
+  if(pictures.has(id))return pictures.get(id);
+  const frame=new T.Group(),item=fieldItem(id);frame.add(item);
+  item.rotation.z=id==='salve'?-.12:-.42;
+  const canvas=characterFrame(frame,{size:196,span:id==='salve'?.59:1.64,center:id==='staff'?0:.16,angle:.26,pitch:.22});
+  const picture=canvas.toDataURL('image/png');pictures.set(id,picture);return picture;
+}
+
+export function mountInventory(parent,{onEquip,onWalk}){
+  const pack=document.createElement('section');pack.className='traveller-pack';
+  pack.innerHTML=`<div class="pack-weapons" aria-label="Weapons">${Object.entries(weapons).map(([id,spec])=>`
+    <button type="button" class="pack-weapon" data-equip="${id}" aria-pressed="false">
+      <img src="${itemPicture(id)}" alt="" width="196" height="196"><span class="pack-weapon-name">${spec.name}</span>
+      <span class="pack-weapon-note">${spec.description}</span><span class="pack-weapon-status"></span>
+    </button>`).join('')}</div>
+    <div class="pack-footer"><div class="pack-salve"><img width="48" height="48" src="${itemPicture('salve')}" alt="">
+      <div><strong>Green salve <span class="pack-salve-count"></span></strong><small>Restores 3 health during a bout.</small></div>
+    </div><button type="button" class="game-button game-button--primary" data-walk-yard>Walk to the sparring yard</button></div>`;
+  const count=pack.querySelector('.pack-salve-count'),buttons=[...pack.querySelectorAll('[data-equip]')];
+  pack.addEventListener('click',event=>{
+    const equip=event.target.closest('[data-equip]');
+    if(equip){onEquip(equip.dataset.equip);return;}
+    if(event.target.closest('[data-walk-yard]'))onWalk();
+  });
+  parent.append(pack);
+  return {root:pack,update(content,busy){
+    count.textContent='× '+content.salves;
+    for(const button of buttons){
+      const id=button.dataset.equip,owned=content.weapons.includes(id),current=content.weapon===id;
+      button.disabled=busy||!owned;
+      button.setAttribute('aria-pressed',String(current));
+      button.querySelector('.pack-weapon-status').textContent=current?'Equipped':owned?'Equip':'Yard prize';
+    }
+  }};
+}
+
+export function sparringControls(hud,perform,walkToPrize){
+  const panel=document.createElement('section');panel.className='sparring-controls';panel.hidden=true;
+  panel.setAttribute('aria-label','Sparring yard');
+  panel.innerHTML=`<div class="sparring-vitals"><div class="sparring-caption" role="status"></div>
+    <div class="sparring-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="${healthLimit}">${'<i></i>'.repeat(healthLimit)}</div></div>
+    <div class="sparring-actions"><button type="button" data-spar="strike" aria-keyshortcuts="F">Strike <kbd>F</kbd></button>
+      <button type="button" data-spar="dodge" aria-keyshortcuts="Space">Dodge <kbd>Space</kbd></button>
+      <button type="button" data-spar="salve" aria-keyshortcuts="Q">Salve <span class="sparring-stock"></span></button></div>
+    <button type="button" class="sparring-prize" hidden></button>`;
+  hud.append(panel);
+  const text=panel.querySelector('.sparring-caption'),health=panel.querySelector('.sparring-health');
+  const moves=panel.querySelector('.sparring-actions'),strike=moves.children[0],dodge=moves.children[1],salve=moves.children[2],stock=salve.querySelector('span');
+  const prize=panel.querySelector('.sparring-prize');
+  let nearPrize=false,keysLive=false,lastStatus='';
+  function command(event){
+    const action=event.target.closest('[data-spar]');
+    if(action&&!action.disabled)perform(action.dataset.spar);
+  }
+  moves.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch'&&event.button===0){event.preventDefault();command(event);}
+  });
+  moves.addEventListener('click',command);
+  prize.onclick=()=>nearPrize?perform('loot'):walkToPrize();
+  return {update({state,fighter,engaged,danger,nearReward,inReach,blocked,now,pending}){
+    const reward=!engaged&&nearReward&&fighter.pack.reward;
+    panel.hidden=blocked||(!engaged&&!reward);
+    if(panel.hidden){lastStatus='';return;}
+    panel.dataset.reward=String(reward);
+    panel.toggleAttribute('data-danger',danger);
+    const nextStatus=reward?'Yard prize':!fighter.hp?'You’re out for this bout.':danger?'Dodge the clay mark':state.phase==='between'?'Next bout in a moment':
+      `${weapons[fighter.pack.weapon].name} · Bout ${state.wave} of ${waveCount}`;
+    if(lastStatus!==nextStatus){text.textContent=nextStatus;lastStatus=nextStatus;}
+    moves.hidden=reward;health.hidden=reward;prize.hidden=!reward;
+    nearPrize=inReach;
+    if(reward){
+      const label=nearPrize?'Open prize chest':'Walk to prize chest';
+      if(prize.textContent!==label)prize.textContent=label;
+      return;
+    }
+    if(health.getAttribute('aria-valuenow')!==String(fighter.hp)){
+      health.setAttribute('aria-valuenow',fighter.hp);
+      [...health.children].forEach((cell,index)=>cell.toggleAttribute('data-empty',index>=fighter.hp));
+    }
+    for(const [button,enabled] of [[strike,state.phase==='fighting'&&now>=Math.max(fighter.strikeReady,fighter.evadeUntil)],
+      [dodge,now>=fighter.evadeReady&&!(fighter.strike?.hitAt>now)],
+      [salve,fighter.hp<healthLimit&&fighter.pack.salves>0]]){
+      button.disabled=!fighter.hp||!enabled||pending.has(button.dataset.spar);
+    }
+    const readyLabel=String(fighter.pack.salves);
+    if(stock.textContent!==readyLabel)stock.textContent=readyLabel;
+    const poised=now<fighter.evadeAt+dodgeDuration;
+    if(keysLive!==poised){panel.toggleAttribute('data-dodging',poised);keysLive=poised;}
+  },dispose(){panel.remove();}};
+}

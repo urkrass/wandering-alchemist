@@ -6,6 +6,7 @@ import {dressVillager} from './character-details.js';
 import {normalizeAppearance} from '../shared/appearance.js';
 import {advanceGait,gaits,gaitClipPhase,pace} from './gait.js';
 import {footPlacement} from './gait-pose.js';
+import {sparringPose} from './sparring-pose.js';
 export {openSound} from './soundtrack.js';
 
 const loader=new GLTFLoader(),cache=new Map();
@@ -26,9 +27,11 @@ export async function newActor(role,slot=0,appearance){
   const actions=Object.fromEntries(Object.entries(clipNames).map(([key,name])=>[key,mixer.clipAction(T.AnimationClip.findByName(asset.animations,name))]));
   let current='idle',gait={phase:0};
   const sampleFeet=footPlacement(model,root);
+  const fight=outfit?sparringPose(model,root):null;
   actions.idle.play();actions.idle.time=(slot||0)*.19;
   Object.assign(root.userData,{role,slot,appearance:outfit,animation:'idle',gaitPhase:0});
-  return {root,update(dt,state,distance,phaseOverride){
+  return {root,update(dt,state,distance,phaseOverride,fightAction){
+    fight?.restore();
     const next=actions[state]?state:'idle';
     if(next!==current){
       actions[current].fadeOut(.14);
@@ -46,6 +49,7 @@ export async function newActor(role,slot=0,appearance){
     root.userData.gaitPhase=gait.phase;
     mixer.update(dt);
     if(gaits[current])sampleFeet(current,gait.phase,action.getEffectiveWeight());
+    fight?.paint(fightAction);
     return contacts;
   },dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);for(const extra of extras){extra.geometry?.dispose();extra.material.dispose();}}};
 }

@@ -18,6 +18,8 @@ Open **Choose your traveller** to turn the character and try on clothes and equi
 
 For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle. After filing the three drying strips, approach the bench and choose **Handle the glassware** to lift and pour the bottles in 3D. The field folio also supports blending on devices without WebGL.
 
+Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring yard**. Ring the bell to face two bouts against wooden sentries. **F** strikes, **Space** dodges and **Q** uses a Green salve. The yard shows action buttons on touch. Allies ring the same bell to join the bout and each traveller claims their own prize. The first prize chest unlocks the Ironwood maul.
+
 ## Make a student game
 
 Start with the [visual guide](examples/guide.html), use a [Google AI Studio prompt](docs/classroom-prompts.md), and choose from the [five room templates](examples/). The [versioned module and API reference](docs/classroom-api.md) work independently of the RPG. The [teacher-operated workflow](docs/classroom-prompts.md) lets younger students design mechanics and test the published game in their own browsers.

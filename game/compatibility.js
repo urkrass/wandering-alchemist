@@ -65,7 +65,7 @@ export function createCompatibilityWorld(canvas){
   const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
   const phases=new WeakMap(),propHighlights=new WeakMap();
   const drawShadow=canvasContactShadow(ctx);
-  let interaction=null,lightStrength=0;
+  let interaction=null,lightStrength=0,sparringLayer=null;
   const sortByDepth=(a,b)=>b.distance-a.distance;
   function resize(){
     const cw=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*ratio));
@@ -218,6 +218,7 @@ export function createCompatibilityWorld(canvas){
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
     drawCanvasRiver(ctx,rivers[edition],rect,riverTravel,w,h);
     drawFountain(plate,rect,pxPerMetre);
+    sparringLayer?.(ctx,screen,pxPerMetre);
     drawPropGlow(plate,rect);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
     for(const actor of actors)drawActor(actor,plate,rect,pxPerMetre);
@@ -229,6 +230,7 @@ export function createCompatibilityWorld(canvas){
   }
   return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
     setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
+    setSparringLayer(render){sparringLayer=render;},
     dispose(){
       scene.clear();
       for(const k of Object.keys(images))delete images[k];
