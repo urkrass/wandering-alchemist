@@ -10,6 +10,7 @@ import {drawAtlas} from './atlas.js';
 const $=selector=>document.querySelector(selector);
 const sheet=$('#sheet'), body=$('#sheet-body'), title=$('#title-screen'), play=$('#play');
 const hud=$('#hud'), joystickSideKey='first-ferry:joystick-side';
+const touchscreen=navigator.maxTouchPoints>0;
 hud.dataset.joystickSide='left';
 try{if(localStorage.getItem(joystickSideKey)==='right')hud.dataset.joystickSide='right';}catch{}
 const loader=$('#journey-loading'), loadingStatus=$('#journey-loading-status');
@@ -100,13 +101,13 @@ function showSettings(){
     </div>
     <div class="settings-tabpanel" id="audio-panel" role="tabpanel" aria-labelledby="audio-tab"></div>
     <div class="settings-tabpanel" id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
-      <fieldset class="joystick-setting">
+      ${touchscreen?`<fieldset class="joystick-setting">
         <legend>Joystick side</legend>
         <div>
           <label class="game-button game-button--secondary"><input type="radio" name="joystick-side" value="left">Left</label>
           <label class="game-button game-button--secondary"><input type="radio" name="joystick-side" value="right">Right</label>
         </div>
-      </fieldset>
+      </fieldset>`:''}
       <ul class="key-list">
         <li>Walk <kbd>W A S D / ↑ ← ↓ →</kbd></li>
         <li>Run <kbd>Shift + walk</kbd></li>
@@ -254,7 +255,7 @@ async function start(session=null,{resume=false}={}){
     }
     showLoading('Entering the village…','village');
     play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
-    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,
+    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,touchscreen,
       isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});
     await hideLoading();
     play.inert=false;play.removeAttribute('aria-busy');

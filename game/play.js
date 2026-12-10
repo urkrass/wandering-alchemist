@@ -25,7 +25,7 @@ const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
 function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
 
-export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd,openingShown=false}) {
+export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd,touchscreen,openingShown=false}) {
   const canvas=$('#village'),hud=$('#hud'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
@@ -81,7 +81,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   let highlightStart=0;
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player);};
   function clearRoute(){route=[];approach=null;openGlasswareOnArrival=false;}
-  function stopWalking(){clearRoute();keys.clear();joystick.reset();player.animation='idle';}
+  function stopWalking(){clearRoute();keys.clear();joystick?.reset();player.animation='idle';}
   function caption(id,words){
     if(dead)return;
     clearTimeout(subTimer);const box=$('#caption');box.textContent=words||'';box.hidden=!words;
@@ -141,7 +141,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
   });
   const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
-  const joystick=createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute});
+  const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
   function projectInteraction(site,above=false){
     const actor=folk[npcIds.indexOf(idsForSite[site.id])]?.root;
     if(actor){
@@ -293,7 +293,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const pressed=(...codes)=>codes.some(c=>keys.has(c));
     let horizontal=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'));
     let vertical=Number(pressed('KeyW','ArrowUp'))-Number(pressed('KeyS','ArrowDown'));
-    if(!horizontal&&!vertical){
+    if(!horizontal&&!vertical&&joystick){
       horizontal=joystick.x;vertical=-joystick.y;
       effort=Math.min(1,Math.hypot(horizontal,vertical));
     }
@@ -344,7 +344,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     let distance=0;
     if(!controlsBlocked())distance=movement(dt)||0;
-    else{joystick.reset();player.animation=now<interacting?'interact':'idle';}
+    else{joystick?.reset();player.animation=now<interacting?'interact':'idle';}
     hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=player.facing;
     const footfalls=hero.update(dt,player.animation,distance);
     if(footfalls){
@@ -397,7 +397,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
-      requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }

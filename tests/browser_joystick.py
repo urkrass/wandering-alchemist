@@ -68,6 +68,14 @@ def position(page):
     }""")
 
 
+def expect_upward_movement(page, before):
+    page.wait_for_function("""start => {
+        dispatchEvent(new PageTransitionEvent('pagehide'));
+        const {x, z} = JSON.parse(localStorage.getItem('first-ferry:solo:v1')).player;
+        return x < start.x - .15 && z < start.z - .35;
+    }""", arg=before, timeout=6000)
+
+
 def drag_and_stop(page, touch, box, end):
     x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     before = position(page)
@@ -77,11 +85,7 @@ def drag_and_stop(page, touch, box, end):
         touch.send('Input.dispatchTouchEvent', {
             'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - box['height'] * .82}],
         })
-        page.wait_for_function("""start => {
-            dispatchEvent(new PageTransitionEvent('pagehide'));
-            const {x, z} = JSON.parse(localStorage.getItem('first-ferry:solo:v1')).player;
-            return x < start.x - .15 && z < start.z - .35;
-        }""", arg=before, timeout=6000)
+        expect_upward_movement(page, before)
     finally:
         touch.send('Input.dispatchTouchEvent', {'type': end, 'touchPoints': []})
     stopped = position(page)
@@ -118,12 +122,44 @@ def check_mobile(browser, url):
         assert not errors, errors
 
 
-def check_desktop(browser, url):
-    with browser.new_context(viewport={'width': 1100, 'height': 740}) as context:
+def check_non_touch(browser, url, coarse_pointer=False):
+    viewport = {'width': 390 if coarse_pointer else 1100, 'height': 740}
+    with browser.new_context(viewport=viewport, is_mobile=coarse_pointer, has_touch=coarse_pointer) as context:
+        page = context.new_page()
+        if coarse_pointer:
+            page.add_init_script("Object.defineProperty(navigator, 'maxTouchPoints', {value: 0})")
+        page.goto(url)
+        assert page.evaluate('navigator.maxTouchPoints') == 0
+        if coarse_pointer:
+            assert page.evaluate("matchMedia('(any-pointer: coarse)').matches")
+        expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
+        open_controls(page, '#title-settings')
+        expect(page.locator('.joystick-setting')).to_be_hidden()
+        page.locator('#dismiss').click()
+        enter_village(page)
+        expect(page.locator('.touch-joystick')).to_have_count(0)
+        open_controls(page, '#settings-btn')
+        expect(page.locator('.joystick-setting')).to_be_hidden()
+        page.locator('#dismiss').click()
+        before = position(page)
+        page.keyboard.down('ArrowUp')
+        try:
+            expect_upward_movement(page, before)
+        finally:
+            page.keyboard.up('ArrowUp')
+
+
+def check_wide_touch(browser, url):
+    with browser.new_context(viewport={'width': 1100, 'height': 740}, has_touch=True) as context:
         page = context.new_page()
         page.goto(url)
+        assert page.evaluate('navigator.maxTouchPoints') > 0
+        expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
+        open_controls(page, '#title-settings')
+        expect(page.locator('input[name=joystick-side][value=left]')).to_be_checked()
+        page.locator('#dismiss').click()
         enter_village(page)
-        expect(page.locator('.touch-joystick')).to_be_hidden()
+        drag_and_stop(page, context.new_cdp_session(page), joystick_corner(page, 'left'), 'touchEnd')
 
 
 if __name__ == '__main__':
@@ -136,6 +172,8 @@ if __name__ == '__main__':
             executable_path=os.getenv('CHROMIUM_PATH'), args=['--no-sandbox', '--disable-webgl'],
         )
         check_mobile(browser, url)
-        check_desktop(browser, url)
+        check_wide_touch(browser, url)
+        check_non_touch(browser, url)
+        check_non_touch(browser, url, coarse_pointer=True)
         browser.close()
-    print('Joystick movement, release and cancellation passed. Settings persist across reload and landscape. Desktop joystick is hidden.')
+    print('Touch joystick movement, release, cancellation and side preference passed. Non-touch contexts offer keyboard input and no joystick.')
