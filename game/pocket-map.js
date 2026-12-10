@@ -6,7 +6,6 @@ import './atlas.css';
 import './pocket-map.css';
 
 const preference='first-ferry:pocket-map:v1';
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function readFolded(){
   try{const value=localStorage.getItem(preference);if(value!==null)return value==='folded';}catch{}
   return matchMedia('(max-width:550px),(max-height:460px)').matches;
@@ -49,6 +48,7 @@ export function createPocketMap({hud,onFullMap}){
     const bounds=hud.getBoundingClientRect(),map=panel.getBoundingClientRect();
     width=bounds.width;height=bounds.height;
     const text=caption.getBoundingClientRect(),head=heading.getBoundingClientRect(),tools=toolbar.getBoundingClientRect();
+    hud.style.setProperty('--hud-objective-bottom',head.bottom-bounds.top+8+'px');
     const mapCrossesCaption=spans(text,map);
     const top=Math.max(bounds.top,spans(head,map)?head.bottom:0,spans(tools,map)?tools.bottom:0)+gap;
     const captionRoom=mapCrossesCaption?text.height+gap:0;
@@ -82,24 +82,25 @@ export function createPocketMap({hud,onFullMap}){
     manual=current||!site?null:{...site,key:site.id,label:landmarks[site.id].name};
     target=current||manual||target;
   }
+  const questTarget=()=>options.find(o=>o.key===selected)||options[0]||null;
   turn.onclick=()=>{
     if(manual){manual=null;selected='';}
     else if(options.length>1){const i=options.findIndex(o=>o.key===selected);selected=options[(i+1)%options.length].key;}
-    target=options.find(o=>o.key===selected)||options[0]||null;
+    target=questTarget();
   };
   function update({chapter,player,party,playerId,now,blocked:isBlocked}){
     const wasHidden=panel.hidden;
     blocked=isBlocked;panel.hidden=blocked;
+    options=questStops(chapter,playerId,party,now);
+    const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
+    if(nextSignature!==signature){manual=null;signature=nextSignature;}
+    target=manual||questTarget();
+    selected=target?.key||'';
     if(blocked){
       if(!wasHidden)hud.style.removeProperty('--pocket-caption-floor');
       arrow.hidden=true;linger=0;return;
     }
     if(wasHidden)layout();
-    options=questStops(chapter,playerId,party,now);
-    const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
-    if(nextSignature!==signature){manual=null;signature=nextSignature;}
-    target=manual||options.find(o=>o.key===selected)||options.reduce((best,o)=>!best||distance(player,o)<distance(player,best)?o:best,null);
-    selected=target?.key||'';
     const text=target?.label||'Journey complete';
     if(label.textContent!==text)label.textContent=text;
     turn.hidden=!(manual&&options.length)&&options.length<2;
@@ -144,7 +145,7 @@ export function createPocketMap({hud,onFullMap}){
     arrow.style.transform=`translate3d(var(--pivot-x),var(--pivot-y),0) translate(-50%,-50%) rotate(${angle.toFixed(5)}rad) translateX(${radius.toFixed(2)}px)`;
     arrow.hidden=false;
   }
-  return {update,frame,track,current:()=>target,dispose(){
-    observer.disconnect();controlsObserver.disconnect();hud.style.removeProperty('--pocket-caption-floor');panel.remove();arrow.remove();
+  return {update,frame,track,questTarget,current:()=>target,dispose(){
+    observer.disconnect();controlsObserver.disconnect();hud.style.removeProperty('--pocket-caption-floor');hud.style.removeProperty('--hud-objective-bottom');panel.remove();arrow.remove();
   }};
 }

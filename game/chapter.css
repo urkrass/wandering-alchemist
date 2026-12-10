@@ -137,7 +137,7 @@
 .wa-field-note { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0 0; }
 .wa-field-note > div { flex: 1; }
 .wa-field-note p { margin-top: 3px; color: var(--wa-muted); }
-.wa-field-note .wa-route { flex: none; }
+.wa-field-note :is(.wa-route,.wa-action) { flex: none; }
 .wa-spread, .wa-map-opening, .wa-anatomy, .wa-final-bottle, .wa-homecoming { display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); align-items: center; gap: 16px; }
 .wa-spread { min-height: min(100%, 324px); gap: clamp(16px, 4vw, 40px); }
 .wa-fruit-task { min-height: 0; grid-template-columns: minmax(0, 2.15fr) minmax(150px, 1fr); }
@@ -335,6 +335,8 @@
 }
 @media (max-width: 480px) {
   .wa-map-opening { grid-template-columns: 1fr; }
+  .wa-field-note { flex-wrap: wrap; gap: 8px; }
+  .wa-field-note > div { flex-basis: 100%; }
   .wa-map { width: min(100%, 240px); margin-inline: auto; }
   .wa-spread { min-height: 0; grid-template-columns: 1fr; }
   .wa-fruit-task .wa-annotation { grid-row: 1; }

@@ -21,12 +21,13 @@ const propAnchors={
   cedar:[-3.82,1.66,-13],fountain:[1.1,1.86,-1.57]
 };
 const propRadius={still:1.20,bellows:.90,market:2.0,sluice:.60,wheel:.64,cedar:.85,fountain:1.13};
+const interactionRange=2.35;
 const shortestAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const controlKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
 function contacts(players){return Object.entries(players||{}).filter(([,p])=>p.connected).map(([id,p])=>({id,...p}));}
 
 export async function enterGame({session,restore,volumes,toast,onMap,onSettings,isModal,onRoomEnd,touchscreen,openingShown=false}) {
-  const canvas=$('#village'),hud=$('#hud'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
+  const play=$('#play'),canvas=$('#village'),hud=$('#hud'),player={...spawn,facing:Math.PI,animation:'idle',...restore?.player};
   const lifecycle=new AbortController(),wiring={signal:lifecycle.signal};
   let chapter=session?.state?.quest||restore?.chapter||initialChapter(),snapshot=session?.state,interacting=0;
   let elapsed=0,now=0,raf=0,lastTime=0,networkTime=0,saveTime=0,hudTime=0;
@@ -76,6 +77,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   if(snapshot?.players[session?.id])Object.assign(player,snapshot.players[session.id]);
   const facingForward=new THREE.Vector3(),screen=new THREE.Vector3();
   const interactionButton=$('#interact'),partyLabel=$('#party');
+  const objectivePanel=$('#heading'),objectiveLabel=$('#objective-label'),objectiveText=$('#objective'),objectiveAction=$('#objective-action');
   const interactionHighlight=createInteractionHighlight(world);
   const reduceInteractionMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let highlightStart=0;
@@ -98,6 +100,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   function walkToSite(id,openGlassware=false){
     const site=sites.find(s=>s.id===id);
     if(site)walkTo(site.x,site.z,site.id,openGlassware);
+  }
+  function visitQuestSite(id){
+    const readyToStopper=id==='still'&&!world.compatibility&&chapter.blend.length===6&&airReady(chapter)&&!chapter.bottled;
+    walkToSite(id,readyToStopper);
   }
   function folderState(){
     if(physical?.isOpen){if(!chapter.started||chapter.complete)physical.hide();else physical.update(chapter);}
@@ -136,12 +142,24 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   const pocket=createPocketMap({hud,onFullMap:onMap});
   const folio=createChapter({
-    onTrack:pocket.track,onWalk:id=>walkToSite(id,id==='still'&&!world.compatibility),
+    onTrack:pocket.track,onWalk:visitQuestSite,
     mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
   });
   const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
   const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
+  const inReach=site=>Math.hypot(site.x-player.x,site.z-player.z)<interactionRange;
+  const interactionName=site=>site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  objectiveAction.addEventListener('click',()=>{
+    if(controlsBlocked())return;
+    const goal=pocket.questTarget();
+    if(approach)stopWalking();
+    else if(goal){
+      if(!inReach(goal))visitQuestSite(goal.id);
+      else if(!goal.wait)interact(goal.id);
+    }
+    refreshHud();
+  },wiring);
   function projectInteraction(site,above=false){
     const actor=folk[npcIds.indexOf(idsForSite[site.id])]?.root;
     if(actor){
@@ -186,8 +204,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     canvas.dataset.actionTarget=site.id;
     if(targetChanged){
       interactionButton.dataset.site=site.id;
-      interactionButton.setAttribute('aria-label','Interact with '+site.name);
-      interactionButton.title=site.name;
+      interactionButton.setAttribute('aria-label',interactionName(site));
+      interactionButton.title=interactionName(site);
     }
   }
   function interact(siteId){
@@ -195,8 +213,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(disconnected || isModal() || physical?.isOpen || folio.isOpen)return;
     interacting=performance.now()+700;
     const site=sites.find(s=>s.id===siteId)||nearestSite(player);
-    if(site&&Math.hypot(site.x-player.x,site.z-player.z)<2.35){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
-    else toast('Step closer to a person or object. The map shows the village stops.');
+    if(site&&inReach(site)){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
+    else toast(chapter.started?'Step closer to interact.':'Choose Walk to Mara to find her.');
     refreshHud();
   }
   function walkTo(x,z,siteId=null,openGlassware=false){
@@ -206,13 +224,30 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!route.length){approach=null;toast('That spot is beyond the path. Try the street beside it.');}
   }
   function refreshHud(){
+    const blocked=Boolean(controlsBlocked());
     pocket.update({chapter,player,party:activePlayers(),playerId:session?.id||'solo',now:Date.now()+clockOffset,
-      blocked:!!(folio.isOpen||physical?.isOpen||isModal()||disconnected)});
-    $('#play').classList.toggle('folio-open',folio.isOpen);
-    $('#objective').textContent=objective(chapter);
+      blocked});
+    play.classList.toggle('folio-open',folio.isOpen);
+    const goal=pocket.questTarget();
+    const task=goal?.task||objective(chapter);
+    const label=chapter.complete?'Journey complete':'Next step';
+    if(objectiveLabel.textContent!==label)objectiveLabel.textContent=label;
+    if(objectiveText.textContent!==task)objectiveText.textContent=task;
+    objectivePanel.dataset.target=goal?.id||'';
+    const near=goal&&inReach(goal);
+    const action=approach?'stop':near?'interact':'walk';
+    objectiveAction.hidden=blocked||(!approach&&(!goal||(near&&goal.wait)));
+    if(!objectiveAction.hidden){
+      const mara=goal?.id==='perfumer';
+      const label=approach?'Stop walking':near?(mara?'Talk':'Inspect'):(mara?'Walk to Mara':'Walk there');
+      const name=action==='interact'?interactionName(sites.find(s=>s.id===goal.id)):label;
+      if(objectiveAction.textContent!==label)objectiveAction.textContent=label;
+      if(objectiveAction.getAttribute('aria-label')!==name)objectiveAction.setAttribute('aria-label',name);
+      objectiveAction.dataset.action=action;
+    }
     partyLabel.hidden=!session;
     partyLabel.textContent=session?(disconnected?'Connection interrupted':'Room '+session.code+' · '+activePlayers().length+'/4'):'';
-    if(folio.isOpen||physical?.isOpen||isModal()||disconnected)hideInteraction();
+    if(blocked)hideInteraction();
   }
   async function setRemote(id,p){
     const key=outfitKey(p.appearance);
@@ -306,7 +341,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(approach){
         const site=sites.find(s=>s.id===approach);
         if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
-          if(openGlasswareOnArrival){stopWalking();openBench();}
+          if(pocket.current()?.id===approach&&pocket.current().wait)stopWalking();
+          else if(openGlasswareOnArrival){stopWalking();openBench();}
           else interact(approach);
           return;
         }
@@ -388,7 +424,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
   return {folio,player,session,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
-    setTouchControls:visible=>joystick?.setVisible(visible),
+    setTouchControls:visible=>{play.dataset.touchGuide=String(visible);joystick?.setVisible(visible);},
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];
       return {fps:sampled>0?Math.round((frameTimes.length-1)*1000/sampled):null,
@@ -398,6 +434,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     reset(){stopWalking();chapter=initialChapter();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
+      delete play.dataset.touchGuide;
       requests.clear();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };

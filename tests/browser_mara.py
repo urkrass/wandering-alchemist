@@ -12,9 +12,9 @@ from browser_quest_flow import finish_monitor, interact, quest_button, seed_ques
 
 
 SPECIMENS = (
-    ('Orange peel', 'Market barrow', 'Flex the coloured rind.'),
-    ('Lavender', 'Garden terrace', 'Rub the violet-threaded flower.'),
-    ('Vanilla pod', 'Ferry chest', 'Wind the sluice wheel.'),
+    ('Orange peel', 'Market barrow', 'Find where the fruit leaves an oil spot.', 'Walk to the orange barrow'),
+    ('Lavender', 'Garden terrace', 'Rub the violet-threaded flower.', 'Walk to the lavender terrace'),
+    ('Vanilla pod', 'Ferry chest', 'Wind the sluice wheel.', 'Walk to the sluice wheel'),
 )
 
 
@@ -50,7 +50,7 @@ def start_with_mara(page, url, touch):
 
 
 def specimen_name(specimen):
-    label, location, _ = specimen
+    label, location, *_ = specimen
     return f'Inspect {label} at the {location}'
 
 
@@ -73,7 +73,7 @@ def expect_mara_layout(page, prompt, button_name, accepted, selected):
     expect_hit(advance)
 
     for specimen in SPECIMENS:
-        label, location, _ = specimen
+        label, location, *_ = specimen
         card = stage.get_by_role('button', name=specimen_name(specimen), exact=True)
         expect(card).to_have_attribute('aria-pressed', str(specimen == selected).lower())
         expect(card).to_be_in_viewport(ratio=.97)
@@ -90,7 +90,7 @@ def check_handoff(page, url, touch):
     start_with_mara(page, url, touch)
     expect(page.locator('.wa-chapter')).to_have_class(re.compile('wa-specimen-quest'))
     start_monitor(page)
-    take, leave, trace = 'Take Elise’s field folio', 'Return to the village', 'Trace route'
+    take = 'Take Elise’s field folio'
     expect_mara_layout(page, 'Help me remake First Ferry.', take, accepted=False, selected=None)
     for specimen in SPECIMENS:
         quest_button(page, specimen_name(specimen), touch)
@@ -102,21 +102,22 @@ def check_handoff(page, url, touch):
     quest_button(page, specimen_name(vanilla), touch)
     assert not page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.started")
     quest_button(page, take, touch)
-    expect(page.locator('#objective')).to_contain_text('Gather')
+    expect(page.locator('#objective')).to_have_text('Find orange peel')
     assert page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.started")
-    expect_mara_layout(page, vanilla[2], trace, accepted=True, selected=vanilla)
+    expect_mara_layout(page, vanilla[2], vanilla[3], accepted=True, selected=vanilla)
 
     quest_button(page, specimen_name(vanilla), touch)
-    expect_mara_layout(page, 'Gather three scents for First Ferry.', leave, accepted=True, selected=None)
+    expect_mara_layout(page, 'Gather three scents for First Ferry.', SPECIMENS[0][3], accepted=True, selected=None)
     for specimen in SPECIMENS:
         quest_button(page, specimen_name(specimen), touch)
-        expect_mara_layout(page, specimen[2], trace, accepted=True, selected=specimen)
+        expect_mara_layout(page, specimen[2], specimen[3], accepted=True, selected=specimen)
 
     quest_button(page, specimen_name(SPECIMENS[1]), touch)
     finish_monitor(page)
-    quest_button(page, trace, touch)
+    quest_button(page, SPECIMENS[1][3], touch)
     expect(page.locator('.wa-chapter')).to_be_hidden()
     expect(page.locator('.pocket-track-label')).to_have_text('Lavender terrace')
+    expect(page.get_by_role('heading', name='The lavender terrace', exact=True, level=2)).to_be_visible(timeout=30000)
 
 
 if __name__ == '__main__':

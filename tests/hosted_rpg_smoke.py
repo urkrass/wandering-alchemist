@@ -13,7 +13,7 @@ import sys
 import time
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from browser_coop import go, tap
 
 BASE='https://urkrass.github.io/wandering-alchemist/'
@@ -90,7 +90,7 @@ def run(key_path):
         print('Both hosted clients are in the room and show both travellers.',flush=True)
         go(host,'perfumer','The last perfumer')
         tap(host,'Take Elise’s field folio')
-        guest.wait_for_function("document.querySelector('#objective').textContent.includes('Gather')",polling=150)
+        expect(guest.locator('#objective')).to_have_text('Find orange peel',timeout=35000)
         guest.wait_for_function("qaTravellers.some(o=>o.visible&&o.position.x< -4&&o.position.z<7)",polling=150)
         pos=guest.evaluate("qaTravellers.map(o=>({x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2)}))")
         results['guestSceneTravellerPositionsMetres']=pos
@@ -99,8 +99,8 @@ def run(key_path):
         tap(guest,'Flex the coloured rind');tap(guest,'Select Limonene stamp')
         tap(guest,'Press the wax seal');tap(guest,'Fold the peel into the case')
         guest.get_by_text('Orange peel is in the shared case.',exact=True).wait_for()
-        host.wait_for_function("""()=>{const t=document.querySelector('#objective').textContent;
-            return t.includes('lavender in the garden')&&!t.includes('orange peel');}""",polling=150)
+        expect(guest.locator('#objective')).to_have_text('Find lavender',timeout=35000)
+        expect(host.locator('#heading')).not_to_have_attribute('data-target','market',timeout=35000)
         results['orangeShared']=True
         expected=('wss',urlparse(BACK).hostname)
         assert sockets.count(expected)>=2

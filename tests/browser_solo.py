@@ -8,7 +8,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
 class QuietFiles(SimpleHTTPRequestHandler):
@@ -61,14 +61,14 @@ def play(media, source_file=None, canvas=False):
         tap('Press the wax seal')
         assert 'misses' in pg.locator('.wa-message').inner_text()
         tap('Select Limonene stamp');tap('Stamp the Limonene impression');tap('Fold the peel into the case')
-        pg.reload(wait_until='commit',timeout=120000);tap('Continue the chapter');pg.wait_for_function("document.querySelector('#objective').textContent.includes('lavender')")
+        pg.reload(wait_until='commit',timeout=120000);tap('Continue the chapter');expect(pg.locator('#objective')).to_have_text('Find lavender',timeout=35000)
         go('garden','The lavender terrace');tap('Rub the illustrated lavender sprig');pg.locator('.wa-pressed-wrap').wait_for();tap('Select Linalool stamp');tap('Press the wax seal');tap('Wrap the flowering sprig')
         go('wheel','The sluice wheel');tap('Turn the illustrated wheel')
         go('sluice','The flood chest');tap('Lift the illustrated chest latch');tap('Inspect the seal');tap('Select Vanillin stamp');tap('Press the wax seal');tap('Pack the sealed jar')
         go('cedar','The old ferry board')
         for mark in ('The rain','The paper','The spark'):tap('Rub the carving · '+mark)
         go('still','The blending bench');heading('Paper witnesses')
-        for t in ('morning','noon','dusk'): tap('File the '+t+' witness')
+        for t in ('morning','noon','dusk'): tap('Record the '+t+' reading')
         heading('Blend First Ferry');shot(pg,'workshop')
         pg.locator('[draggable][data-value="vanilla"]').drag_to(pg.locator('.wa-receiver'))
         for material in ('Lavender','Lavender','Orange peel','Orange peel','Orange peel'):tap('Add one measure of '+material)
@@ -76,7 +76,7 @@ def play(media, source_file=None, canvas=False):
         go('fountain','At the fountain');tap('Unstopper First Ferry');heading('The first ferry');shot(pg,'first-ferry')
         assert not errors,errors
         pg.get_by_role('button',name='Close folio').click();pg.locator('#settings-btn').click();tap('Restart chapter');tap('Restart chapter')
-        pg.get_by_text('Find Mara at the perfumery, west of the square.').wait_for()
+        expect(pg.locator('#objective')).to_have_text('Talk to Mara')
         print('Solo complete, reload and restart passed.',flush=True)
 
 if __name__=='__main__':

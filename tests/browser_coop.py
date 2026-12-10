@@ -154,7 +154,7 @@ def work(base, code, browsers):
     go(a,'perfumer','The last perfumer')
     tap(a,'Take Elise’s field folio')
     try:
-        b.wait_for_function("document.querySelector('#objective').textContent.includes('Gather')",polling=100,timeout=35_000)
+        expect(b.locator('#objective')).to_have_text('Find orange peel',timeout=35_000)
     except Exception as error:
         for name, page in [('host',a),('guest',b)]:
             print(name,page.locator('#objective,#party,#toasts,.wa-message,.wa-leaf h2').all_text_contents(),flush=True)
@@ -184,12 +184,12 @@ def work(base, code, browsers):
     go(b,'cedar','The old ferry board')
     for mark in ('The rain','The paper','The spark'):
         tap(b,'Rub the carving · '+mark)
-    b.get_by_role('button',name='Keep the rubbing').wait_for()
+    b.get_by_role('button',name='Walk to the blending bench',exact=True).wait_for()
     go(a,'bellows','The air treadle')
     go(b,'still','The blending bench')
     b.get_by_role('heading',name='Paper witnesses',level=3).wait_for()
     for period in ('morning','noon','dusk'):
-        tap(b,'File the '+period+' witness')
+        tap(b,'Record the '+period+' reading')
     b.get_by_role('heading',name='Blend First Ferry').wait_for()
     b.locator('[draggable][data-value="vanilla"]').drag_to(b.locator('.wa-receiver'))
     for n, material in enumerate(('Lavender','Lavender','Orange peel','Orange peel','Orange peel'),start=1):
@@ -218,7 +218,7 @@ def work(base, code, browsers):
     tap(a,'Restart chapter')
     tap(a,'Restart chapter')
     for p in (a,b):
-        p.get_by_text('Find Mara at the perfumery, west of the square.',exact=True).wait_for()
+        expect(p.locator('#objective')).to_have_text('Talk to Mara')
     assert not errors, errors
     print('Guest seat resumed after a reload. Host restart reset both journals.',flush=True)
     print('Both players reached the same ending after sharing the field case, opening the flood chest and stoppering First Ferry.',flush=True)

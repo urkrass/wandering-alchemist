@@ -125,6 +125,8 @@ def check_ingredient(page, url, quest, touch):
     expect(seal.get_by_text(quest['filed'], exact=True)).to_be_visible()
     expect(seal.locator('.wa-rubbing-print svg, .wa-die .wa-molecule')).to_have_count(2)
     assert paper.evaluate('node => node === window.originalPaper')
+    destination = 'lavender terrace' if quest['site'] == 'market' else 'orange barrow'
+    expect(page.get_by_role('button', name=f'Walk to the {destination}', exact=True)).to_be_enabled()
     expect_site_heading(page, quest['heading'])
     if not touch:
         expect_focus_inside(page)
@@ -148,7 +150,7 @@ def check_workbench(page, url, touch):
     start_monitor(page)
 
     for period in ('morning', 'noon', 'dusk'):
-        quest_button(page, f'File the {period} witness', touch)
+        quest_button(page, f'Record the {period} reading', touch)
     expect(page.get_by_role('heading', name='Blend First Ferry', exact=True, level=3)).to_be_visible()
     expect_site_heading(page, 'The blending bench')
     if not touch:
@@ -173,11 +175,12 @@ def check_workbench(page, url, touch):
         quest_button(page, f'Add one measure of {sample}', touch)
     expect(page.get_by_role('heading', name='Fit the glass stopper', exact=True, level=3)).to_be_visible()
     expect_site_heading(page, 'The blending bench')
-    quest_button(page, 'Fit the stopper', touch)
-    expect(page.locator('.wa-message')).to_contain_text('Hang the workshop weight from the air treadle')
-    expect(page.get_by_role('heading', name='Fit the glass stopper', exact=True, level=3)).to_be_visible()
+    next_step = page.get_by_role('button', name='Walk to the air treadle', exact=True)
+    expect(next_step).to_be_enabled()
     assert flacon.evaluate('node => node === window.originalReceiver')
     finish_monitor(page)
+    quest_button(page, 'Walk to the air treadle', touch)
+    expect(page.get_by_role('heading', name='The air treadle', exact=True, level=2)).to_be_visible(timeout=30000)
 
 
 def check_fountain(page, url, touch):
@@ -196,6 +199,9 @@ def check_fountain(page, url, touch):
     assert page.evaluate("window.originalHomecoming === document.querySelector('.wa-homecoming')")
     expect(page.locator('#objective')).to_have_text('First Ferry has crossed the water.')
     finish_monitor(page)
+    quest_button(page, 'Close folio', touch)
+    expect(page.locator('#heading')).to_be_visible()
+    expect(page.locator('#objective-action')).to_be_hidden()
 
 
 def check_early_gate(page, url, site, coordinates, message, progress, touch):

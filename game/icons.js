@@ -1,6 +1,7 @@
 const paths = {
   chevron:'<path d="m9 6 6 6-6 6"/>',
   route:'<circle cx="6" cy="17" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.5 17H15a3 3 0 0 0 0-6H9a2.5 2.5 0 0 1 0-5h6"/>',
+  touch:'<path d="M9 12V5a1.5 1.5 0 0 1 3 0v5h4.5a3 3 0 0 1 3 3v2a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3.4-4.5a1.5 1.5 0 0 1 2.3-1.9L9 14"/>',
   music:'<path d="M9 16V6l11-2v10M9 10l11-2"/><ellipse cx="6.2" cy="17" rx="2.8" ry="2.3"/><ellipse cx="17.2" cy="15" rx="2.8" ry="2.3"/>',
   ambience:'<path d="m8 3-5 7h3l-4 5h12l-4-5h3zM8 15v5m9-16 4 6h-2l3 5h-6m1 0v5"/>',
   effects:'<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>',

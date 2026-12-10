@@ -3,9 +3,9 @@ import {pathTo,clearSegment} from './navigation.js';
 
 const place=Object.fromEntries(sites.map(s=>[s.id,s]));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const mark=(key,id,label)=>({key,id,label,x:place[id].x,z:place[id].z});
+const mark=(key,id,label,task,wait=false)=>({key,id,label,task,wait,x:place[id].x,z:place[id].z});
 
-function handAt(c,key,lever,playerId,party,now){
+export function handAt(c,key,lever,playerId,party,now){
   if(!gearActive(c,key,now))return 'free';
   const hand=c[key];
   if(hand.wedged)return 'released';
@@ -16,25 +16,28 @@ function handAt(c,key,lever,playerId,party,now){
 
 export function questStops(c,playerId,party,now){
   if(c.complete)return [];
-  if(!c.started)return [mark('mara','perfumer','Mara')];
-  if(c.bottled)return [mark('fountain','fountain','The fountain')];
+  if(!c.started)return [mark('mara','perfumer','Mara','Talk to Mara')];
+  if(c.bottled)return [mark('fountain','fountain','The fountain','Bring First Ferry to the fountain')];
   if(c.items.length<3){
     return ingredientIds.filter(id=>!c.items.includes(id)).map(id=>{
-      if(id==='orange')return mark(id,'market','Orange barrow');
-      if(id==='lavender')return mark(id,'garden','Lavender terrace');
-      if(c.tide==='open')return mark(id,'sluice','Ferry chest');
+      if(id==='orange')return mark(id,'market','Orange barrow',c.seals.includes(id)?'Pack the orange peel':'Find orange peel');
+      if(id==='lavender')return mark(id,'garden','Lavender terrace',c.seals.includes(id)?'Wrap the lavender':'Find lavender');
+      if(c.tide==='open')return mark(id,'sluice','Ferry chest',c.seals.includes(id)?'Pack the vanilla pod':'Find vanilla in the chest');
       const hand=handAt(c,'wheel','wheel',playerId,party,now);
-      if(hand==='released')return mark(id,'sluice','Lift the latch');
-      if(hand==='waiting')return mark(id,'sluice','Wait by the chest');
-      return mark(id,'wheel',hand==='hold'?'Hold the wheel':'Sluice wheel');
+      if(hand==='released')return mark(id,'sluice','Lift the latch','Lift the chest latch');
+      if(hand==='waiting')return mark(id,'sluice','Wait by the chest','Wait by the chest',true);
+      if(hand==='hold')return mark(id,'wheel','Hold the wheel','Hold the wheel',true);
+      return mark(id,'wheel','Sluice wheel','Wind the sluice wheel');
     });
   }
-  if(!c.cedar)return [mark('cedar','cedar','Old ferry board')];
-  if(c.observed.length<3||c.blend.length<6)return [mark('bench','still','Blending bench')];
+  if(!c.cedar)return [mark('cedar','cedar','Old ferry board','Rub the ferry board carvings')];
+  if(c.observed.length<3)return [mark('bench','still','Blending bench','Compare the scent strips')];
+  if(c.blend.length<6)return [mark('bench','still','Blending bench','Blend First Ferry')];
   const hand=handAt(c,'air','bellows',playerId,party,now);
-  if(hand==='released')return [mark('bottle','still','Stopper the bottle')];
-  if(hand==='waiting')return [mark('bottle','still','Wait by the bench')];
-  return [mark('bottle','bellows',hand==='hold'?'Hold the treadle':'Air treadle')];
+  if(hand==='released')return [mark('bottle','still','Stopper the bottle','Fit the glass stopper')];
+  if(hand==='waiting')return [mark('bottle','still','Wait by the bench','Wait by the bench',true)];
+  if(hand==='hold')return [mark('bottle','bellows','Hold the treadle','Hold the treadle',true)];
+  return [mark('bottle','bellows','Air treadle','Work the air treadle')];
 }
 export const specimenForSite={market:'orange',garden:'lavender',sluice:'vanilla',wheel:'vanilla',perfumer:'mara',cedar:'cedar',fountain:'fountain'};
 
