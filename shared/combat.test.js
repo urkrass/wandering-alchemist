@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {canWalk} from './terrain.js';
-import {advanceCombat,addFighter,attackInput,attackSpec,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,yard} from './combat.js';
+import {advanceCombat,addFighter,attackCombo,attackPlan,attackSpec,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,yard} from './combat.js';
 
 const local='solo';
 const besideBell=()=>({...yard.bell,connected:true});
@@ -34,7 +34,7 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
   advanceCombat(state,actors,1300,0);
   assert.equal(enemy.hp,3,'a backwards strike misses');
   assert.deepEqual(state.impacts,[],'a miss does not create a contact effect');
-  assert.equal(attackInput(fighter,1350),'buffer','the recovery can queue a strike without starting it');
+  assert.equal(attackPlan(fighter,1350),null,'a known miss cannot open a link');
   assert.equal(action('strike',{facing:0},1550).ok,true);
   assert.equal(action('equip',{weapon:'staff'},1560).ok,false);
   advanceCombat(state,actors,1610,0);
@@ -42,8 +42,8 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
   advanceCombat(state,actors,1700,0);
   assert.equal(enemy.hp,1);
   assert.equal(fighter.pack.weapon,'blade');
-  assert.deepEqual(state.impacts,[{at:1700,weapon:'blade',step:1,x:enemy.x,z:enemy.z,
-    facing:0,kind:'hit',target:enemy.id}]);
+  assert.deepEqual(state.impacts,[{at:1700,weapon:'blade',step:0,x:enemy.x,z:enemy.z,
+    facing:0,kind:'hit',target:enemy.id,fighter:local}]);
 });
 
 test('a telegraph locks direction, dodge protects during its window, and a salve heals once',()=>{
@@ -98,27 +98,68 @@ test('both bouts award each entrant a personal prize, and the unlocked maul can 
   assert.equal(fighter.pack.salves,2);
 });
 
-test('one buffered input chains three strikes, and an expired chain or dodge resets it',()=>{
+test('timed confirmed hits quicken the cadence and mark the three follow-up contacts',()=>{
   const {actor,actors,state,action,fighter}=training();
   action('ring');
-  const hit=now=>action('strike',{facing:Math.PI},now);
+  const [enemy]=state.enemies;
+  Object.assign(actor,{x:enemy.x,z:enemy.z-1.47});
+  enemy.hp=7;
+  const hit=now=>action('strike',{facing:0},now);
   assert.equal(hit(1100).ok,true);
   assert.equal(fighter.strike.step,0);
   assert.equal(hit(1110).ok,false);
-  for(const step of [1,2]){
-    const follow=fighter.strikeReady,contact=fighter.strike.hitAt;
+  const gaps=[];
+  for(const step of [1,2,3]){
+    const contact=fighter.strike.hitAt;
+    assert.equal(attackCombo(fighter,contact-90).hits,step-1);
     assert.deepEqual(hit(contact-90),{ok:true,queued:true});
     assert.equal(hit(contact-70).ok,false,'only one follow-up is buffered');
-    advanceCombat(state,actors,follow-1,0);
-    assert.equal(fighter.strike.step,step-1);
-    advanceCombat(state,actors,follow,0);
+    advanceCombat(state,actors,contact,0);
+    const queued=fighter.queuedStrike;
+    assert.equal(queued.fast,true);
+    assert.ok(queued.start<fighter.strikeReady);
+    advanceCombat(state,actors,queued.start,0);
     assert.equal(fighter.strike.step,step);
-    assert.equal(fighter.strike.hitAt,follow+attackSpec('staff',step).windup);
+    gaps.push(fighter.strike.hitAt-contact);
+    assert.equal(state.impacts.some(impact=>impact.combo===step+1),false,'no label precedes damage');
   }
-  assert.equal(attackInput(fighter,fighter.strike.hitAt),null,'the finisher ends the chain');
+  advanceCombat(state,actors,fighter.strike.hitAt,0);
+  assert.deepEqual(gaps,[370,347,345]);
+  assert.equal(enemy.hp,1);
+  assert.equal(fighter.strike.combo,4);
+  assert.deepEqual(state.impacts.filter(impact=>impact.combo).map(impact=>impact.combo),[3,4]);
+  assert.equal(attackPlan(fighter,fighter.strike.hitAt),null,'the finisher ends the chain');
   assert.equal(hit(fighter.strikeReady+1).ok,true);
   assert.equal(fighter.strike.step,0);
-  assert.equal(hit(fighter.strikeReady+551).ok,true,'a late attack starts its own chain');
+});
+
+test('late inputs wait longer and misses, long pauses and dodges clear the chain',()=>{
+  const {actor,actors,state,action,fighter}=training();
+  action('ring');
+  const [enemy]=state.enemies;
+  Object.assign(actor,{x:enemy.x,z:enemy.z-1.47});
+  enemy.hp=10;
+  const hit=(now,facing=0)=>action('strike',{facing},now);
+  assert.equal(hit(1100,Math.PI).ok,true);
+  assert.equal(hit(1200).queued,true);
+  const resetAt=fighter.strikeReady;
+  advanceCombat(state,actors,fighter.strike.hitAt,0);
+  assert.equal(fighter.strike.combo,0);
+  advanceCombat(state,actors,fighter.queuedStrike.start,0);
+  assert.equal(fighter.strike.facing,Math.PI,'a missed opener keeps its full recovery');
+  advanceCombat(state,actors,resetAt,0);
+  assert.equal(fighter.strike.step,0);
+  assert.equal(fighter.strike.facing,0);
+  const contact=fighter.strike.hitAt;
+  advanceCombat(state,actors,contact,0);
+  assert.equal(fighter.strike.combo,1);
+  assert.equal(hit(contact+235).queued,true);
+  assert.equal(fighter.queuedStrike.fast,false);
+  assert.equal(fighter.queuedStrike.start,fighter.strikeReady);
+  advanceCombat(state,actors,fighter.strikeReady,0);
+  advanceCombat(state,actors,fighter.strike.hitAt,0);
+  assert.equal(fighter.strike.combo,2);
+  assert.equal(hit(fighter.strike.hitAt+1300).ok,true,'a late attack starts its own chain');
   assert.equal(fighter.strike.step,0);
   const dodgeAt=fighter.strike.hitAt+1;
   assert.equal(hit(dodgeAt-40).queued,true);
@@ -126,7 +167,6 @@ test('one buffered input chains three strikes, and an expired chain or dodge res
   assert.equal(fighter.queuedStrike,null);
   assert.equal(hit(Math.max(fighter.strikeReady,fighter.evadeUntil)).ok,true);
   assert.equal(fighter.strike.step,0);
-  assert.deepEqual(actor,besideBell());
 });
 
 test('the staff reaches farther than before and the maul splashes beside its impact',()=>{

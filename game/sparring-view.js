@@ -234,7 +234,7 @@ export function assembleSparringYard(world){
       ctx.fillStyle='#273d35';ctx.fillRect(at.x-width*.5,at.y,width,4);
       ctx.fillStyle='#f0c685';ctx.fillRect(at.x-width*.5+1,at.y+1,(width-2)*view.enemy.hp/sentries[view.enemy.kind].health,2);
     }
-    hitEffects.draw(ctx,screen);
+    hitEffects.draw(ctx,screen,ppm);
   }
   if(world.compatibility)world.setSparringLayer(drawStatic);
 
@@ -243,7 +243,7 @@ export function assembleSparringYard(world){
     if(state.phase==='fighting'&&phase!=='fighting')ringTime=now;
     phase=state.phase;
     if(!group.visible)return;
-    hitEffects.update(state,now);
+    hitEffects.update(state,now,id);
     if(!reduce.matches){const elapsed=(now-ringTime)*.001;bellCup.rotation.z=elapsed<1.35?.34*Math.sin(elapsed*24)*(1-elapsed/1.35):0;}
     cache.visible=Boolean(state.fighters[id]?.pack.reward);
     const heard=state.phase==='fighting'||state.phase==='between';

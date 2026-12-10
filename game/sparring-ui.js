@@ -63,23 +63,30 @@ export function sparringControls(hud,perform,walkToPrize){
   });
   prize.onclick=()=>nearPrize?perform('loot'):walkToPrize();
   function showChain(combo,active,available){
-    const step=combo?combo.step+1:0,total=combo?.total||0,queued=Boolean(combo?.queued);
+    const step=combo?combo.step+1:0,hits=combo?.hits??0,total=combo?.total||0,queued=Boolean(combo?.queued);
     const offer=Boolean(combo&&step<total&&available&&!queued);
-    const hint=step===0?'Repeat Strike to chain':`${step} of ${total}${queued?' · Follow-up queued':step===total?' · Finisher':offer?' · Strike again':''}`;
+    const onBeat=offer&&Boolean(combo?.onBeat);
     chain.hidden=!active;
     strike.toggleAttribute('data-chain-ready',active&&offer);
-    if(!active||hint===lastChain)return;
+    strike.toggleAttribute('data-on-beat',active&&onBeat);
+    const next=queued?'Follow-up queued':step>0&&step===total?'Finisher':onBeat?'Strike now':offer?'Strike again':'';
+    const hint=hits?`${hits} of ${total}${next?' · '+next:''}`:next||'Strike again as the blow lands';
+    const status=`${step}/${hits}/${total}/${hint}`;
+    if(!active||status===lastChain)return;
     if(marks.children.length!==total){
       marks.replaceChildren(...Array.from({length:total},()=>document.createElement('i')));
     }
     chain.dataset.step=String(step);
+    chain.dataset.hits=String(hits);
     chain.dataset.total=String(total);
     chain.toggleAttribute('data-queued',queued);
     [...marks.children].forEach((mark,index)=>{
-      mark.toggleAttribute('data-complete',index<step);
+      mark.toggleAttribute('data-complete',index<hits);
       mark.toggleAttribute('data-next',queued&&index===step);
+      mark.toggleAttribute('data-on-beat',onBeat&&index===step);
     });
-    chainNotice.textContent=hint;lastChain=hint;
+    if(chainNotice.textContent!==hint)chainNotice.textContent=hint;
+    lastChain=status;
   }
   return {update({state,fighter,engaged,danger,nearReward,inReach,blocked,now,pending,combo,attackAvailable}){
     const reward=!engaged&&nearReward&&fighter.pack.reward;

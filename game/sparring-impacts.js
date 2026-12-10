@@ -3,10 +3,22 @@ import * as T from 'three';
 const tau=Math.PI*2;
 const impactCount=12,trianglesPerImpact=144;
 const lifetime={staff:380,blade:350,maul:520,splash:355};
+const markerLife=590,markerWidth=1.16,markerHeight=.66,markerLimit=4;
+const markerColors={2:'#fff5df',3:'#ffe3ab',4:'#edbf86'};
 const ink=css=>({css,rgb:new T.Color(css)});
 const ivory=ink('#ffedb3'),straw=ink('#db9343'),wood=ink('#a36236');
 const mint=ink('#b6efda'),copper=ink('#e7a279'),cream=ink('#fff5dc');
 const dust=ink('#d4ae7a'),sand=ink('#eed3a1'),clay=ink('#8b6548');
+
+function markerPicture(count){
+  const canvas=document.createElement('canvas');canvas.width=112;canvas.height=64;
+  const pen=canvas.getContext('2d');
+  pen.font='bold 48px Georgia, serif';pen.textAlign='center';pen.textBaseline='middle';
+  pen.lineJoin='round';pen.lineWidth=7;pen.strokeStyle='#15383c';pen.fillStyle=markerColors[count];
+  const sign='×'+count;
+  pen.strokeText(sign,56,34);pen.fillText(sign,56,34);
+  return canvas;
+}
 
 export function createHitEffects(world,parent){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,8 +34,49 @@ export function createHitEffects(world,parent){
     side:T.DoubleSide,forceSinglePass:true,toneMapped:false});
   const mesh=new T.Mesh(geometry,material);
   mesh.renderOrder=7;mesh.frustumCulled=false;mesh.visible=false;layer.add(mesh);
-  const paints=[];
-  let vertices=0;
+  const paints=[],markers=[];
+  const pictures=new Map(),markedTargets=new Set();
+  let vertices=0,visibleMarkers=0;
+
+  function pictureFor(count){
+    if(!pictures.has(count)){
+      const canvas=markerPicture(count);
+      const texture=world.compatibility?null:new T.CanvasTexture(canvas);
+      if(texture)texture.colorSpace=T.SRGBColorSpace;
+      pictures.set(count,{canvas,texture});
+    }
+    return pictures.get(count);
+  }
+  function updateMarkers(events,now,fighter){
+    visibleMarkers=0;markedTargets.clear();
+    for(let i=events.length-1;i>=0&&visibleMarkers<markerLimit;i--){
+      const event=events[i],age=now-event.at,count=event.combo;
+      if(age>=markerLife)break;
+      if(age<0||(fighter&&event.fighter!==fighter)||!Number.isInteger(count)||count<2||count>4||markedTargets.has(event.target))continue;
+      markedTargets.add(event.target);
+      const picture=pictureFor(count);
+      let marker=markers[visibleMarkers];
+      if(!marker){
+        marker={};markers.push(marker);
+        if(picture.texture){
+          marker.sprite=new T.Sprite(new T.SpriteMaterial({map:picture.texture,transparent:true,depthWrite:false,toneMapped:false}));
+          marker.sprite.name='sparring-combo-marker';marker.sprite.renderOrder=8;layer.add(marker.sprite);
+        }
+      }
+      const ageRatio=age/markerLife;
+      const rise=reduce.matches?0:.47*(1-(1-ageRatio)**2);
+      marker.canvas=picture.canvas;marker.x=event.x;marker.z=event.z;
+      marker.y=world.groundAt(event.x,event.z)+2.48+rise;
+      marker.opacity=1-Math.max(0,(ageRatio-.58)/.42);
+      if(marker.sprite){
+        marker.sprite.material.map=picture.texture;marker.sprite.material.opacity=marker.opacity;
+        marker.sprite.position.set(marker.x,marker.y,marker.z);
+        marker.sprite.scale.set(markerWidth,markerHeight,1);marker.sprite.visible=true;
+      }
+      visibleMarkers++;
+    }
+    for(let i=visibleMarkers;i<markers.length;i++)if(markers[i].sprite)markers[i].sprite.visible=false;
+  }
 
   function at(x,y,z,depth=0){anchor.set(x,y,z).addScaledVector(front,depth);}
   function point(index,x,y){
@@ -105,7 +158,7 @@ export function createHitEffects(world,parent){
     }
   }
 
-  return {update(state,now){
+  return {update(state,now,fighter){
     vertices=0;
     for(let i=(state.impacts?.length??0)-1,visible=0;i>=0&&visible<impactCount;i--){
       const event=state.impacts[i],splash=event.kind==='splash';
@@ -131,7 +184,8 @@ export function createHitEffects(world,parent){
       position.clearUpdateRanges();position.addUpdateRange(0,vertices*3);position.needsUpdate=true;
       tint.clearUpdateRanges();tint.addUpdateRange(0,vertices*4);tint.needsUpdate=true;
     }
-  },draw(ctx,screen){
+    updateMarkers(state.impacts??[],now,fighter);
+  },draw(ctx,screen,ppm){
     const xyz=position.array,rgba=tint.array;
     for(let i=0;i<vertices;i+=3){
       const j=i*3;
@@ -141,8 +195,15 @@ export function createHitEffects(world,parent){
       ctx.globalAlpha=rgba[i*4+3];ctx.fillStyle=paints[i/3];
       ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.fill();
     }
+    const width=markerWidth*ppm,height=markerHeight*ppm;
+    for(let i=0;i<visibleMarkers;i++){
+      const marker=markers[i],point=screen(marker.x,marker.y,marker.z);
+      ctx.globalAlpha=marker.opacity;ctx.drawImage(marker.canvas,point.x-width*.5,point.y-height*.5,width,height);
+    }
     ctx.globalAlpha=1;
   },dispose(){
+    for(const {texture} of pictures.values())texture?.dispose();
+    for(const {sprite} of markers)sprite?.material.dispose();
     layer.removeFromParent();geometry.dispose();material.dispose();
   }};
 }

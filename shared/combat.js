@@ -8,22 +8,31 @@ export const yard=Object.freeze({
   cache:Object.freeze({x:-5.25,z:16.68})
 });
 export const weapons=Object.freeze({
-  staff:Object.freeze({name:'Ash staff',description:'Two long sweeps lead into a thrust. Can reach two sentries.',reach:2.95,arc:1.02,damage:1,windup:150,recovery:530,count:2}),
-  blade:Object.freeze({name:'Copper blade',description:'Two quick cuts lead into a close-range lunge.',reach:1.62,arc:.67,damage:2,windup:110,recovery:430,count:1}),
+  staff:Object.freeze({name:'Ash staff',description:'Wide sweeps and a long thrust lead into a turning strike. Can reach two sentries.',reach:2.95,arc:1.02,damage:1,windup:150,recovery:530,count:2}),
+  blade:Object.freeze({name:'Copper blade',description:'Quick close-range cuts lead into a stepping slash.',reach:1.62,arc:.67,damage:2,windup:110,recovery:430,count:1}),
   maul:Object.freeze({name:'Ironwood maul',description:'Heavy blows interrupt the target and deal splash damage around the impact.',reach:1.91,arc:.81,damage:3,windup:275,recovery:810,count:1,stagger:650,splashRadius:.92,splashDamage:1})
 });
 const chains={
   staff:[weapons.staff,{...weapons.staff,arc:1.15,windup:135,recovery:460},
-    {...weapons.staff,reach:3.15,arc:.40,damage:2,windup:190,recovery:610}],
+    {...weapons.staff,reach:3.15,arc:.40,damage:2,windup:190,recovery:610},
+    {...weapons.staff,reach:3.10,arc:1.30,damage:2,windup:330,recovery:810}],
   blade:[weapons.blade,{...weapons.blade,arc:.79,windup:110,recovery:370},
-    {...weapons.blade,reach:1.83,arc:.52,damage:3,windup:165,recovery:530}],
+    {...weapons.blade,reach:1.83,arc:.52,damage:3,windup:165,recovery:530},
+    {...weapons.blade,reach:1.94,arc:.68,damage:3,windup:235,recovery:650}],
   maul:[weapons.maul,{...weapons.maul,arc:.98,windup:225,recovery:680,splashRadius:1.02},
-    {...weapons.maul,windup:315,recovery:970,splashRadius:1.30,splashDamage:2}]
+    {...weapons.maul,windup:315,recovery:970,splashRadius:1.30,splashDamage:2},
+    {...weapons.maul,reach:2.10,windup:390,recovery:1060,splashRadius:1.45,splashDamage:2}]
 };
-export const comboLength=3;
-const comboGrace=550,bufferLead=130;
+const beats={
+  staff:{open:110,onBeat:170,deadline:890,release:[240,182,65],windup:[0,130,165,280]},
+  blade:{open:100,onBeat:155,deadline:730,release:[165,107,55],windup:[0,100,145,191]},
+  maul:{open:145,onBeat:225,deadline:1180,release:[280,187,80],windup:[0,205,225,305]}
+};
+export const comboLength=4;
 const impactRetention=620,impactLimit=24;
 export const attackSpec=(weapon,step=0)=>chains[weapon][step]||weapons[weapon];
+export const attackWindup=(weapon,step,fast)=>(fast&&beats[weapon].windup[step])||attackSpec(weapon,step).windup;
+export const attackFollowThrough=(weapon,step)=>beats[weapon].release[step];
 export const sentries=Object.freeze({
   sprout:Object.freeze({name:'Wicker sprout',health:3,reach:1.56,arc:.75,windup:710,damage:1,speed:1.58,recovery:680}),
   keeper:Object.freeze({name:'Hedgerow keeper',health:7,reach:1.90,arc:Math.PI,windup:980,damage:2,speed:1.04,recovery:930})
@@ -81,26 +90,33 @@ export function combatOpportunity(state,id,actor){
   return null;
 }
 
-export function nextAttackStep(fighter,now){
-  const strike=fighter.strike;
-  if(!Number.isInteger(strike?.step)||strike.weapon!==fighter.pack.weapon)return 0;
-  return strike.step<comboLength-1&&now<=fighter.strikeReady+comboGrace?strike.step+1:0;
-}
-export function attackInput(fighter,now){
+export function attackPlan(fighter,now){
   if(now<fighter.evadeUntil||fighter.queuedStrike)return null;
-  if(now>=fighter.strikeReady)return 'strike';
-  if(nextAttackStep(fighter,now)>0&&now>=fighter.strike.hitAt-bufferLead)return 'buffer';
+  const previous=fighter.strike;
+  const weapon=fighter.pack.weapon,beat=beats[weapon];
+  const count=previous?.resolved?previous.combo:previous?.step+1;
+  if(previous?.weapon===weapon&&count>0&&count<comboLength&&now>=previous.hitAt-beat.open){
+    const fast=now<=previous.hitAt+beat.onBeat;
+    const release=fast?previous.hitAt+attackFollowThrough(weapon,previous.step):fighter.strikeReady;
+    const start=Math.max(now,release);
+    const lastHit=previous.contactAt??previous.hitAt;
+    if(start+attackWindup(weapon,count,fast)-lastHit<=beat.deadline)return {step:count,fast,start};
+  }
+  if(now>=fighter.strikeReady)return {step:0,fast:false,start:now};
   return null;
 }
 export function attackCombo(fighter,now){
   const strike=fighter.strike;
-  if(!Number.isInteger(strike?.step)||now>fighter.strikeReady+comboGrace)return null;
-  return {weapon:strike.weapon,step:strike.step,total:comboLength,queued:Boolean(fighter.queuedStrike),
-    inWindow:nextAttackStep(fighter,now)>0&&now>=strike.hitAt-bufferLead&&now>=fighter.evadeUntil};
+  if(!strike||strike.resolved&&!strike.combo||now>(strike.contactAt??strike.hitAt)+beats[strike.weapon].deadline)return null;
+  const follow=fighter.queuedStrike||attackPlan(fighter,now);
+  return {weapon:strike.weapon,step:strike.step,hits:strike.resolved?strike.combo:strike.step,
+    total:comboLength,queued:Boolean(fighter.queuedStrike),
+    inWindow:follow?.step>0,onBeat:follow?.step>0&&follow.fast};
 }
-function beginStrike(fighter,facing,step,now){
+function beginStrike(fighter,facing,{step,fast},now){
   const weapon=fighter.pack.weapon,spec=attackSpec(weapon,step);
-  fighter.strike={at:now,hitAt:now+spec.windup,facing,weapon,step,resolved:false};
+  const chainAt=step?fighter.strike.contactAt:null;
+  fighter.strike={at:now,hitAt:now+attackWindup(weapon,step,fast),facing,weapon,step,fast,chainAt,resolved:false};
   fighter.queuedStrike=null;
   fighter.strikeReady=now+spec.recovery;
 }
@@ -145,22 +161,21 @@ export function combatAction(state,id,actor,action,now){
   if(type==='dodge'){
     if(now<fighter.evadeReady||fighter.strike?.hitAt>now)return no('Finish your move first.',true);
     // Resolve a due hit even when the dodge arrives between simulation ticks.
-    resolveStrike(state,fighter,actor,now);
+    resolveStrike(state,id,fighter,actor,now);
     fighter.strike=null;fighter.queuedStrike=null;
     fighter.evadeAt=now;fighter.evadeUntil=now+dodgeDuration;fighter.evadeReady=now+dodgeRecovery;
     return {ok:true};
   }
   if(type==='strike'){
     if(!Number.isFinite(facing)||Math.abs(facing)>Math.PI+0.001)return no('Choose a direction.');
-    const input=state.phase==='fighting'&&attackInput(fighter,now);
-    if(!input)return no('The next strike is settling.',true);
-    const step=nextAttackStep(fighter,now);
-    if(input==='buffer'){
-      fighter.queuedStrike={facing,step};
+    const plan=state.phase==='fighting'&&attackPlan(fighter,now);
+    if(!plan)return no('The next strike is settling.',true);
+    if(plan.start>now||plan.step&&!fighter.strike.resolved){
+      fighter.queuedStrike={...plan,facing};
       return {ok:true,queued:true};
     }
-    resolveStrike(state,fighter,actor,now);
-    beginStrike(fighter,facing,step,now);
+    resolveStrike(state,id,fighter,actor,now);
+    beginStrike(fighter,facing,plan,now);
     return {ok:true};
   }
   return no('Choose an action at the sparring yard.');
@@ -173,28 +188,30 @@ function inArc(origin,target,facing,reach,arc){
 export function underThreat(state,actor){
   return state.enemies.some(enemy=>enemy.hp&&enemy.mode==='tell'&&inArc(enemy,actor,enemy.facing,sentries[enemy.kind].reach,sentries[enemy.kind].arc));
 }
-function recordImpact(state,strike,enemy,now,kind,facing){
+function recordImpact(state,id,strike,enemy,now,kind,facing,combo){
   // Keep enough history for clients to draw a hit between room snapshots.
   const impacts=state.impacts??=[];
   discardImpacts(impacts,now);
   if(impacts.length>=impactLimit)impacts.shift();
-  impacts.push({at:now,weapon:strike.weapon,step:strike.step??0,x:enemy.x,z:enemy.z,facing,kind,target:enemy.id});
+  impacts.push({at:now,weapon:strike.weapon,step:strike.step,x:enemy.x,z:enemy.z,facing,kind,target:enemy.id,
+    fighter:id,...(combo>1?{combo}:{})});
 }
 function discardImpacts(impacts,now){
   if(!impacts?.length||now-impacts[0].at<impactRetention)return false;
   while(impacts.length&&now-impacts[0].at>=impactRetention)impacts.shift();
   return true;
 }
-function resolveStrike(state,fighter,actor,now){
+function resolveStrike(state,id,fighter,actor,now){
   const strike=fighter.strike;
   if(!strike||strike.resolved||strike.hitAt>now)return false;
   strike.resolved=true;
   const spec=attackSpec(strike.weapon,strike.step);
   const targets=state.enemies.filter(enemy=>enemy.hp>0&&inArc(actor,enemy,strike.facing,spec.reach,spec.arc))
     .sort((a,b)=>distance(actor,a)-distance(actor,b)).slice(0,spec.count);
+  const affected=[];
   for(const enemy of targets){
     enemy.hp=Math.max(0,enemy.hp-spec.damage);enemy.hurtAt=now;
-    recordImpact(state,strike,enemy,now,'hit',strike.facing);
+    affected.push({enemy,kind:'hit',facing:strike.facing});
     if(spec.stagger&&enemy.hp){enemy.mode='recover';enemy.until=now+spec.stagger;}
   }
   if(spec.splashRadius){
@@ -205,8 +222,15 @@ function resolveStrike(state,fighter,actor,now){
     for(const enemy of state.enemies){
       if(!enemy.hp||enemy===contact||distance(impact,enemy)>impact.radius)continue;
       enemy.hp=Math.max(0,enemy.hp-spec.splashDamage);enemy.hurtAt=now;
-      recordImpact(state,strike,enemy,now,'splash',angleTo(impact,enemy));
+      affected.push({enemy,kind:'splash',facing:angleTo(impact,enemy)});
     }
+  }
+  strike.combo=0;
+  if(affected.length){
+    const linked=strike.chainAt!=null&&now-strike.chainAt<=beats[strike.weapon].deadline;
+    strike.combo=linked?strike.step+1:1;
+    strike.contactAt=now;
+    affected.forEach(({enemy,kind,facing},index)=>recordImpact(state,id,strike,enemy,now,kind,facing,index===0?strike.combo:0));
   }
   return true;
 }
@@ -253,7 +277,7 @@ export function advanceCombat(state,actors,now,seconds){
       continue;
     }
     if(!inside(actor)){fighter.joined=false;fighter.strike=null;fighter.queuedStrike=null;changed=true;continue;}
-    if(fighter.hp>0)targets.push({actor,fighter});
+    if(fighter.hp>0)targets.push({id,actor,fighter});
   }
   if(!targets.length){state.phase='rest';state.enemies=[];return true;}
   if(state.phase==='between'){
@@ -261,7 +285,7 @@ export function advanceCombat(state,actors,now,seconds){
     beginWave(state,state.wave+1);
     return true;
   }
-  for(const {actor,fighter} of targets)changed=resolveStrike(state,fighter,actor,now)||changed;
+  for(const {id,actor,fighter} of targets)changed=resolveStrike(state,id,fighter,actor,now)||changed;
   if(state.enemies.every(enemy=>!enemy.hp)){
     for(const fighter of Object.values(state.fighters))fighter.queuedStrike=null;
     if(state.wave<waveCount){state.phase='between';state.nextWave=now+970;}
@@ -274,8 +298,12 @@ export function advanceCombat(state,actors,now,seconds){
   for(const enemy of state.enemies)if(enemy.hp>0)changed=advanceSentry(enemy,targets,now,Math.max(0,Math.min(.13,seconds)))||changed;
   for(const {fighter} of targets){
     const queued=fighter.queuedStrike;
-    if(!queued||now<fighter.strikeReady)continue;
-    beginStrike(fighter,queued.facing,queued.step,now);
+    if(!queued||now<queued.start)continue;
+    const previous=fighter.strike;
+    const inTime=previous?.combo===queued.step&&
+      now+attackWindup(previous.weapon,queued.step,queued.fast)-previous.contactAt<=beats[previous.weapon].deadline;
+    if(!inTime&&now<fighter.strikeReady)continue;
+    beginStrike(fighter,queued.facing,inTime?queued:{step:0,fast:false},now);
     changed=true;
   }
   return changed;

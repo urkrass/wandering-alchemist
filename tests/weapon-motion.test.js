@@ -6,14 +6,19 @@ import {weaponMotion} from '../game/weapon-motion.js';
 import {sparringPose} from '../game/sparring-pose.js';
 
 function rig(){
-  const root=new T.Group(),chest=new T.Bone();chest.name='chest';chest.position.y=1.15;root.add(chest);
+  const root=new T.Group(),model=new T.Group(),chest=new T.Bone();
+  chest.name='chest';chest.position.y=1.15;model.add(chest);root.add(model);
   for(const side of ['r','l']){
     const upper=new T.Bone(),lower=new T.Bone(),hand=new T.Bone();
     upper.name='upperarm'+side;lower.name='lowerarm'+side;hand.name='handslot'+side;
     upper.position.x=side==='r'?-.23:.23;lower.position.y=-.25;hand.position.y=-.34;
     chest.add(upper);upper.add(lower);lower.add(hand);
+    const thigh=new T.Bone(),shin=new T.Bone(),boot=new T.Bone();
+    thigh.name='upperleg'+side;shin.name='lowerleg'+side;boot.name='foot'+side;
+    thigh.position.set(side==='r'?-.13:.13,.53,0);shin.position.set(0,-.23,.05);boot.position.set(0,-.23,-.05);
+    model.add(thigh);thigh.add(shin);shin.add(boot);
   }
-  return root;
+  return {root,model};
 }
 const motion=(id,t,step=0)=>weaponMotion(id,t,weapons[id].windup,weapons[id].recovery,undefined,step);
 
@@ -36,9 +41,9 @@ test('each weapon hits at its gameplay impact and returns to its own guard',()=>
 
 test('follow-ups reverse or extend a strike and share a seamless guard',()=>{
   for(const [id,{windup,recovery}] of Object.entries(weapons)){
-    const hits=[0,1,2].map(step=>motion(id,windup,step));
-    assert.equal(new Set(hits.map(pose=>pose.join())).size,3);
-    for(const step of [1,2]){
+    const hits=[0,1,2,3].map(step=>motion(id,windup,step));
+    assert.equal(new Set(hits.map(pose=>pose.join())).size,4);
+    for(const step of [1,2,3]){
       assert.deepEqual(motion(id,0,step),motion(id,recovery,step-1));
       assert.deepEqual(motion(id,recovery,step),motion(id,0));
       assert.equal(hits[step][3],0);
@@ -52,11 +57,11 @@ test('follow-ups reverse or extend a strike and share a seamless guard',()=>{
 });
 
 test('two-handed weapons stay on both palms and release the base rig cleanly',()=>{
-  const root=rig(),pose=sparringPose(root,root),bones=[];
+  const {root,model}=rig(),pose=sparringPose(model,root),bones=[];
   root.traverse(node=>{if(node.isBone)bones.push(node);});
   const base=bones.map(bone=>bone.quaternion.clone());
   for(const [weapon,{windup,recovery}] of Object.entries(weapons)){
-    for(const step of [0,1,2]){
+    for(const step of [0,1,2,3]){
       for(const elapsed of [0,windup*.62,windup,windup+(recovery-windup)*.25,recovery]){
         pose.paint({weapon,step,elapsed,windup,recovery});
         const right=root.getObjectByName('handslotr'),left=root.getObjectByName('handslotl');
@@ -72,4 +77,32 @@ test('two-handed weapons stay on both palms and release the base rig cleanly',()
   }
   pose.paint(null);
   assert.equal(root.getObjectByName('handslotr').children[0].visible,false);
+});
+
+test('finisher footwork moves only the visual rig and the reduced staff pivots without spinning',()=>{
+  const {root,model}=rig(),pose=sparringPose(model,root);
+  root.position.set(4,0,7);root.rotation.y=.32;
+  model.position.y=.015;
+  const start=model.position.clone(),boot=root.getObjectByName('footr');
+  const bootAt=boot.getWorldPosition(new T.Vector3());
+  const front=new T.Quaternion();
+  const action={weapon:'staff',step:3,windup:330,recovery:800,elapsed:214};
+  pose.paint(action);
+  assert.ok(model.quaternion.angleTo(front)>1.8);
+  pose.restore();
+  pose.paint({...action,reduced:true});
+  assert.ok(model.quaternion.angleTo(front)<.36);
+  pose.restore();
+  for(const weapon of ['staff','blade','maul']){
+    pose.paint({...action,weapon,elapsed:action.windup});
+    assert.ok(model.position.z>0);
+    assert.ok(model.position.distanceTo(start)<=.38);
+    assert.ok(boot.getWorldPosition(new T.Vector3()).distanceTo(bootAt)>.10);
+    assert.ok(model.quaternion.equals(front));
+    assert.deepEqual(root.position.toArray(),[4,0,7]);
+    assert.equal(root.rotation.y,.32);
+    pose.restore();
+    assert.ok(model.position.equals(start));
+    assert.ok(boot.getWorldPosition(new T.Vector3()).distanceTo(bootAt)<1e-9);
+  }
 });

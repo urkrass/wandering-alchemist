@@ -115,7 +115,7 @@ export function createCompatibilityWorld(canvas){
       const headingBucket=Math.round(azimuth*8/Math.PI);
       atlas=characterFrame(a,{size:sourceSize,angle:headingBucket*Math.PI/8,
         pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span:actorSpan,center:actorCenter,
-        key:[motion,frame,headingBucket,pose?.step,pose?.frame,pose?.duck].join('/')});
+        key:[motion,frame,headingBucket,pose?.step,pose?.frame,pose?.duck,pose?.reduced].join('/')});
     }
     const baseZ=(pointB.copy(pos).project(plate.camera).z+1)*.5;
     const heroActor=a===hero;

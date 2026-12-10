@@ -44,6 +44,7 @@
 .sparring-combo-marks i { width: 10px; height: 5px; border-radius: 3px; background: #596b61; }
 .sparring-combo-marks i[data-complete] { background: #edbf86; }
 .sparring-combo-marks i[data-next] { background: #b2c9ac; }
+.sparring-combo-marks i[data-on-beat] { background: #e2efd5; }
 .sparring-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .sparring-actions button, .sparring-prize {
   min-height: 44px;
@@ -58,6 +59,7 @@
 }
 .sparring-actions button:first-child, .sparring-prize { background: #dec5a1; color: var(--ui-teal-dark); }
 .sparring-actions [data-chain-ready]:not(:disabled) { background: #f1d5a6; }
+.sparring-actions [data-on-beat]:not(:disabled) { background: #e2efd5; }
 .sparring-controls[data-danger] [data-spar='dodge']:not(:disabled) { background: #e8a575; color: var(--ui-ink); }
 .sparring-actions :is(button:hover, button:focus-visible), .sparring-prize:is(:hover, :focus-visible) { filter: brightness(1.10); }
 .sparring-actions button:focus-visible, .sparring-prize:focus-visible { outline: 2px solid var(--ui-cream); outline-offset: -3px; }
