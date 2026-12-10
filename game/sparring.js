@@ -1,11 +1,11 @@
-import {yard,attackSpec,attackPlan,attackCombo,attackWindup,attackFollowThrough,healthLimit,dodgeDuration,newCombat,combatAction,advanceCombat,playerInBout,combatOpportunity,underThreat} from '../shared/combat.js';
+import {yard,attackSpec,attackPlan,attackCombo,attackWindup,attackFollowThrough,healthLimit,armorLimit,dodgeDuration,newCombat,combatAction,advanceCombat,playerInBout,combatOpportunity,underThreat} from '../shared/combat.js';
 import {assembleSparringYard} from './sparring-view.js';
 import {sparringControls,mountInventory} from './sparring-ui.js';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const heading=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 
-export function createSparring({world,player,play,hud,session,restore,clock,send,blocked,walkTo,direction,stopRoute,notify,save,effect}){
+export function createSparring({world,player,play,hud,status,session,restore,clock,send,blocked,walkTo,direction,stopRoute,notify,save,effect}){
   const id=session?.id||'solo';
   let state=session?.state?.combat||newCombat(restore,id),party=session?.state?.players;
   const actor={connected:true,x:player.x,z:player.z},soloParty={[id]:actor};
@@ -131,9 +131,11 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
     const reward=rewardNearby();
     const inBout=engaged();
     const fighting=inBout&&fighter.hp>0&&state.phase==='fighting';
+    const controlsBlocked=blocked();
+    status.update({hp:fighter.hp,maxHp:healthLimit,armor:fighter.armor??0,maxArmor:armorLimit,visible:!controlsBlocked});
     controls.update({state,fighter,engaged:inBout,attackAvailable:fighting&&Boolean(attackPlan(fighter,now)),
       combo:fighting?attackCombo(fighter,now):null,danger:inBout&&fighter.hp>0&&underThreat(state,player),
-      nearReward:reward,inReach:opportunity()?.type==='loot',blocked:blocked(),now,pending});
+      nearReward:reward,inReach:opportunity()?.type==='loot',blocked:controlsBlocked,now,pending});
     view.update(state,id,player,party,now,seconds);
   }
   function pose(actorId=id){

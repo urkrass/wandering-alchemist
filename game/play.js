@@ -11,6 +11,8 @@ import {saveJourney} from './persistence.js';
 import {advanceGait,gaits,pace} from './gait.js';
 import {createInteractionHighlight} from './art/interaction-highlight.js';
 import {createSparring} from './sparring.js';
+import {mountCharacterStatus} from './character-status.js';
+import {characterFrame} from './wardrobe-raster.js';
 
 const $=selector=>document.querySelector(selector);
 const treadle=sites.find(site=>site.id==='bellows');
@@ -63,6 +65,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }catch(error){world.dispose();throw error;}
   hero.root.userData.isLocal=true;
   world.scene.add(hero.root,...folk.map(n=>n.root));
+  const status=!session||snapshot?.combat?.version===1?mountCharacterStatus(hud):null;
+  function refreshPortrait(){
+    if(!status)return;
+    hero.update(0,'idle',0);
+    status.setPortrait(characterFrame(hero.root,{size:120,span:1.23,center:1.38,angle:.32,pitch:.10}));
+  }
+  refreshPortrait();
   let outfitting=0;
   async function changeOutfit(e){
     const version=++outfitting,look=e.detail;
@@ -72,6 +81,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(dead||version!==outfitting){next.dispose?.();return;}
       next.root.userData.isLocal=true;next.root.position.copy(hero.root.position);next.root.rotation.copy(hero.root.rotation);
       world.scene.remove(hero.root);hero.dispose?.();hero=next;world.scene.add(hero.root);
+      refreshPortrait();
     }catch{if(!dead)toast('The traveller’s outfit could not load.');}
   }
   window.addEventListener('alchemist:outfit',changeOutfit,wiring);
@@ -153,8 +163,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   });
   const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
   const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
-  if(!session||snapshot?.combat?.version===1){
-    combat=createSparring({world,player,play,hud,session,restore:restore?.pack,clock:()=>Date.now()+clockOffset,
+  if(status){
+    combat=createSparring({world,player,play,hud,status,session,restore:restore?.pack,clock:()=>Date.now()+clockOffset,
       send:action=>askRoom('combat',action),blocked:controlsBlocked,walkTo,direction:directionalInput,
       stopRoute:clearRoute,notify:toast,save:autosave,effect:id=>sound.effect(id)});
   }
@@ -468,7 +478,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
       delete play.dataset.touchGuide;
-      combat?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
+      combat?.dispose();status?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };
 }

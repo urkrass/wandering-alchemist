@@ -1,6 +1,7 @@
 import {canWalk} from './terrain.js';
 
 export const healthLimit=6;
+export const armorLimit=2;
 export const salveLimit=3;
 export const yard=Object.freeze({
   x:-5.25,z:14.50,radius:3.36,
@@ -68,7 +69,7 @@ export function newCombat(pack,id){
   return state;
 }
 export function addFighter(state,id,pack){
-  state.fighters[id]={pack:normalizePack(pack),joined:false,hp:healthLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0};
+  state.fighters[id]={pack:normalizePack(pack),joined:false,hp:healthLimit,armor:armorLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0};
 }
 export function playerInBout(state,id){return ready(state,id);}
 
@@ -80,7 +81,7 @@ function beginWave(state,number){
     facing:Math.PI,mode:'approach',until:0,hurtAt:0}));
 }
 function enter(fighter){
-  Object.assign(fighter,{joined:true,hp:healthLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0});
+  Object.assign(fighter,{joined:true,hp:healthLimit,armor:armorLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0});
 }
 export function combatOpportunity(state,id,actor){
   const fighter=state?.fighters[id];
@@ -241,7 +242,9 @@ function advanceSentry(enemy,targets,now,seconds){
     enemy.mode='recover';enemy.until=now+spec.recovery;
     for(const {actor,fighter} of targets){
       if(now<fighter.evadeUntil||!inArc(enemy,actor,enemy.facing,spec.reach,spec.arc))continue;
-      fighter.hp=Math.max(0,fighter.hp-spec.damage);fighter.hurtAt=now;
+      const armor=fighter.armor??armorLimit,absorbed=Math.min(armor,spec.damage);
+      fighter.armor=armor-absorbed;
+      fighter.hp=Math.max(0,fighter.hp-(spec.damage-absorbed));fighter.hurtAt=now;
       if(!fighter.hp)fighter.queuedStrike=null;
     }
     return true;

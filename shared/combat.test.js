@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {canWalk} from './terrain.js';
-import {advanceCombat,addFighter,attackCombo,attackPlan,attackSpec,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,yard} from './combat.js';
+import {advanceCombat,addFighter,armorLimit,attackCombo,attackPlan,attackSpec,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,yard} from './combat.js';
 
 const local='solo';
 const besideBell=()=>({...yard.bell,connected:true});
@@ -46,7 +46,7 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
     facing:0,kind:'hit',target:enemy.id,fighter:local}]);
 });
 
-test('a telegraph locks direction, dodge protects during its window, and a salve heals once',()=>{
+test('dodge protects both meters, armor absorbs and overflows damage, and salve heals only HP',()=>{
   const {state,actors,actor,action,fighter}=training();
   action('ring');
   const [enemy]=state.enemies;
@@ -59,14 +59,60 @@ test('a telegraph locks direction, dodge protects during its window, and a salve
   assert.equal(action('dodge',{},dodgeTime+15).ok,false);
   advanceCombat(state,actors,enemy.until,0);
   assert.equal(fighter.hp,healthLimit);
+  assert.equal(fighter.armor,armorLimit);
+  assert.equal(fighter.hurtAt,0);
   advanceCombat(state,actors,enemy.until,0);
   assert.equal(enemy.mode,'tell');
-  advanceCombat(state,actors,enemy.until,0);
-  assert.equal(fighter.hp,healthLimit-sentries.sprout.damage);
-  assert.equal(action('salve',{},enemy.until).ok,true);
+  const blockedAt=enemy.until;
+  advanceCombat(state,actors,blockedAt,0);
+  assert.equal(fighter.hurtAt,blockedAt);
+  assert.equal(fighter.armor,armorLimit-sentries.sprout.damage);
   assert.equal(fighter.hp,healthLimit);
+  assert.equal(action('salve',{},blockedAt).ok,false);
+  assert.equal(fighter.pack.salves,1);
+
+  enemy.kind='keeper';
+  advanceCombat(state,actors,enemy.until,0);
+  const overflowAt=enemy.until;
+  advanceCombat(state,actors,overflowAt,0);
+  assert.equal(fighter.hurtAt,overflowAt);
+  assert.equal(fighter.armor,0);
+  assert.equal(fighter.hp,healthLimit-1);
+  assert.equal(action('salve',{},overflowAt).ok,true);
+  assert.equal(fighter.hp,healthLimit);
+  assert.equal(fighter.armor,0);
   assert.equal(fighter.pack.salves,0);
-  assert.equal(action('salve',{},enemy.until).ok,false);
+  assert.equal(action('salve',{},overflowAt).ok,false);
+});
+
+test('armor defaults for older fighters, persists into the next wave and resets at the bell',()=>{
+  const {state,actors,actor,action,fighter}=training();
+  assert.equal(fighter.armor,armorLimit);
+  action('ring');
+  const [enemy]=state.enemies;
+  actor.x=enemy.x;actor.z=enemy.z-1.04;
+  delete fighter.armor;
+  advanceCombat(state,actors,1100,0);
+  const firstHit=enemy.until;
+  advanceCombat(state,actors,firstHit,0);
+  assert.equal(fighter.armor,armorLimit-sentries.sprout.damage);
+  assert.equal(fighter.hp,healthLimit);
+
+  enemy.hp=0;
+  advanceCombat(state,actors,firstHit+1,0);
+  assert.equal(state.phase,'between');
+  advanceCombat(state,actors,state.nextWave,0);
+  assert.equal(state.wave,2);
+  assert.equal(fighter.armor,1);
+  actor.z=yard.z+yard.radius+3;
+  advanceCombat(state,actors,state.nextWave+1,0);
+  assert.equal(state.phase,'rest');
+  assert.equal(fighter.joined,false);
+  Object.assign(actor,yard.bell);
+  assert.equal(action('ring',{},state.nextWave+2).ok,true);
+  assert.equal(fighter.armor,armorLimit);
+  assert.equal(fighter.hurtAt,0);
+  assert.deepEqual(fighter.pack,normalizePack(null));
 });
 
 test('both bouts award each entrant a personal prize, and the unlocked maul can be equipped',()=>{

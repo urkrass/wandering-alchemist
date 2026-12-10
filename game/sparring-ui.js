@@ -44,15 +44,16 @@ export function mountInventory(parent,{onEquip,onWalk}){
 export function sparringControls(hud,perform,walkToPrize){
   const panel=document.createElement('section');panel.className='sparring-controls';panel.hidden=true;
   panel.setAttribute('aria-label','Sparring yard');
-  panel.innerHTML=`<div class="sparring-vitals"><div class="sparring-caption" role="status"></div>
-    <div class="sparring-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="${healthLimit}">${'<i></i>'.repeat(healthLimit)}</div></div>
+  panel.innerHTML=`<div class="sparring-caption" role="status"></div>
     <div class="sparring-combo"><span class="sparring-combo-marks" aria-hidden="true"></span><span class="sparring-combo-notice" role="status"></span></div>
     <div class="sparring-actions"><button type="button" data-spar="strike" aria-keyshortcuts="F">Strike <kbd>F</kbd></button>
       <button type="button" data-spar="dodge" aria-keyshortcuts="Space">Dodge <kbd>Space</kbd></button>
       <button type="button" data-spar="salve" aria-keyshortcuts="Q">Salve <span class="sparring-stock"></span></button></div>
     <button type="button" class="sparring-prize" hidden></button>`;
   hud.append(panel);
-  const text=panel.querySelector('.sparring-caption'),health=panel.querySelector('.sparring-health');
+  const measure=new ResizeObserver(()=>hud.style.setProperty('--sparring-controls-height',`${panel.offsetHeight}px`));
+  measure.observe(panel,{box:'border-box'});
+  const text=panel.querySelector('.sparring-caption');
   const chain=panel.querySelector('.sparring-combo'),marks=chain.firstElementChild,chainNotice=chain.lastElementChild;
   const moves=panel.querySelector('.sparring-actions'),strike=moves.children[0],dodge=moves.children[1],salve=moves.children[2],stock=salve.querySelector('span');
   const prize=panel.querySelector('.sparring-prize');
@@ -97,17 +98,13 @@ export function sparringControls(hud,perform,walkToPrize){
     const nextStatus=reward?'Yard prize':!fighter.hp?'You’re out for this bout.':danger?'Dodge the clay mark':state.phase==='between'?'Next bout in a moment':
       `${weapons[fighter.pack.weapon].name} · Bout ${state.wave} of ${waveCount}`;
     if(lastStatus!==nextStatus){text.textContent=nextStatus;lastStatus=nextStatus;}
-    moves.hidden=reward;health.hidden=reward;prize.hidden=!reward;
+    moves.hidden=reward;prize.hidden=!reward;
     showChain(combo,!reward&&state.phase==='fighting'&&fighter.hp>0,attackAvailable&&combo?.inWindow);
     nearPrize=inReach;
     if(reward){
       const label=nearPrize?'Open prize chest':'Walk to prize chest';
       if(prize.textContent!==label)prize.textContent=label;
       return;
-    }
-    if(health.getAttribute('aria-valuenow')!==String(fighter.hp)){
-      health.setAttribute('aria-valuenow',fighter.hp);
-      [...health.children].forEach((cell,index)=>cell.toggleAttribute('data-empty',index>=fighter.hp));
     }
     for(const [button,enabled] of [[strike,attackAvailable],
       [dodge,now>=fighter.evadeReady&&!(fighter.strike?.hitAt>now)],
@@ -118,5 +115,5 @@ export function sparringControls(hud,perform,walkToPrize){
     if(stock.textContent!==readyLabel)stock.textContent=readyLabel;
     const poised=now<fighter.evadeAt+dodgeDuration;
     if(keysLive!==poised){panel.toggleAttribute('data-dodging',poised);keysLive=poised;}
-  },dispose(){panel.remove();}};
+  },dispose(){measure.disconnect();hud.style.removeProperty('--sparring-controls-height');panel.remove();}};
 }

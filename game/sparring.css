@@ -32,12 +32,7 @@
   background: color-mix(in srgb, var(--ui-teal-dark) 96%, transparent);
   box-shadow: var(--ui-float-shadow);
 }
-.sparring-vitals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 1px 4px; }
-.sparring-caption { font: 680 12px/1.3 var(--ui-font); }
-.sparring-health { display: flex; gap: 3px; }
-.sparring-health i { width: 10px; height: 6px; border-radius: 2px; background: #edbf86; }
-.sparring-health i[data-empty] { background: #6e7462; }
-.sparring-controls[data-dodging] .sparring-health i:not([data-empty]) { background: #cddfc1; }
+.sparring-caption { padding: 1px 4px; font: 680 12px/1.3 var(--ui-font); }
 .sparring-combo { display: flex; align-items: center; gap: 7px; padding: 0 4px; font: 560 11px/1.4 var(--ui-font); }
 .sparring-combo-marks { display: flex; gap: 3px; }
 .sparring-combo-marks:empty { display: none; }
