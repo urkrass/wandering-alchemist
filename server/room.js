@@ -1,6 +1,7 @@
 import { Room } from '@colyseus/core';
 import { limits, roomIndex, Budget, templates, isKey, isNumber, isRecord, isValue } from './policy.js';
 import { initialChapter, applyChapterAction } from '../shared/chapter.js';
+import { newCombat, addFighter, combatAction, advanceCombat } from '../shared/combat.js';
 import { canWalk } from '../shared/terrain.js';
 import { DEFAULT_APPEARANCE, isValidAppearance } from '../shared/appearance.js';
 
@@ -32,6 +33,7 @@ export class ClassroomRoom extends Room {
       ...freshWorld(), quest: template === 'rpg' ? initialChapter() : null,
       startedAt: Date.now(), revision: 0, time: Date.now(),
     };
+    if(template==='rpg')this.data.combat=newCombat();
     roomIndex.set(code, this);
     const handle = (type, fn) => this.onMessage(type, (client, msg) => {
       if (!this.budget.take(client.sessionId)) return client.leave(4008);
@@ -44,13 +46,19 @@ export class ClassroomRoom extends Room {
       if (isRecord(msg) && Number.isSafeInteger(msg.nonce)) client.send('pong', {nonce:msg.nonce});
     });
     this.onMessage('*', client => client.leave(4002));
-    this.setSimulationInterval(() => {
+    this.setSimulationInterval(delta => {
       const now = Date.now();
       if (now - this.lastAction > limits.idleMs || now - this.data.startedAt > limits.lifetimeMs) {
         this.closeRoom('The room has expired.');
-      } else if (this.dirty) {
-        this.broadcast('state', this.snapshot());
-        this.dirty = false;
+      } else {
+        if(this.data.combat&&advanceCombat(this.data.combat,this.data.players,now,delta/1000)){
+          this.data.revision++;
+          this.dirty=true;
+        }
+        if(this.dirty){
+          this.broadcast('state', this.snapshot());
+          this.dirty=false;
+        }
       }
     }, 100);
   }
@@ -70,6 +78,7 @@ export class ClassroomRoom extends Room {
     const slot = aliases.findIndex((_, i) => !occupied.has(i));
     players[id] = {slot, alias: aliases[slot], x: 0, z: template === 'rpg' ? 9 : 0, facing: 0, animation: 'idle', connected: true};
     if (template === 'rpg') players[id].appearance = {...DEFAULT_APPEARANCE};
+    if(this.data.combat)addFighter(this.data.combat,id);
     this.motion.set(id, {time:Date.now(), allowance:0.45});
     this.data.scores[id] = 0;
     this.data.host ??= id;
@@ -96,6 +105,7 @@ export class ClassroomRoom extends Room {
     }
     delete this.data.players[id];
     delete this.data.scores[id];
+    if(this.data.combat)delete this.data.combat.fighters[id];
     this.motion.delete(id);
     this.lastScore.delete(id);
     this.recentRequests.delete(id);
@@ -142,9 +152,9 @@ export class ClassroomRoom extends Room {
     if (!isRecord(msg) || typeof msg.type !== 'string') return;
     const requestId = Number.isSafeInteger(msg.requestId) && msg.requestId >= 0 ? msg.requestId : null;
     const recent = this.recentRequests.get(id) || new Map();
-    const answer = (ok, reason) => {
-      if (msg.type !== 'chapter') return;
-      const receipt = {type:'chapter-result',ok,reason,requestId,revision:this.data.revision};
+    const answer = (ok, reason, notice, quiet) => {
+      if (msg.type !== 'chapter' && msg.type !== 'combat') return;
+      const receipt = {type:msg.type+'-result',ok,reason,requestId,revision:this.data.revision,...(notice?{notice}:{}),...(quiet?{quiet}:{} )};
       if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
       if (ok) client.send('state',this.snapshot());
       client.send('event',receipt);
@@ -170,10 +180,12 @@ export class ClassroomRoom extends Room {
     if (!this.actionBudget.take(id)) return reject('Give the instrument a moment before trying again.');
     const {type, key, value} = msg;
     const d = this.data;
+    let notice;
     if (type === 'close' || type === 'reset') {
       if (id !== d.host) return reject('Only the room host can do that.');
       if (type === 'close') return this.closeRoom('The host closed the room.');
       Object.assign(d, freshWorld(), {turn:d.host, quest:d.template === 'rpg' ? initialChapter() : null});
+      this.resetCombat();
       for (const [playerId, actor] of Object.entries(d.players)) {
         d.scores[playerId] = 0;
         Object.assign(actor, {x:0,z:d.template === 'rpg' ? 9 : 0,facing:0,animation:'idle'});
@@ -223,6 +235,14 @@ export class ClassroomRoom extends Room {
           const result = applyChapterAction(d.quest, msg.action, {id,x:actor.x,z:actor.z,players,now:Date.now(),hostId:d.host});
           if (!result.ok) return reject(result.reason || 'Look closer and try again.');
           d.quest = result.chapter;
+          if(msg.action.type==='reset')this.resetCombat();
+          break;
+        }
+        case 'combat': {
+          if(!isRecord(msg.action)||!isKey(msg.action.type))return answer(false,'Choose a sparring action.');
+          const result=combatAction(d.combat,id,d.players[id],msg.action,Date.now());
+          if(!result.ok)return answer(false,result.reason,undefined,result.quiet);
+          notice=result.notice;
           break;
         }
       }
@@ -231,7 +251,12 @@ export class ClassroomRoom extends Room {
     const event = {type,actor:id,revision:d.revision};
     if (type === 'claim' || type === 'toggle' || type === 'set') event.key = key;
     if (type === 'toggle' || type === 'set') event.value = d.values[key];
-    answer(true);
+    answer(true,undefined,notice);
     this.broadcast('event', event);
+  }
+  resetCombat(){
+    if(!this.data.combat)return;
+    this.data.combat=newCombat();
+    for(const id of Object.keys(this.data.players))addFighter(this.data.combat,id);
   }
 }

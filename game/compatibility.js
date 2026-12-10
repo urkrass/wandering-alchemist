@@ -65,7 +65,7 @@ export function createCompatibilityWorld(canvas){
   const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
   const phases=new WeakMap(),propHighlights=new WeakMap();
   const drawShadow=canvasContactShadow(ctx);
-  let interaction=null,lightStrength=0;
+  let interaction=null,lightStrength=0,sparringLayer=null;
   const sortByDepth=(a,b)=>b.distance-a.distance;
   function resize(){
     const cw=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*ratio));
@@ -93,8 +93,9 @@ export function createCompatibilityWorld(canvas){
     const a=entry.obj,{role,slot=0}=a.userData;
     let atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
     if(!atlas&&!a.userData.appearance)return;
-    const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=span*pxPerMetre;
-    const left=foot.x-size*.5,top=foot.y-(span*.5+1.05*up.y)*pxPerMetre;
+    const pose=a.userData.weaponPose,actorSpan=pose?3.25:span,actorCenter=pose?1.15:1.05;
+    const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=actorSpan*pxPerMetre;
+    const left=foot.x-size*.5,top=foot.y-(actorSpan*.5+actorCenter*up.y)*pxPerMetre;
     if(left>w||left+size<0||top>h||top+size<0)return;
     const motion=Math.max(0,states.indexOf(a.userData.animation));
     let phase=phases.get(a);
@@ -113,8 +114,8 @@ export function createCompatibilityWorld(canvas){
       const azimuth=Math.atan2(offset.x,offset.z)-a.rotation.y;
       const headingBucket=Math.round(azimuth*8/Math.PI);
       atlas=characterFrame(a,{size:sourceSize,angle:headingBucket*Math.PI/8,
-        pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span,center:1.05,
-        key:[motion,frame,headingBucket].join('/')});
+        pitch:Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),span:actorSpan,center:actorCenter,
+        key:[motion,frame,headingBucket,pose?.step,pose?.frame,pose?.duck,pose?.reduced].join('/')});
     }
     const baseZ=(pointB.copy(pos).project(plate.camera).z+1)*.5;
     const heroActor=a===hero;
@@ -218,6 +219,7 @@ export function createCompatibilityWorld(canvas){
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
     drawCanvasRiver(ctx,rivers[edition],rect,riverTravel,w,h);
     drawFountain(plate,rect,pxPerMetre);
+    sparringLayer?.(ctx,screen,pxPerMetre);
     drawPropGlow(plate,rect);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
     for(const actor of actors)drawActor(actor,plate,rect,pxPerMetre);
@@ -229,6 +231,7 @@ export function createCompatibilityWorld(canvas){
   }
   return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
     setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
+    setSparringLayer(render){sparringLayer=render;},
     dispose(){
       scene.clear();
       for(const k of Object.keys(images))delete images[k];

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Budget, gameTemplateValid, isValue, isKey} from '../policy.js';
 import { localServer, until, wait, watch } from './harness.js';
+import {yard} from '../../shared/combat.js';
 
 test('template, value and rate bounds',()=>{
   assert.equal(gameTemplateValid('wandering-alchemist','rpg'),true);
@@ -112,4 +113,48 @@ test('costumes are private-room player state and survive resets and reconnects',
   assert.deepEqual(returned.snapshot.players[hostId].appearance,chosen);
   assert.deepEqual(late.snapshot.players[hostId].appearance,chosen);
   await Promise.all([returned,peer,late].map(p=>p.room.leave()));
+});
+
+test('two players share the yard and keep their own weapons and health on the server',async t=>{
+  const api=await localServer();
+  t.after(()=>api.stop());
+  const key=await api.open(),host=await api.enter('wandering-alchemist',null,'rpg',key);
+  const guest=await api.enter('wandering-alchemist',host.code);
+  const aid=host.room.sessionId,bid=guest.room.sessionId;
+  await until(()=>host.snapshot?.combat?.fighters[bid]&&guest.snapshot?.combat?.fighters[aid]);
+  let sequence=1;
+  async function combat(probe,type,fields={}){
+    const requestId=sequence++;
+    probe.room.send('act',{type:'combat',requestId,action:{type,...fields}});
+    await until(()=>probe.events.some(event=>event.type==='combat-result'&&event.requestId===requestId));
+    return probe.events.find(event=>event.type==='combat-result'&&event.requestId===requestId);
+  }
+  assert.equal((await combat(host,'ring')).ok,false,'the bell cannot be rung from the village entrance');
+  assert.equal((await combat(host,'equip',{weapon:'blade'})).ok,true);
+  for(let step=1;step<=11;step++){
+    const x=yard.bell.x*step/11,z=9+(yard.bell.z-9)*step/11;
+    for(const probe of [host,guest])probe.room.send('move',{x,z,facing:0,animation:'walk'});
+    await wait(112);
+  }
+  await until(()=>host.snapshot.players[aid].x===yard.bell.x&&guest.snapshot.players[bid].x===yard.bell.x);
+  assert.equal((await combat(host,'ring')).ok,true);
+  assert.equal((await combat(guest,'ring')).ok,true);
+  assert.equal(host.snapshot.combat.fighters[aid].pack.weapon,'blade');
+  assert.equal(guest.snapshot.combat.fighters[bid].pack.weapon,'staff');
+  await until(()=>host.snapshot.combat.enemies[0]?.mode==='tell',8500);
+  const before=host.snapshot.combat.enemies[0];
+  const facing=Math.atan2(before.x-yard.bell.x,before.z-yard.bell.z);
+  assert.equal((await combat(host,'strike',{facing})).ok,true);
+  await until(()=>guest.snapshot.combat.enemies[0]?.hp===1);
+  assert.equal((await combat(guest,'strike',{facing})).ok,true);
+  await until(()=>host.snapshot.combat.phase==='between'&&guest.snapshot.combat.phase==='between');
+  await until(()=>guest.snapshot.combat.wave===2);
+  assert.equal(guest.snapshot.combat.enemies.length,2);
+  assert.equal(guest.snapshot.combat.fighters[aid].joined,true);
+  assert.equal(guest.snapshot.combat.fighters[bid].joined,true);
+  assert.equal(host.corrections.length+guest.corrections.length,0);
+  host.room.send('act',{type:'reset'});
+  await until(()=>guest.snapshot.combat.phase==='idle');
+  assert.equal(guest.snapshot.combat.fighters[aid].pack.weapon,'staff');
+  await Promise.all([host,guest].map(probe=>probe.room.leave()));
 });

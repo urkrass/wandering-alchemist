@@ -1,0 +1,110 @@
+#inventory-btn[hidden], .sparring-controls[hidden], .sparring-controls [hidden], .interaction-label[hidden] { display: none; }
+#play[data-sparring='active'] #heading { visibility: hidden; }
+#interact[data-sparring] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 9px;
+  border-radius: 12px;
+  background: var(--ui-glaze);
+  box-shadow: var(--ui-float-shadow);
+  width: max-content;
+}
+#interact .interaction-label {
+  font: 650 12px/1.25 var(--ui-font);
+  white-space: nowrap;
+  color: var(--ui-ink);
+}
+#interact[hidden] { display: none; }
+.sparring-controls {
+  position: absolute;
+  bottom: var(--hud-foot);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--hud-gap));
+  border-radius: 14px;
+  padding: 8px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  color: var(--ui-cream);
+  background: color-mix(in srgb, var(--ui-teal-dark) 96%, transparent);
+  box-shadow: var(--ui-float-shadow);
+}
+.sparring-caption { padding: 1px 4px; font: 680 12px/1.3 var(--ui-font); }
+.sparring-combo { display: flex; align-items: center; gap: 7px; padding: 0 4px; font: 560 11px/1.4 var(--ui-font); }
+.sparring-combo-marks { display: flex; gap: 3px; }
+.sparring-combo-marks:empty { display: none; }
+.sparring-combo-marks i { width: 10px; height: 5px; border-radius: 3px; background: #596b61; }
+.sparring-combo-marks i[data-complete] { background: #edbf86; }
+.sparring-combo-marks i[data-next] { background: #b2c9ac; }
+.sparring-combo-marks i[data-on-beat] { background: #e2efd5; }
+.sparring-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.sparring-actions button, .sparring-prize {
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #335e5d;
+  color: var(--ui-cream);
+  font: 680 13px/1.15 var(--ui-font);
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.sparring-actions button:first-child, .sparring-prize { background: #dec5a1; color: var(--ui-teal-dark); }
+.sparring-actions [data-chain-ready]:not(:disabled) { background: #f1d5a6; }
+.sparring-actions [data-on-beat]:not(:disabled) { background: #e2efd5; }
+.sparring-controls[data-danger] [data-spar='dodge']:not(:disabled) { background: #e8a575; color: var(--ui-ink); }
+.sparring-actions :is(button:hover, button:focus-visible), .sparring-prize:is(:hover, :focus-visible) { filter: brightness(1.10); }
+.sparring-actions button:focus-visible, .sparring-prize:focus-visible { outline: 2px solid var(--ui-cream); outline-offset: -3px; }
+.sparring-actions kbd, .sparring-stock { opacity: .76; margin-left: 4px; color: inherit; }
+.sparring-actions kbd { font: 600 11px/1.15 var(--ui-font); }
+#play[data-touch-guide='true'] .sparring-controls { left: auto; right: var(--hud-right); transform: none; max-width: calc(100% - var(--stick-size) - 38px); }
+#play[data-touch-guide='true'] #hud[data-joystick-side='right'] .sparring-controls { left: var(--hud-left); right: auto; }
+#play[data-touch-guide='true'] .sparring-actions kbd { display: none; }
+#play[data-sparring='active'] #caption, #play:has(.sparring-controls:not([hidden])) #caption { bottom: max(124px, var(--hud-caption-floor)); }
+
+#sheet[data-kind='pack'] { width: min(680px, calc(100vw - 24px)); }
+.traveller-pack { display: grid; gap: 12px; }
+.pack-weapons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pack-weapon {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  text-align: left;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  background: var(--ui-glaze);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--ui-ink);
+}
+.pack-weapon[aria-pressed='true'] { background: var(--ui-teal-soft); border-color: #97ac9f; }
+.pack-weapon:not(:disabled):hover { border-color: var(--ui-teal); }
+.pack-weapon:disabled { opacity: .75; }
+.pack-weapon img { width: 100%; height: clamp(75px, 18vw, 134px); object-fit: contain; }
+.pack-weapon-name { font: 650 17px/1.1 var(--ui-display); }
+.pack-weapon-note, .pack-salve small { color: var(--ui-muted); font-size: 12px; line-height: 1.3; }
+.pack-weapon-status { margin-top: 4px; font-size: 12px; font-weight: 720; color: var(--ui-teal); }
+.pack-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pack-salve { display: flex; gap: 5px; align-items: center; }
+.pack-salve img { object-fit: contain; background: var(--ui-sand); border-radius: 10px; }
+.pack-salve strong, .pack-salve small { display: block; }
+.pack-salve strong { font-size: 14px; }
+.pack-footer .game-button { min-height: 44px; }
+
+@media (max-width: 700px) {
+  #hud:has(#inventory-btn:not([hidden])) #heading { max-width: calc(100% - var(--hud-left) - var(--hud-right) - 185px); }
+}
+@media (max-width: 480px) {
+  .pack-weapons { gap: 5px; }
+  .pack-weapon { padding: 7px; }
+  .pack-weapon img { height: 72px; }
+  .pack-weapon-name { font-size: 15px; }
+  .pack-weapon-note { font-size: 11px; }
+  .pack-footer .game-button { flex: 1 1 100%; justify-content: center; }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .pack-weapon img { height: 65px; }
+}

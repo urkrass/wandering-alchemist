@@ -1,4 +1,5 @@
 import './style.css';
+import {yard} from '../shared/combat.js';
 import {readOutfit} from './wardrobe-state.js';
 import {getWardrobeItem} from './wardrobe-items.js';
 import './cover.css';
@@ -176,6 +177,7 @@ function showSettings(){
         <li>Walk to a point <kbd>Click or tap ground</kbd></li>
         <li>Interact <kbd>E</kbd></li><li>Village map <kbd>M</kbd></li>
         <li>Field folio <kbd>J</kbd></li><li>Close a panel <kbd>Esc</kbd></li>
+        ${live?.combat?'<li>Inventory <kbd>I</kbd></li><li>Strike <kbd>F</kbd></li><li>Dodge <kbd>Space</kbd></li><li>Use salve <kbd>Q</kbd></li>':''}
       </ul>
     </div>`;
   const audio=body.querySelector('#audio-panel'), controls=body.querySelector('#controls-panel');
@@ -278,6 +280,13 @@ function showMap(){
   openSheet('map','Village plan');
   drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);},live.trackedDestination?.());
 }
+function showInventory(){
+  if(!live?.combat)return;
+  if(live.combat.engaged){toast('Step out of the yard to open your pack.');return;}
+  if(live.folio.isOpen)live.folio.close();
+  openSheet('pack','Inventory');
+  live.combat.showPack(body,()=>{dismiss();live.walkTo(yard.bell.x,yard.bell.z);});
+}
 let toastTime;
 function toast(message){
   clearTimeout(toastTime);$('#toasts').textContent=message;toastTime=setTimeout(()=>$('#toasts').textContent='',4500);
@@ -318,7 +327,7 @@ async function start(session=null,{resume=false}={}){
     }
     showLoading('Entering the village…','village');
     play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
-    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,touchscreen,
+    live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,onInventory:showInventory,touchscreen,
       isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});
     live.setTouchControls(touchInput);
     await hideLoading();
@@ -341,7 +350,7 @@ function ended(message){
   const p=document.createElement('p');p.textContent=message||'Your party has left the village.';body.append(p);
   addButton(body,'Return to title',leaveGame);
   addButton(body,'Continue this journey solo',()=>{
-    const captured=live.exportSave();leaveGame().then(()=>{saveJourney(captured.chapter,captured.player);start();});
+    const captured=live.exportSave();leaveGame().then(()=>{saveJourney(captured.chapter,captured.player,captured.pack);start();});
   });
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }
@@ -413,6 +422,7 @@ $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();
 $('#title-wardrobe').onclick=showWardrobe;
 $('#title-settings').onclick=showSettings;$('#settings-btn').onclick=showSettings;
 $('#map-btn').onclick=showMap;$('#journal-btn').onclick=()=>{if(live){live.stopWalking();live.folio.openJournal();}};
+$('#inventory-btn').onclick=showInventory;
 $('#interact').onclick=event=>{
   $('#village').focus({preventScroll:true});
   live?.interact(event.currentTarget.dataset.site);
