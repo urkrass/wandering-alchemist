@@ -9,13 +9,14 @@ const rivets = Array.from({length:12}, (_,i) =>
   `<circle cx="148" cy="61" r="2.3" transform="rotate(${i*30} ${hub.x} ${hub.y})"/>`).join('');
 
 const lidOpenAngle = Math.PI * .58;
+const latchOpenAngle = Math.PI * .66;
 const lidDuration = 340;
 const roofSections = Array.from({length:11}, (_,i) => i/10);
 const roofBoards = [0,.13,.23,.43,.63,.77,.87,1];
 const roofColours = ['#b99a70','#789084','#c3a279','#b3936a','#bd9d73','#768f82','#b29067'];
 const undersideColours = ['#ac8157','#657769','#b78b5d','#ac8055','#b2895e','#657467','#aa8056'];
 const closedLid = lidGeometry(0,0);
-const openLid = lidGeometry(lidOpenAngle,Math.PI*.66);
+const openLid = lidGeometry(lidOpenAngle,latchOpenAngle);
 
 function lidGeometry(angle, lifted) {
   const cosine = Math.cos(angle), sine = Math.sin(angle);
@@ -188,13 +189,13 @@ export function riverMechanism({site, winding=false, opened=false, opening=false
   const state = opened?'open':winding?'winding':'slack';
   const fromWheel = site==='wheel';
   const wheel = actionable&&fromWheel
-    ? '<button type="button" class="wa-river-hit wa-river-wheel-hit" data-kind="action" data-type="engage" data-target="wheel" aria-label="Turn the illustrated wheel"></button>'
+    ? '<button type="button" class="wa-river-hit wa-river-wheel-hit" data-kind="action" data-type="engage" data-target="wheel" aria-label="Turn the wheel"></button>'
     : '';
   const latch = actionable&&!fromWheel
-    ? '<button type="button" class="wa-river-hit wa-river-latch-hit" data-kind="action" data-type="unlatch" data-target="sluice" aria-label="Lift the illustrated chest latch"></button>'
+    ? '<button type="button" class="wa-river-hit wa-river-latch-hit" data-kind="action" data-type="unlatch" data-target="sluice" aria-label="Lift the latch"></button>'
     : '';
   const parcel = opened&&!fromWheel
-    ? `<button type="button" class="wa-river-hit wa-river-parcel-hit" data-kind="tab" data-value="parcel" data-river-inspect aria-label="Inspect the illustrated parcel"${opening?' hidden':''}></button>`
+    ? `<button type="button" class="wa-river-hit wa-river-parcel-hit" data-kind="tab" data-value="parcel" data-river-inspect aria-label="Inspect the parcel"${opening?' hidden':''}></button>`
     : '';
   const safeDeadline = Number.isFinite(holdUntil)&&holdUntil>0 ? Math.trunc(holdUntil) : 0;
   const timer = safeDeadline ? `<div class="wa-river-timer" data-river-until="${safeDeadline}">
@@ -210,13 +211,57 @@ export function riverMechanism({site, winding=false, opened=false, opening=false
   </div>`;
 }
 
+export function updateRiverMechanism(rig,next){
+  rig.dataset.riverState=next.dataset.riverState;
+  const viewport=rig.querySelector('.wa-river-viewport');
+  const status=rig.querySelector('.wa-river-stops'),newStatus=next.querySelector('.wa-river-stops');
+  if(!status.isEqualNode(newStatus))status.replaceWith(newStatus);
+  const meter=rig.querySelector('.wa-river-timer'),newMeter=next.querySelector('.wa-river-timer');
+  if(meter?.dataset.riverUntil!==newMeter?.dataset.riverUntil){
+    if(meter)meter.remove();
+    if(newMeter)rig.querySelector('.wa-river-overlay').append(newMeter);
+  }
+  for(const selector of ['.wa-river-wheel-hit','.wa-river-latch-hit','.wa-river-parcel-hit']){
+    const control=viewport.querySelector(selector),newControl=next.querySelector(selector);
+    if(control&&newControl){if(control.hidden!==newControl.hidden)control.hidden=newControl.hidden;}
+    else if(newControl)viewport.append(newControl);
+    else control?.remove();
+  }
+  const lid=viewport.querySelector('.wa-river-lid'),newLid=next.querySelector('.wa-river-lid');
+  if(lid.dataset.lidPose!==newLid.dataset.lidPose)lid.replaceWith(newLid);
+}
+
 function localAngle(point, event) {
   return Math.atan2(event.clientY-point.y,event.clientX-point.x);
 }
 
-export function bindRiverMechanism(frame) {
+export function bindRiverMechanism(frame,{enable3d=true}={}) {
   let gesture, inspectTap, suppressed, meter, ticker, animatedLid;
+  let activeViewport,live,loading,factory,lidProgress;
+  let unavailable=!enable3d;
   const quietMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function syncScene(){
+    const next=frame.hidden?null:frame.querySelector('.wa-river-viewport');
+    if(next!==activeViewport){
+      live?.dispose();live=null;activeViewport=next;lidProgress=null;animatedLid=null;
+      gesture=null;inspectTap=null;suppressed=null;
+    }
+    if(!activeViewport||unavailable)return;
+    if(live){live.update(activeViewport.closest('.wa-river-rig'));return;}
+    if(loading||gesture||inspectTap)return;
+    if(factory){
+      live=factory(activeViewport,{quietMotion,lidOpenAngle,latchOpenAngle,onLost(){live=null;unavailable=true;}});
+      if(live&&lidProgress)live.setPose(...lidProgress);
+      if(!live)unavailable=true;
+      return;
+    }
+    loading=true;
+    import('./river-scene.js').then(module=>{factory=module.openRiverScene;},()=>{unavailable=true;}).finally(()=>{
+      loading=false;
+      if(frame.isConnected)syncScene();
+    });
+  }
 
   function syncLid() {
     const lid=frame.querySelector('.wa-river-lid[data-lid-pose="opening"]');
@@ -230,10 +275,14 @@ export function bindRiverMechanism(frame) {
       const swing=Math.max(0,(progress-.15)/.85);
       const eased=1-Math.pow(1-swing,2);
       if(progress<1){
-        lid.innerHTML=lidGeometry(lidOpenAngle*eased,Math.PI*.66*latch);
+        lidProgress=[lidOpenAngle*eased,latchOpenAngle*latch];
+        if(live)live.setPose(...lidProgress);
+        else lid.innerHTML=lidGeometry(...lidProgress);
         requestAnimationFrame(updateLid);
         return;
       }
+      lidProgress=null;
+      live?.setPose(lidOpenAngle,latchOpenAngle);
       lid.innerHTML=openLid;
       lid.dataset.lidPose='open';
       lid.dispatchEvent(new CustomEvent('wa-river-lid-opened',{bubbles:true}));
@@ -258,10 +307,12 @@ export function bindRiverMechanism(frame) {
     }
     paintHold();
   }
-  new MutationObserver(()=>{
+  const observer=new MutationObserver(()=>{
     syncHold();
+    syncScene();
     syncLid();
-  }).observe(frame,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  });
+  observer.observe(frame,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-river-state','data-lid-pose']});
 
   frame.addEventListener('pointerdown',event=>{
     if(!event.isPrimary||event.button!==0)return;
@@ -272,11 +323,12 @@ export function bindRiverMechanism(frame) {
     }
     const button=event.target.closest('.wa-river-hit');
     if(!button)return;
-    const art=button.previousElementSibling, isWheel=button.classList.contains('wa-river-wheel-hit');
-    const transform=art.getScreenCTM();
-    if(!transform)return;
-    const center=new DOMPoint(hub.x,hub.y).matrixTransform(transform);
-    gesture={id:event.pointerId,button,isWheel,center,x:event.clientX,y:event.clientY,angle:localAngle(center,event),turned:0,moved:false};
+    const isWheel=button.classList.contains('wa-river-wheel-hit');
+    const art=button.parentElement.querySelector('.wa-river-art');
+    const transform=isWheel&&!live?art.getScreenCTM():null;
+    const center=isWheel&&(live?.wheelCenter()||(transform?new DOMPoint(hub.x,hub.y).matrixTransform(transform):null));
+    if(isWheel&&!center)return;
+    gesture={id:event.pointerId,button,isWheel,center,x:event.clientX,y:event.clientY,angle:isWheel?localAngle(center,event):0,turned:0,moved:false};
     suppressed=null;
     if(event.isTrusted)button.setPointerCapture(event.pointerId);
   });
@@ -293,8 +345,11 @@ export function bindRiverMechanism(frame) {
       gesture.turned+=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI;
       gesture.angle=angle;
       button.parentElement?.style.setProperty('--wa-river-drag',`${gesture.turned}deg`);
+      live?.drag({degrees:gesture.turned});
     } else {
-      button.parentElement?.style.setProperty('--wa-river-lift',`${Math.min(0,Math.max(-14,dy*.7))}px`);
+      const lift=Math.min(0,Math.max(-14,dy*.7));
+      button.parentElement?.style.setProperty('--wa-river-lift',`${lift}px`);
+      live?.drag({lift});
     }
   });
 
@@ -306,6 +361,7 @@ export function bindRiverMechanism(frame) {
         // After a drag, some touch browsers omit the following native click.
         requestAnimationFrame(()=>{if(button.isConnected&&!frame.hidden)button.click();});
       }
+      if(!live)syncScene();
       return;
     }
     if(gesture?.id!==event.pointerId)return;
@@ -313,6 +369,8 @@ export function bindRiverMechanism(frame) {
     gesture=null;
     button.parentElement?.style.removeProperty('--wa-river-drag');
     button.parentElement?.style.removeProperty('--wa-river-lift');
+    live?.drag();
+    if(!live)syncScene();
     if(event.type!=='pointerup'||!moved)return;
     suppressed=button;
     if((isWheel&&Math.abs(turned)>=22)||(!isWheel&&y-event.clientY>=16)){
@@ -333,4 +391,8 @@ export function bindRiverMechanism(frame) {
     event.preventDefault();
     event.stopImmediatePropagation();
   },true);
+  return {
+    get active(){return Boolean(live);},
+    dispose(){observer.disconnect();clearTimeout(ticker);live?.dispose();live=null;}
+  };
 }

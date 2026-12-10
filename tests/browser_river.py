@@ -1,11 +1,14 @@
-"""Wind the illustrated river wheel and lift the chest latch with real pointer drags."""
+"""Wind the river wheel and lift the chest latch with real pointer drags."""
 
+import io
+import math
 import os
 import re
 from argparse import ArgumentParser
 from contextlib import contextmanager
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
 
 from browser_joystick import enter_village, game_url
@@ -46,12 +49,33 @@ def hold_pointer(page, point, touch):
             page.mouse.up()
 
 
-def check_art_extent(page, touch):
+def marker_point(button):
+    return button.evaluate("""button => {
+        const rect=button.getBoundingClientRect(), mark=getComputedStyle(button,'::after');
+        return [rect.left+parseFloat(mark.left),rect.top+parseFloat(mark.top)];
+    }""")
+
+
+def wheel_points(button):
+    direct=marker_point(button)
+    box=button.bounding_box()
+    x,y=box['x']+box['width']/2,box['y']+box['height']/2
+    dx,dy=direct[0]-x,direct[1]-y
+    return [direct,*[(x+dx*math.cos(a)-dy*math.sin(a),y+dx*math.sin(a)+dy*math.cos(a))
+                      for a in (.22,.46,.76)]]
+
+
+def check_art_extent(page, touch, webgl):
     illustration = page.locator('.wa-river-illustration')
     expect(illustration).to_be_in_viewport(ratio=.95)
     sizes = illustration.evaluate("""image => {
         const copy = image.closest('.wa-copy');
         const style = getComputedStyle(copy);
+        const canvas = image.querySelector('.wa-river-canvas');
+        if (canvas) {
+            const size = canvas.getBoundingClientRect(), stage=image.getBoundingClientRect();
+            return {art:size.width,content:copy.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),coverage:size.width*size.height/(stage.width*stage.height)};
+        }
         const svg = image.querySelector('.wa-river-art');
         const view = svg.viewBox.baseVal;
         const matrix = svg.getScreenCTM();
@@ -64,7 +88,7 @@ def check_art_extent(page, touch):
             coverage: width * height / (stage.width * stage.height)};
     }""")
     assert sizes['art'] >= sizes['content'] * .94, sizes
-    assert sizes['coverage'] >= (.58 if touch else .65), sizes
+    assert sizes['coverage'] >= (.99 if webgl else .58 if touch else .65), sizes
     stage = illustration.bounding_box()
     assert stage['height'] >= (220 if touch else 260), stage
     selectors = ['.wa-river-stops']
@@ -124,7 +148,7 @@ def expect_lid_result(page, before, reduced):
         assert len(mid) >= 3 and result['events'] == ['open'], result
 
 
-def check_river(page, url, touch, reduced):
+def check_river(page, url, touch, reduced, webgl=False):
     seed_quest(page, (-12, -7))
     page.goto(url)
     enter_village(page, via_touch=touch)
@@ -133,11 +157,15 @@ def check_river(page, url, touch, reduced):
     rig = page.locator('.wa-river-rig')
     art = rig.locator('.wa-river-art')
     gesture_surface = rig.locator('.wa-river-viewport')
+    canvas = rig.locator('.wa-river-canvas')
     expect(rig).to_have_attribute('data-river-state', 'slack')
-    check_art_extent(page, touch)
-    wheel = page.get_by_role('button', name='Turn the illustrated wheel', exact=True)
+    if webgl:
+        expect(gesture_surface).to_have_attribute('data-river-renderer','3d')
+        canvas.evaluate('node => window.wheelCanvas = node')
+    check_art_extent(page, touch, webgl)
+    wheel = page.get_by_role('button', name='Turn the wheel', exact=True)
     # Follow the handle clockwise around the hub instead of clicking the hot spot.
-    handle, *arc = artwork_points(art, [[215, 63], [227, 86], [230, 118], [221, 155]])
+    handle, *arc = wheel_points(wheel) if webgl else artwork_points(art, [[215, 63], [227, 86], [230, 118], [221, 155]])
     expect_hit(wheel, handle)
     with hold_pointer(page, handle, touch) as move:
         for coordinates in arc:
@@ -145,6 +173,8 @@ def check_river(page, url, touch, reduced):
         assert gesture_surface.evaluate("part => parseFloat(part.style.getPropertyValue('--wa-river-drag'))") > 22
         expect(rig).to_have_attribute('data-river-state', 'slack')
     expect(rig).to_have_attribute('data-river-state', 'winding')
+    if webgl:
+        assert canvas.evaluate('node => node === window.wheelCanvas')
 
     seconds = rig.locator('.wa-river-seconds')
     expect(seconds).to_have_text(re.compile(r'^\d+ s left$'))
@@ -161,14 +191,19 @@ def check_river(page, url, touch, reduced):
     expect(page.get_by_role('heading', name='The flood chest', exact=True)).to_be_visible(timeout=12000)
     expect(rig).to_have_attribute('data-river-site', 'sluice')
     expect(rig).to_have_attribute('data-river-state', 'winding')
-    check_art_extent(page, touch)
+    if webgl:
+        expect(gesture_surface).to_have_attribute('data-river-renderer','3d')
+        canvas.evaluate('node => window.chestCanvas = node')
+        closed_paint=Image.open(io.BytesIO(canvas.screenshot())).convert('RGB')
+    check_art_extent(page, touch, webgl)
     start_monitor(page)
 
-    latch = page.get_by_role('button', name='Lift the illustrated chest latch', exact=True)
-    hand, = artwork_points(art, [[535, 182]])
+    latch = page.get_by_role('button', name='Lift the latch', exact=True)
+    hand = marker_point(latch) if webgl else artwork_points(art, [[535, 182]])[0]
     expect_hit(latch, hand)
-    before = rig.locator('.wa-river-lid-outline').get_attribute('d')
-    watch_lid(page)
+    if not webgl:
+        before = rig.locator('.wa-river-lid-outline').get_attribute('d')
+        watch_lid(page)
     with hold_pointer(page, hand, touch) as move:
         move(hand[0], hand[1] - 34)
         assert gesture_surface.evaluate("part => parseFloat(part.style.getPropertyValue('--wa-river-lift'))") < -8
@@ -180,9 +215,21 @@ def check_river(page, url, touch, reduced):
         page.wait_for_timeout(500)
     expect(page.get_by_role('button', name='Inspect the seal', exact=True)).to_be_in_viewport(ratio=.95)
     expect(page.locator('.wa-seal')).to_have_count(0)
-    expect_lid_result(page, before, reduced)
-    quest_button(page, 'Inspect the seal', touch)
+    if webgl:
+        assert canvas.evaluate('node => node === window.chestCanvas')
+        opened_paint=Image.open(io.BytesIO(canvas.screenshot())).convert('RGB')
+        box=canvas.bounding_box()
+        side=(int(box['width']*(.20 if touch else .12)),int(box['height']*.26))
+        x,y=int(hand[0]-box['x']),int(hand[1]-box['y']-side[1]*.56)
+        crop=(x-side[0],y-side[1],x+side[0],y+side[1])
+        changes=ImageStat.Stat(ImageChops.difference(closed_paint.crop(crop),opened_paint.crop(crop))).mean
+        assert max(changes)>9, changes
+        expect(page.get_by_role('button',name='Inspect the parcel',exact=True)).to_be_visible()
+    else:
+        expect_lid_result(page, before, reduced)
+    quest_button(page, 'Inspect the parcel' if webgl and touch and not reduced else 'Inspect the seal', touch)
     expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matching')
+    expect(canvas).to_have_count(0)
     expect(page.get_by_role('heading', name='The flood chest', exact=True)).to_be_visible()
     state = page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter")
     assert state['tide'] == 'open' and state['wheel'] is None, state
@@ -193,10 +240,12 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--dist', type=Path, default=Path(__file__).resolve().parents[1] / 'dist')
     parser.add_argument('--url', help='Test a deployed URL instead of the local build.')
+    parser.add_argument('--webgl',action='store_true',help='Test the live 3D scene instead of the artwork fallback.')
     args = parser.parse_args()
+    flags=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] if args.webgl else ['--disable-webgl']
     with game_url(args.url, args.dist) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),
-                                             args=['--no-sandbox', '--disable-webgl'])
+                                             args=['--no-sandbox',*flags])
         viewports = ((1280, 768, False, False), (320, 568, True, True), (390, 740, True, False))
         for width, height, touch, reduced in viewports:
             with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=touch, has_touch=touch,
@@ -204,7 +253,9 @@ if __name__ == '__main__':
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
-                check_river(page, url, touch, reduced)
+                if args.webgl:
+                    page.on('console',lambda message:errors.append(message.text) if message.type=='error' and 'WebGL' in message.text else None)
+                check_river(page, url, touch, reduced, args.webgl)
                 assert not errors, errors
             print(f'Wheel, expanded river art, chest reveal and stable seal entry passed at {width}×{height}.', flush=True)
         browser.close()

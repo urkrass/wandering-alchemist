@@ -4,7 +4,7 @@ import {icon,plate,specimens,stitching,collection,mechanism,crossSection,rubbing
 import {sites,nearestSite,objective,ingredients,ingredientIds,voices,gearActive} from '../shared/chapter.js';
 import {baseChart,chartX,chartY} from './village-map.js';
 import {chartWidth,chartHeight} from './art/chart-projection.js';
-import {bindRiverMechanism,riverMechanism} from './river-mechanism.js';
+import {bindRiverMechanism,riverMechanism,updateRiverMechanism} from './river-mechanism.js';
 import {handAt,questStops} from './quest-directions.js';
 
 const siteById = Object.fromEntries(sites.map(s=>[s.id,s]));
@@ -72,7 +72,7 @@ const say=(who,id)=>`<blockquote class="wa-speech"><b>${who}</b><span>“${voice
 const pin=str=>`<p class="wa-pencilled">${str}</p>`;
 const line=str=>`<p class="wa-instruction">${str}</p>`;
 const ticket=(text,kind='')=>`<div class="wa-ticket ${kind}">${icon(kind==='wa-success'?'check':'info')}<span>${text}</span></div>`;
-export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null,onGuide=()=>{}}) {
+export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null,onGuide=()=>{},enable3d=true}) {
   const frame=document.createElement('section');
   frame.className='wa-chapter';
   frame.setAttribute('role','dialog');
@@ -481,7 +481,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   }
   function drawBody(body) {
     const current=copy.firstElementChild;
-    if(rendered?.site!==opened||!current?.matches('.wa-seal, .wa-workbench, .wa-homecoming, .wa-river-rig[data-river-state="open"]')){
+    if(rendered?.site!==opened||!current?.matches('.wa-seal, .wa-workbench, .wa-homecoming, .wa-river-rig')){
       copy.innerHTML=body;
       return;
     }
@@ -506,10 +506,8 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       current.dataset.fountainState=next.dataset.fountainState;
       if(!next.querySelector('.wa-flacon-hit'))current.querySelector('.wa-flacon-hit')?.remove();
       current.lastElementChild.replaceWith(next.lastElementChild);
-    } else if(current.matches('.wa-river-rig[data-river-state="open"]')&&next.matches('.wa-river-rig[data-river-state="open"]')){
-      current.querySelector('.wa-river-stops').replaceWith(next.querySelector('.wa-river-stops'));
-      const parcel=current.querySelector('.wa-river-parcel-hit');
-      if(parcel)parcel.hidden=next.querySelector('.wa-river-parcel-hit').hidden;
+    } else if(current.matches('.wa-river-rig')&&next.matches('.wa-river-rig')){
+      updateRiverMechanism(current,next);
     } else {
       copy.replaceChildren(template.content);
     }
@@ -634,7 +632,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(event.shiftKey&&event.target===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&event.target===last){event.preventDefault();first.focus();}
   });
-  bindRiverMechanism(frame);
+  const landing=bindRiverMechanism(frame,{enable3d});
   frame.addEventListener('wa-river-lid-opened',()=>{
     if(opened!=='sluice'||!openingChest)return;
     openingChest=false;
@@ -670,6 +668,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     },
     interact,openSite,openJournal,close,notify,
     get isOpen(){return Boolean(opened);},
-    dispose(){close();frame.remove();}
+    get hasLiveScene(){return landing.active;},
+    dispose(){close();landing.dispose();frame.remove();}
   };
 }

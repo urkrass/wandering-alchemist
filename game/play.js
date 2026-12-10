@@ -144,7 +144,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const folio=createChapter({
     onTrack:pocket.track,onWalk:visitQuestSite,
     mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
-    onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id)
+    onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id),enable3d:!world.compatibility
   });
   const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
   const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
@@ -416,7 +416,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!physical?.isOpen){world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
+    if(!physical?.isOpen&&!folio.hasLiveScene){world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
   }
   let lastPacket='';
   world.update(0,0,player,chapter);

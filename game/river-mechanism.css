@@ -31,6 +31,20 @@
   width: 100%;
   height: auto;
 }
+.wa-river-viewport[data-river-renderer="3d"] {
+  inset: 0;
+  width: auto;
+  transform: none;
+}
+.wa-river-viewport[data-river-renderer="3d"] .wa-river-art { display: none; }
+.wa-river-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .wa-river-illustration .wa-river-hit {
   position: absolute;
   min-width: 44px;
@@ -87,6 +101,20 @@
 .wa-river-parcel-hit::after { top: 45%; left: 45%; }
 .wa-river-hit:hover::after, .wa-river-hit:active::after {
   box-shadow: 0 0 0 5px #faf0c47b;
+}
+.wa-river-viewport[data-river-renderer="3d"] .wa-river-hit {
+  top: var(--river-hit-y, 50%);
+  left: var(--river-hit-x, 50%);
+  width: var(--river-hit-width, 44px);
+  height: var(--river-hit-height, 44px);
+  transform: translate(-50%, -50%);
+}
+.wa-river-viewport[data-river-renderer="3d"] .wa-river-wheel-hit { border-radius: 50%; }
+.wa-river-viewport[data-river-renderer="3d"] .wa-river-hit::after {
+  top: var(--river-marker-y, 50%);
+  right: auto;
+  left: var(--river-marker-x, 50%);
+  transform: translate(-50%, -50%);
 }
 .wa-river-overlay {
   position: absolute;
