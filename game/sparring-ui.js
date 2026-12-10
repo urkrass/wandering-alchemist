@@ -46,25 +46,42 @@ export function sparringControls(hud,perform,walkToPrize){
   panel.setAttribute('aria-label','Sparring yard');
   panel.innerHTML=`<div class="sparring-vitals"><div class="sparring-caption" role="status"></div>
     <div class="sparring-health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="${healthLimit}">${'<i></i>'.repeat(healthLimit)}</div></div>
+    <div class="sparring-combo"><span class="sparring-combo-marks" aria-hidden="true"></span><span class="sparring-combo-notice" role="status"></span></div>
     <div class="sparring-actions"><button type="button" data-spar="strike" aria-keyshortcuts="F">Strike <kbd>F</kbd></button>
       <button type="button" data-spar="dodge" aria-keyshortcuts="Space">Dodge <kbd>Space</kbd></button>
       <button type="button" data-spar="salve" aria-keyshortcuts="Q">Salve <span class="sparring-stock"></span></button></div>
     <button type="button" class="sparring-prize" hidden></button>`;
   hud.append(panel);
   const text=panel.querySelector('.sparring-caption'),health=panel.querySelector('.sparring-health');
+  const chain=panel.querySelector('.sparring-combo'),marks=chain.firstElementChild,chainNotice=chain.lastElementChild;
   const moves=panel.querySelector('.sparring-actions'),strike=moves.children[0],dodge=moves.children[1],salve=moves.children[2],stock=salve.querySelector('span');
   const prize=panel.querySelector('.sparring-prize');
-  let nearPrize=false,keysLive=false,lastStatus='';
-  function command(event){
+  let nearPrize=false,keysLive=false,lastStatus='',lastChain='';
+  moves.addEventListener('click',event=>{
     const action=event.target.closest('[data-spar]');
     if(action&&!action.disabled)perform(action.dataset.spar);
-  }
-  moves.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='touch'&&event.button===0){event.preventDefault();command(event);}
   });
-  moves.addEventListener('click',command);
   prize.onclick=()=>nearPrize?perform('loot'):walkToPrize();
-  return {update({state,fighter,engaged,danger,nearReward,inReach,blocked,now,pending}){
+  function showChain(combo,active,available){
+    const step=combo?combo.step+1:0,total=combo?.total||0,queued=Boolean(combo?.queued);
+    const offer=Boolean(combo&&step<total&&available&&!queued);
+    const hint=step===0?'Repeat Strike to chain':`${step} of ${total}${queued?' · Follow-up queued':step===total?' · Finisher':offer?' · Strike again':''}`;
+    chain.hidden=!active;
+    strike.toggleAttribute('data-chain-ready',active&&offer);
+    if(!active||hint===lastChain)return;
+    if(marks.children.length!==total){
+      marks.replaceChildren(...Array.from({length:total},()=>document.createElement('i')));
+    }
+    chain.dataset.step=String(step);
+    chain.dataset.total=String(total);
+    chain.toggleAttribute('data-queued',queued);
+    [...marks.children].forEach((mark,index)=>{
+      mark.toggleAttribute('data-complete',index<step);
+      mark.toggleAttribute('data-next',queued&&index===step);
+    });
+    chainNotice.textContent=hint;lastChain=hint;
+  }
+  return {update({state,fighter,engaged,danger,nearReward,inReach,blocked,now,pending,combo,attackAvailable}){
     const reward=!engaged&&nearReward&&fighter.pack.reward;
     panel.hidden=blocked||(!engaged&&!reward);
     if(panel.hidden){lastStatus='';return;}
@@ -74,6 +91,7 @@ export function sparringControls(hud,perform,walkToPrize){
       `${weapons[fighter.pack.weapon].name} · Bout ${state.wave} of ${waveCount}`;
     if(lastStatus!==nextStatus){text.textContent=nextStatus;lastStatus=nextStatus;}
     moves.hidden=reward;health.hidden=reward;prize.hidden=!reward;
+    showChain(combo,!reward&&state.phase==='fighting'&&fighter.hp>0,attackAvailable&&combo?.inWindow);
     nearPrize=inReach;
     if(reward){
       const label=nearPrize?'Open prize chest':'Walk to prize chest';
@@ -84,7 +102,7 @@ export function sparringControls(hud,perform,walkToPrize){
       health.setAttribute('aria-valuenow',fighter.hp);
       [...health.children].forEach((cell,index)=>cell.toggleAttribute('data-empty',index>=fighter.hp));
     }
-    for(const [button,enabled] of [[strike,state.phase==='fighting'&&now>=Math.max(fighter.strikeReady,fighter.evadeUntil)],
+    for(const [button,enabled] of [[strike,attackAvailable],
       [dodge,now>=fighter.evadeReady&&!(fighter.strike?.hitAt>now)],
       [salve,fighter.hp<healthLimit&&fighter.pack.salves>0]]){
       button.disabled=!fighter.hp||!enabled||pending.has(button.dataset.spar);

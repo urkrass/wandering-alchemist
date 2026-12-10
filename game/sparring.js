@@ -1,4 +1,4 @@
-import {yard,weapons,healthLimit,dodgeDuration,newCombat,combatAction,advanceCombat,playerInBout,combatOpportunity,underThreat} from '../shared/combat.js';
+import {yard,attackSpec,attackInput,attackCombo,nextAttackStep,healthLimit,dodgeDuration,newCombat,combatAction,advanceCombat,playerInBout,combatOpportunity,underThreat} from '../shared/combat.js';
 import {assembleSparringYard} from './sparring-view.js';
 import {sparringControls,mountInventory} from './sparring-ui.js';
 
@@ -14,7 +14,7 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
   const inventoryButton=document.querySelector('#inventory-btn');inventoryButton.hidden=false;
   const pending=new Set();
   let nextTick=0,previousTick=0,menu=null,disposed=false;
-  let dash=null,preview=null,pastPhase=state.phase,wasEngaged=false,lastHurt=0;
+  let dash=null,preview=null,pastPhase=state.phase,wasEngaged=false,lastHurt=0,lastStrike=null;
 
   const mine=()=>state.fighters[id];
   const engaged=()=>playerInBout(state,id);
@@ -40,14 +40,17 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
     if(disposed||pending.has(type)||(type!=='equip'&&blocked())||!mine())return;
     const now=clock(),fighter=mine();
     const inBout=engaged()&&fighter.hp>0;
-    const attackReady=inBout&&state.phase==='fighting'&&now>=Math.max(fighter.strikeReady,fighter.evadeUntil);
+    const strikeInput=inBout&&state.phase==='fighting'&&attackInput(fighter,now);
     const dodgeReady=inBout&&now>=fighter.evadeReady&&!(fighter.strike?.hitAt>now);
-    if(type==='strike'&&!attackReady||type==='dodge'&&!dodgeReady||type==='salve'&&(!inBout||fighter.hp===healthLimit||!fighter.pack.salves))return;
+    if(type==='strike'&&!strikeInput||type==='dodge'&&!dodgeReady||type==='salve'&&(!inBout||fighter.hp===healthLimit||!fighter.pack.salves))return;
     const action={type,...(weapon?{weapon}:{})};
     if(type==='strike'){
-      action.facing=aim(target);player.facing=action.facing;stopRoute();
-      const equipped=fighter.pack.weapon;
-      preview={weapon:equipped,facing:action.facing,at:now,hitAt:now+weapons[equipped].windup};
+      action.facing=aim(target);stopRoute();
+      if(strikeInput==='strike'){
+        const equipped=fighter.pack.weapon,step=nextAttackStep(fighter,now);
+        player.facing=action.facing;
+        preview={weapon:equipped,step,facing:action.facing,at:now,hitAt:now+attackSpec(equipped,step).windup};
+      }
     }else if(type==='dodge'){
       stopRoute();dodge(now);
     }else if(type==='ring'||type==='loot'){
@@ -73,9 +76,8 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
     }else{
       if(!session)save();
       if(result.notice)notify(result.notice);
-      if(type==='strike')effect('grass');
       if(type==='salve')effect('glass');
-      if(type==='ring'){effect('latch');notify('Strike when close. Dodge out of the clay mark before it fills.');}
+      if(type==='ring'){effect('latch');notify('Strike again to chain up to three moves. Dodge out of the clay mark before it fills.');}
       if(type==='loot')effect('discovery');
     }
     refreshPack();
@@ -116,13 +118,20 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
       nextTick=now+50;previousTick=now;
     }
     if(!engaged())previousTick=0;
-    if(session&&fighter.strike&&preview&&fighter.strike.at>=preview.at-90)preview=null;
-    if(preview&&now>preview.at+weapons[preview.weapon].recovery)preview=null;
+    if(fighter.strike&&preview&&fighter.strike.at>=preview.at-90)preview=null;
+    if(preview&&now>preview.at+attackSpec(preview.weapon,preview.step).recovery)preview=null;
     if(dash&&(now>=dash.until||!fighter.hp||!engaged()))dash=null;
+    if(fighter.strike&&fighter.strike.at!==lastStrike){
+      lastStrike=fighter.strike.at;
+      player.facing=fighter.strike.facing;
+      effect('grass');
+    }
     showTransitions(fighter);
     const reward=rewardNearby();
     const inBout=engaged();
-    controls.update({state,fighter,engaged:inBout,danger:inBout&&fighter.hp>0&&underThreat(state,player),
+    const fighting=inBout&&fighter.hp>0&&state.phase==='fighting';
+    controls.update({state,fighter,engaged:inBout,attackAvailable:fighting&&Boolean(attackInput(fighter,now)),
+      combo:fighting?attackCombo(fighter,now):null,danger:inBout&&fighter.hp>0&&underThreat(state,player),
       nearReward:reward,inReach:opportunity()?.type==='loot',blocked:blocked(),now,pending});
     view.update(state,id,player,party,now,seconds);
   }
@@ -130,10 +139,11 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
     const fighter=state.fighters[actorId];
     if(!fighter?.hp||!playerInBout(state,actorId))return null;
     const now=clock(),strike=actorId===id&&preview?preview:fighter.strike;
-    const spec=weapons[strike?.weapon||fighter.pack.weapon];
+    const weapon=strike?.weapon||fighter.pack.weapon,step=strike?.step??0;
+    const spec=attackSpec(weapon,step);
     const elapsed=strike?Math.max(0,Math.min(now-strike.at,spec.recovery)):spec.recovery;
     const evade=(now-fighter.evadeAt)/dodgeDuration;
-    return {weapon:strike?.weapon||fighter.pack.weapon,elapsed,windup:spec.windup,recovery:spec.recovery,
+    return {weapon,step,elapsed,windup:spec.windup,recovery:spec.recovery,
       facing:strike?.facing,evading:evade>=0&&evade<1,evade};
   }
   function facingFor(actorId=id){
@@ -152,7 +162,7 @@ export function createSparring({world,player,play,hud,session,restore,clock,send
       if(!target)return false;
       perform('strike',{target});return true;
     },
-    reset(){if(!session){state=newCombat(null,id);nextTick=previousTick=0;preview=dash=null;wasEngaged=false;pastPhase=state.phase;lastHurt=0;}},
+    reset(){if(!session){state=newCombat(null,id);nextTick=previousTick=0;preview=dash=lastStrike=null;wasEngaged=false;pastPhase=state.phase;lastHurt=0;}},
     dispose(){disposed=true;inventoryButton.hidden=true;controls.dispose();view.dispose();delete play.dataset.sparring;}
   };
 }

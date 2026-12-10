@@ -1,9 +1,10 @@
 import * as T from 'three';
-import {yard,weapons,sentries} from '../shared/combat.js';
+import {yard,attackSpec,sentries} from '../shared/combat.js';
 import {sparringBell,prizeCache,trainingSentry,releaseModel} from './art/sparring-objects.js';
 import {characterFrame} from './wardrobe-raster.js';
 
 const tau=Math.PI*2,clay=0xaf5637,glint=0xffd198;
+const impactLife=330;
 const palette={ground:0xbb9b70,edge:0xddd0a4,line:0x9a825c};
 const viewYaw=Math.atan2(10.8,15.9),viewPitch=Math.atan2(22.8,Math.hypot(10.8,15.9));
 const borderStones=Array.from({length:26},(_,i)=>{
@@ -88,7 +89,7 @@ export function assembleSparringYard(world){
   models.add(bell,cache);cache.visible=false;
   const bellImage=world.compatibility?flyer(bell,1.96,.65):null;
   const cacheImage=world.compatibility?flyer(cache,1.00,.26):null;
-  const actors=new Map(),trails=new Map();
+  const actors=new Map(),trails=new Map(),impacts=new Map();
   let time=0,phase='idle',ringTime=-Infinity;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -110,14 +111,30 @@ export function assembleSparringYard(world){
     models.remove(view.root);marks.remove(view.foot,view.shadow);releaseModel(view.root);disposeWashes(view.foot);disposeWashes(view.shadow);
     view.banner?.dispose();actors.delete(id);
   }
-  function addTrail(id,kind){
-    const stroke=sector(weapons[kind].arc,.84,glint,.83);
-    marks.add(stroke);trails.set(id,{stroke,kind});return stroke;
+  function addTrail(id,strike){
+    const {reach,arc}=attackSpec(strike.weapon,strike.step);
+    const stroke=sector(arc,.84,glint,.83);
+    const trail={stroke,weapon:strike.weapon,step:strike.step,reach,arc};
+    marks.add(stroke);trails.set(id,trail);return trail;
   }
   function removeTrail(id){
     const item=trails.get(id);
     if(!item)return;
     item.stroke.removeFromParent();disposeWashes(item.stroke);trails.delete(id);
+  }
+  function showImpact(key,impact,now){
+    let ring=impacts.get(key);
+    const age=impact?now-impact.at:-1;
+    if(age<0||age>=impactLife){if(ring)ring.visible=false;return;}
+    if(!ring){
+      ring=sector(Math.PI,.86,glint,0);
+      marks.add(ring);impacts.set(key,ring);
+    }
+    const t=age/impactLife;
+    const radius=impact.radius*(reduce.matches?1:1-.58*(1-t)*(1-t));
+    ring.visible=true;
+    ring.position.set(impact.x,world.groundAt(impact.x,impact.z)+.064,impact.z);
+    ring.scale.set(radius,1,radius);ring.material.opacity=.64*(1-t);
   }
   function drawStatic(ctx,screen,ppm){
     const at=screen(yard.x,0,yard.z),radius=yard.radius*ppm;
@@ -146,9 +163,16 @@ export function assembleSparringYard(world){
       shape(origin,spec.reach,spec.arc,enemy.facing,'rgba(159,78,47,.10)','#a55338c4');
       shape(origin,spec.reach*(.22+.78*level),spec.arc,enemy.facing,'rgba(172,77,43,.24)',null);
     }
-    for(const {stroke,kind} of trails.values()){
-      shape(anchor(stroke.position.x,stroke.position.z),weapons[kind].reach,weapons[kind].arc,stroke.rotation.y,null,'#ffe0a5ba');
+    for(const {stroke,reach,arc} of trails.values()){
+      ctx.globalAlpha=stroke.material.opacity;
+      shape(anchor(stroke.position.x,stroke.position.z),reach,arc,stroke.rotation.y,null,'#ffe0a5');
     }
+    for(const ring of impacts.values()){
+      if(!ring.visible)continue;
+      ctx.globalAlpha=ring.material.opacity;
+      shape(anchor(ring.position.x,ring.position.z),ring.scale.x,Math.PI,0,null,'#ffe0a5');
+    }
+    ctx.globalAlpha=1;
     function paint(root,image,span,center,angle,withShadow=true){
       const pos=root.position,sketch=screen(pos.x,center,pos.z),size=span*ppm;
       if(withShadow){
@@ -217,12 +241,17 @@ export function assembleSparringYard(world){
     for(const [key,fighter] of Object.entries(state.fighters)){
       const strike=fighter.strike,source=key===id?player:roomPlayers?.[key];
       const elapsed=strike?now-strike.hitAt:-100;
-      if(!source||fighter.hp<=0||!fighter.joined||elapsed<0||elapsed>215){removeTrail(key);continue;}
-      if(trails.get(key)?.kind!==strike.weapon)removeTrail(key);
-      const stroke=trails.get(key)?.stroke||addTrail(key,strike.weapon);
-      const reach=weapons[strike.weapon].reach;
+      showImpact(key,strike?.impact,now);
+      if(!source||fighter.hp<=0||!fighter.joined||!strike?.resolved||strike.impact||elapsed<0||elapsed>215){removeTrail(key);continue;}
+      const previous=trails.get(key);
+      if(previous&&(previous.weapon!==strike.weapon||previous.step!==strike.step))removeTrail(key);
+      const {stroke,reach}=trails.get(key)||addTrail(key,strike);
       stroke.position.set(source.x,.063,source.z);stroke.rotation.y=strike.facing;
       stroke.scale.set(reach,1,reach);stroke.material.opacity=.65*(1-elapsed/215);
+    }
+    for(const key of trails.keys())if(!state.fighters[key])removeTrail(key);
+    for(const [key,ring] of impacts)if(!state.fighters[key]){
+      ring.removeFromParent();disposeWashes(ring);impacts.delete(key);
     }
   }
   return {update,dispose(){

@@ -54,8 +54,8 @@ export function sparringPose(model,root){
     paint(action){
       grip.visible=Boolean(action);
       if(!action){delete root.userData.weaponPose;return;}
-      const {elapsed,windup,recovery}=action;
-      const [x,y,z,sweep,elevation,twist,lean,bank]=weaponMotion(action.weapon,elapsed,windup,recovery,sample);
+      const {elapsed,windup,recovery,step=0}=action;
+      const [x,y,z,sweep,elevation,twist,lean,bank]=weaponMotion(action.weapon,elapsed,windup,recovery,sample,step);
       if(weapon!==action.weapon){weapon=action.weapon;grip.clear();grip.add(fieldItem(weapon));}
       for(const {bone,base} of bones)base.copy(bone.quaternion);
       armed=true;
@@ -77,7 +77,7 @@ export function sparringPose(model,root){
       right.palm.getWorldQuaternion(inverse).invert();
       grip.quaternion.copy(inverse.multiply(rotation));
       const slice=elapsed<windup?Math.round(elapsed/windup*6):6+Math.round((elapsed-windup)/(recovery-windup)*8);
-      root.userData.weaponPose={weapon,frame:slice,duck:Math.round(duck*4)};
+      root.userData.weaponPose={weapon,step,frame:slice,duck:Math.round(duck*4)};
     }
   };
 }

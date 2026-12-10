@@ -8,10 +8,21 @@ export const yard=Object.freeze({
   cache:Object.freeze({x:-5.25,z:16.68})
 });
 export const weapons=Object.freeze({
-  staff:Object.freeze({name:'Ash staff',description:'A long sweep that can catch two sentries.',reach:2.32,arc:1.02,damage:1,windup:150,recovery:530,count:2}),
-  blade:Object.freeze({name:'Copper blade',description:'A quick cut from close range.',reach:1.62,arc:.67,damage:2,windup:110,recovery:430,count:1}),
-  maul:Object.freeze({name:'Ironwood maul',description:'A slower blow that interrupts a sentry’s wind-up.',reach:1.91,arc:.81,damage:3,windup:275,recovery:810,count:1,stagger:650})
+  staff:Object.freeze({name:'Ash staff',description:'Two long sweeps lead into a thrust. Can reach two sentries.',reach:2.95,arc:1.02,damage:1,windup:150,recovery:530,count:2}),
+  blade:Object.freeze({name:'Copper blade',description:'Two quick cuts lead into a close-range lunge.',reach:1.62,arc:.67,damage:2,windup:110,recovery:430,count:1}),
+  maul:Object.freeze({name:'Ironwood maul',description:'Heavy blows interrupt the target and deal splash damage around the impact.',reach:1.91,arc:.81,damage:3,windup:275,recovery:810,count:1,stagger:650,splashRadius:.92,splashDamage:1})
 });
+const chains={
+  staff:[weapons.staff,{...weapons.staff,arc:1.15,windup:135,recovery:460},
+    {...weapons.staff,reach:3.15,arc:.40,damage:2,windup:190,recovery:610}],
+  blade:[weapons.blade,{...weapons.blade,arc:.79,windup:110,recovery:370},
+    {...weapons.blade,reach:1.83,arc:.52,damage:3,windup:165,recovery:530}],
+  maul:[weapons.maul,{...weapons.maul,arc:.98,windup:225,recovery:680,splashRadius:1.02},
+    {...weapons.maul,windup:315,recovery:970,splashRadius:1.30,splashDamage:2}]
+};
+export const comboLength=3;
+const comboGrace=550,bufferLead=130;
+export const attackSpec=(weapon,step=0)=>chains[weapon][step]||weapons[weapon];
 export const sentries=Object.freeze({
   sprout:Object.freeze({name:'Wicker sprout',health:3,reach:1.56,arc:.75,windup:710,damage:1,speed:1.58,recovery:680}),
   keeper:Object.freeze({name:'Hedgerow keeper',health:7,reach:1.90,arc:Math.PI,windup:980,damage:2,speed:1.04,recovery:930})
@@ -47,18 +58,18 @@ export function newCombat(pack,id){
   return state;
 }
 export function addFighter(state,id,pack){
-  state.fighters[id]={pack:normalizePack(pack),joined:false,hp:healthLimit,strike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0};
+  state.fighters[id]={pack:normalizePack(pack),joined:false,hp:healthLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0};
 }
 export function playerInBout(state,id){return ready(state,id);}
 
 function beginWave(state,number){
   state.wave=number;state.phase='fighting';
-  for(const fighter of Object.values(state.fighters))fighter.strike=null;
+  for(const fighter of Object.values(state.fighters)){fighter.strike=null;fighter.queuedStrike=null;}
   state.enemies=waves[number-1].map(([id,kind,x,z])=>({id,kind,x:yard.x+x,z:yard.z+z,hp:sentries[kind].health,
     facing:Math.PI,mode:'approach',until:0,hurtAt:0}));
 }
 function enter(fighter){
-  Object.assign(fighter,{joined:true,hp:healthLimit,strike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0});
+  Object.assign(fighter,{joined:true,hp:healthLimit,strike:null,queuedStrike:null,strikeReady:0,evadeAt:0,evadeUntil:0,evadeReady:0,hurtAt:0});
 }
 export function combatOpportunity(state,id,actor){
   const fighter=state?.fighters[id];
@@ -66,6 +77,30 @@ export function combatOpportunity(state,id,actor){
   if(fighter.pack.reward&&near(actor,yard.cache))return {type:'loot',name:'Open the prize chest',point:yard.cache,height:.78};
   if(canRing(actor))return {type:'ring',name:active(state)?'Join the bout':'Ring the sparring bell',point:yard.bell,height:1.29};
   return null;
+}
+
+export function nextAttackStep(fighter,now){
+  const strike=fighter.strike;
+  if(!Number.isInteger(strike?.step)||strike.weapon!==fighter.pack.weapon)return 0;
+  return strike.step<comboLength-1&&now<=fighter.strikeReady+comboGrace?strike.step+1:0;
+}
+export function attackInput(fighter,now){
+  if(now<fighter.evadeUntil||fighter.queuedStrike)return null;
+  if(now>=fighter.strikeReady)return 'strike';
+  if(nextAttackStep(fighter,now)>0&&now>=fighter.strike.hitAt-bufferLead)return 'buffer';
+  return null;
+}
+export function attackCombo(fighter,now){
+  const strike=fighter.strike;
+  if(!Number.isInteger(strike?.step)||now>fighter.strikeReady+comboGrace)return null;
+  return {weapon:strike.weapon,step:strike.step,total:comboLength,queued:Boolean(fighter.queuedStrike),
+    inWindow:nextAttackStep(fighter,now)>0&&now>=strike.hitAt-bufferLead&&now>=fighter.evadeUntil};
+}
+function beginStrike(fighter,facing,step,now){
+  const weapon=fighter.pack.weapon,spec=attackSpec(weapon,step);
+  fighter.strike={at:now,hitAt:now+spec.windup,facing,weapon,step,resolved:false};
+  fighter.queuedStrike=null;
+  fighter.strikeReady=now+spec.recovery;
 }
 
 export function combatAction(state,id,actor,action,now){
@@ -107,15 +142,23 @@ export function combatAction(state,id,actor,action,now){
   }
   if(type==='dodge'){
     if(now<fighter.evadeReady||fighter.strike?.hitAt>now)return no('Finish your move first.',true);
+    // Resolve a due hit even when the dodge arrives between simulation ticks.
+    resolveStrike(state,fighter,actor,now);
+    fighter.strike=null;fighter.queuedStrike=null;
     fighter.evadeAt=now;fighter.evadeUntil=now+dodgeDuration;fighter.evadeReady=now+dodgeRecovery;
     return {ok:true};
   }
   if(type==='strike'){
     if(!Number.isFinite(facing)||Math.abs(facing)>Math.PI+0.001)return no('Choose a direction.');
-    if(state.phase!=='fighting'||now<fighter.strikeReady||now<fighter.evadeUntil)return no('The next strike is settling.',true);
-    const spec=weapons[fighter.pack.weapon];
-    fighter.strike={at:now,hitAt:now+spec.windup,facing,weapon:fighter.pack.weapon,resolved:false};
-    fighter.strikeReady=now+spec.recovery;
+    const input=state.phase==='fighting'&&attackInput(fighter,now);
+    if(!input)return no('The next strike is settling.',true);
+    const step=nextAttackStep(fighter,now);
+    if(input==='buffer'){
+      fighter.queuedStrike={facing,step};
+      return {ok:true,queued:true};
+    }
+    resolveStrike(state,fighter,actor,now);
+    beginStrike(fighter,facing,step,now);
     return {ok:true};
   }
   return no('Choose an action at the sparring yard.');
@@ -132,12 +175,22 @@ function resolveStrike(state,fighter,actor,now){
   const strike=fighter.strike;
   if(!strike||strike.resolved||strike.hitAt>now)return false;
   strike.resolved=true;
-  const spec=weapons[strike.weapon];
+  const spec=attackSpec(strike.weapon,strike.step);
   const targets=state.enemies.filter(enemy=>enemy.hp>0&&inArc(actor,enemy,strike.facing,spec.reach,spec.arc))
     .sort((a,b)=>distance(actor,a)-distance(actor,b)).slice(0,spec.count);
   for(const enemy of targets){
     enemy.hp=Math.max(0,enemy.hp-spec.damage);enemy.hurtAt=now;
     if(spec.stagger&&enemy.hp){enemy.mode='recover';enemy.until=now+spec.stagger;}
+  }
+  if(spec.splashRadius){
+    const contact=targets[0];
+    const impact={x:contact?.x??actor.x+Math.sin(strike.facing)*1.45,
+      z:contact?.z??actor.z+Math.cos(strike.facing)*1.45,at:now,radius:spec.splashRadius};
+    strike.impact=impact;
+    for(const enemy of state.enemies){
+      if(!enemy.hp||enemy===contact||distance(impact,enemy)>impact.radius)continue;
+      enemy.hp=Math.max(0,enemy.hp-spec.splashDamage);enemy.hurtAt=now;
+    }
   }
   return true;
 }
@@ -149,6 +202,7 @@ function advanceSentry(enemy,targets,now,seconds){
     for(const {actor,fighter} of targets){
       if(now<fighter.evadeUntil||!inArc(enemy,actor,enemy.facing,spec.reach,spec.arc))continue;
       fighter.hp=Math.max(0,fighter.hp-spec.damage);fighter.hurtAt=now;
+      if(!fighter.hp)fighter.queuedStrike=null;
     }
     return true;
   }
@@ -178,8 +232,11 @@ export function advanceCombat(state,actors,now,seconds){
   for(const [id,fighter] of Object.entries(state.fighters)){
     if(!fighter.joined)continue;
     const actor=actors[id];
-    if(!actor?.connected)continue;
-    if(!inside(actor)){fighter.joined=false;fighter.strike=null;changed=true;continue;}
+    if(!actor?.connected){
+      if(fighter.queuedStrike){fighter.queuedStrike=null;changed=true;}
+      continue;
+    }
+    if(!inside(actor)){fighter.joined=false;fighter.strike=null;fighter.queuedStrike=null;changed=true;continue;}
     if(fighter.hp>0)targets.push({actor,fighter});
   }
   if(!targets.length){state.phase='rest';state.enemies=[];return true;}
@@ -190,6 +247,7 @@ export function advanceCombat(state,actors,now,seconds){
   }
   for(const {actor,fighter} of targets)changed=resolveStrike(state,fighter,actor,now)||changed;
   if(state.enemies.every(enemy=>!enemy.hp)){
+    for(const fighter of Object.values(state.fighters))fighter.queuedStrike=null;
     if(state.wave<waveCount){state.phase='between';state.nextWave=now+970;}
     else{
       state.phase='won';
@@ -198,5 +256,11 @@ export function advanceCombat(state,actors,now,seconds){
     return true;
   }
   for(const enemy of state.enemies)if(enemy.hp>0)changed=advanceSentry(enemy,targets,now,Math.max(0,Math.min(.13,seconds)))||changed;
+  for(const {fighter} of targets){
+    const queued=fighter.queuedStrike;
+    if(!queued||now<fighter.strikeReady)continue;
+    beginStrike(fighter,queued.facing,queued.step,now);
+    changed=true;
+  }
   return changed;
 }

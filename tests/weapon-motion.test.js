@@ -15,7 +15,7 @@ function rig(){
   }
   return root;
 }
-const motion=(id,t)=>weaponMotion(id,t,weapons[id].windup,weapons[id].recovery);
+const motion=(id,t,step=0)=>weaponMotion(id,t,weapons[id].windup,weapons[id].recovery,undefined,step);
 
 test('each weapon hits at its gameplay impact and returns to its own guard',()=>{
   const hits=Object.keys(weapons).map(id=>motion(id,weapons[id].windup));
@@ -34,20 +34,40 @@ test('each weapon hits at its gameplay impact and returns to its own guard',()=>
   assert.ok(motion('staff',weapons.staff.windup*.62)[3]<-90);
 });
 
+test('follow-ups reverse or extend a strike and share a seamless guard',()=>{
+  for(const [id,{windup,recovery}] of Object.entries(weapons)){
+    const hits=[0,1,2].map(step=>motion(id,windup,step));
+    assert.equal(new Set(hits.map(pose=>pose.join())).size,3);
+    for(const step of [1,2]){
+      assert.deepEqual(motion(id,0,step),motion(id,recovery,step-1));
+      assert.deepEqual(motion(id,recovery,step),motion(id,0));
+      assert.equal(hits[step][3],0);
+    }
+  }
+  assert.ok(motion('staff',weapons.staff.windup*.54,1)[3]>80);
+  assert.ok(motion('staff',weapons.staff.windup,2)[2]>.55);
+  assert.ok(motion('blade',weapons.blade.windup*.57,1)[4]<-40);
+  assert.ok(motion('blade',weapons.blade.windup,1)[4]>15);
+  assert.ok(motion('maul',weapons.maul.windup,2)[4]<-55);
+});
+
 test('two-handed weapons stay on both palms and release the base rig cleanly',()=>{
   const root=rig(),pose=sparringPose(root,root),bones=[];
   root.traverse(node=>{if(node.isBone)bones.push(node);});
   const base=bones.map(bone=>bone.quaternion.clone());
   for(const [weapon,{windup,recovery}] of Object.entries(weapons)){
-    for(const elapsed of [0,windup*.62,windup,windup+(recovery-windup)*.25,recovery]){
-      pose.paint({weapon,elapsed,windup,recovery});
-      const right=root.getObjectByName('handslotr'),left=root.getObjectByName('handslotl');
-      const axis=new T.Vector3(0,1,0).applyQuaternion(right.children[0].getWorldQuaternion(new T.Quaternion()));
-      const between=right.getWorldPosition(new T.Vector3()).sub(left.getWorldPosition(new T.Vector3())).normalize();
-      if(weapon!=='blade')assert.ok(axis.dot(between)>.999);
-      assert.ok(bones.some((bone,index)=>bone.quaternion.angleTo(base[index])>.1));
-      pose.restore();
-      assert.ok(bones.every((bone,index)=>bone.quaternion.equals(base[index])));
+    for(const step of [0,1,2]){
+      for(const elapsed of [0,windup*.62,windup,windup+(recovery-windup)*.25,recovery]){
+        pose.paint({weapon,step,elapsed,windup,recovery});
+        const right=root.getObjectByName('handslotr'),left=root.getObjectByName('handslotl');
+        const axis=new T.Vector3(0,1,0).applyQuaternion(right.children[0].getWorldQuaternion(new T.Quaternion()));
+        const between=right.getWorldPosition(new T.Vector3()).sub(left.getWorldPosition(new T.Vector3())).normalize();
+        if(weapon!=='blade')assert.ok(axis.dot(between)>.999);
+        assert.equal(root.userData.weaponPose.step,step);
+        assert.ok(bones.some((bone,index)=>bone.quaternion.angleTo(base[index])>.1));
+        pose.restore();
+        assert.ok(bones.every((bone,index)=>bone.quaternion.equals(base[index])));
+      }
     }
   }
   pose.paint(null);

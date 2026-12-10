@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {canWalk} from './terrain.js';
-import {advanceCombat,addFighter,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,weapons,yard} from './combat.js';
+import {advanceCombat,addFighter,attackInput,attackSpec,combatAction,combatOpportunity,healthLimit,newCombat,normalizePack,playerInBout,sentries,underThreat,yard} from './combat.js';
 
 const local='solo';
 const besideBell=()=>({...yard.bell,connected:true});
@@ -33,7 +33,7 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
   assert.equal(action('strike',{facing:Math.PI},1100).ok,true);
   advanceCombat(state,actors,1300,0);
   assert.equal(enemy.hp,3,'a backwards strike misses');
-  assert.equal(action('strike',{facing:0},1350).ok,false,'the recovery is authoritative');
+  assert.equal(attackInput(fighter,1350),'buffer','the recovery can queue a strike without starting it');
   assert.equal(action('strike',{facing:0},1550).ok,true);
   assert.equal(action('equip',{weapon:'staff'},1560).ok,false);
   advanceCombat(state,actors,1610,0);
@@ -78,8 +78,8 @@ test('both bouts award each entrant a personal prize, and the unlocked maul can 
       actor.x=enemy.x;actor.z=enemy.z-.73;
       while(enemy.hp){
         assert.equal(action('strike',{facing:0},now).ok,true);
-        advanceCombat(state,actors,now+weapons.blade.windup,0);
-        now+=weapons.blade.recovery+22;
+        advanceCombat(state,actors,fighter.strike.hitAt,0);
+        now=fighter.strikeReady+22;
       }
     }
     if(wave===1){assert.equal(state.phase,'between');now=state.nextWave;advanceCombat(state,actors,now,0);now+=450;}
@@ -93,4 +93,65 @@ test('both bouts award each entrant a personal prize, and the unlocked maul can 
   assert.equal(action('loot',{},now+1).ok,false);
   assert.equal(action('equip',{weapon:'maul'},now+2).ok,true);
   assert.equal(fighter.pack.salves,2);
+});
+
+test('one buffered input chains three strikes, and an expired chain or dodge resets it',()=>{
+  const {actor,actors,state,action,fighter}=training();
+  action('ring');
+  const hit=now=>action('strike',{facing:Math.PI},now);
+  assert.equal(hit(1100).ok,true);
+  assert.equal(fighter.strike.step,0);
+  assert.equal(hit(1110).ok,false);
+  for(const step of [1,2]){
+    const follow=fighter.strikeReady,contact=fighter.strike.hitAt;
+    assert.deepEqual(hit(contact-90),{ok:true,queued:true});
+    assert.equal(hit(contact-70).ok,false,'only one follow-up is buffered');
+    advanceCombat(state,actors,follow-1,0);
+    assert.equal(fighter.strike.step,step-1);
+    advanceCombat(state,actors,follow,0);
+    assert.equal(fighter.strike.step,step);
+    assert.equal(fighter.strike.hitAt,follow+attackSpec('staff',step).windup);
+  }
+  assert.equal(attackInput(fighter,fighter.strike.hitAt),null,'the finisher ends the chain');
+  assert.equal(hit(fighter.strikeReady+1).ok,true);
+  assert.equal(fighter.strike.step,0);
+  assert.equal(hit(fighter.strikeReady+551).ok,true,'a late attack starts its own chain');
+  assert.equal(fighter.strike.step,0);
+  const dodgeAt=fighter.strike.hitAt+1;
+  assert.equal(hit(dodgeAt-40).queued,true);
+  assert.equal(action('dodge',{},dodgeAt).ok,true);
+  assert.equal(fighter.queuedStrike,null);
+  assert.equal(hit(Math.max(fighter.strikeReady,fighter.evadeUntil)).ok,true);
+  assert.equal(fighter.strike.step,0);
+  assert.deepEqual(actor,besideBell());
+});
+
+test('the staff reaches farther than before and the maul splashes beside its impact',()=>{
+  const staff=training();
+  staff.action('ring');
+  const [sprout]=staff.state.enemies;
+  Object.assign(staff.actor,{x:sprout.x,z:sprout.z-2.65});
+  staff.action('strike',{facing:0},1100);
+  advanceCombat(staff.state,staff.actors,staff.fighter.strike.hitAt,0);
+  assert.equal(sprout.hp,2,'the staff connects beyond its old 2.32 reach');
+
+  const {state,actor,actors,action,fighter}=training();
+  fighter.pack=normalizePack({weapons:['maul'],weapon:'maul'});
+  action('ring');
+  Object.assign(actor,{x:yard.x,z:yard.z});
+  const [enemy]=state.enemies;
+  const direct={...enemy,kind:'keeper',hp:7,x:actor.x,z:actor.z+1.48};
+  const side={...enemy,id:'side',hp:3,x:direct.x+.65,z:direct.z+.30};
+  const outside={...enemy,id:'outside',hp:3,x:direct.x+1.6,z:direct.z};
+  state.enemies=[direct,side,outside];
+  const strikeAt=1100;
+  assert.equal(action('strike',{facing:0},strikeAt).ok,true);
+  advanceCombat(state,actors,fighter.strike.hitAt-1,0);
+  assert.equal(side.hp,3);
+  advanceCombat(state,actors,fighter.strike.hitAt,0);
+  assert.deepEqual([direct.hp,side.hp,outside.hp],[4,2,3]);
+  assert.equal(direct.mode,'recover');
+  assert.deepEqual(fighter.strike.impact,{x:direct.x,z:direct.z,at:fighter.strike.hitAt,radius:attackSpec('maul').splashRadius});
+  advanceCombat(state,actors,fighter.strike.hitAt+1,0);
+  assert.deepEqual([direct.hp,side.hp,outside.hp],[4,2,3],'the splash resolves only once');
 });
