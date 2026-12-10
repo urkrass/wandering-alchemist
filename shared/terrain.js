@@ -35,6 +35,26 @@ export function riverAt(x,z){
 export function nearBridge(x,z){
   return (Math.abs(x+15.1)<1.0 && z< -6.6 && z> -12.4) || (Math.abs(z+16)<.9 && x< -4.6 && x> -10.4);
 }
+const riverWalkClearance=1.86;
+const riverWalkSegments=RIVER.slice(1).map(([endX,endZ],i)=>{
+  const [x,z]=RIVER[i],dx=endX-x,dz=endZ-z;
+  const margin=riverWalkClearance+1e-9;
+  return {x,z,dx,dz,lengthSquared:dx*dx+dz*dz,
+    minX:Math.min(x,endX)-margin,maxX:Math.max(x,endX)+margin,
+    minZ:Math.min(z,endZ)-margin,maxZ:Math.max(z,endZ)+margin};
+});
+function insideRiverWalkClearance(x,z){
+  // The padding only rejects distant segments. The river distance test still
+  // decides walkability at the edge, including between bends.
+  for(const segment of riverWalkSegments){
+    if(x<segment.minX||x>segment.maxX||z<segment.minZ||z>segment.maxZ)continue;
+    const offsetX=x-segment.x,offsetZ=z-segment.z;
+    const {dx,dz,lengthSquared}=segment;
+    const t=Math.max(0,Math.min(1,(offsetX*dx+offsetZ*dz)/lengthSquared));
+    if(Math.hypot(offsetX-t*dx,offsetZ-t*dz)<riverWalkClearance)return true;
+  }
+  return false;
+}
 // Half-width and half-depth include the actor's clearance. Dock planks and both bridges are traversable.
 const FIXTURES=[
   [7.05,4.36,1.62,.59,-.22],[-8.44,1.06,1.08,.49,.07],[-10.84,1.43,.81,.46,.07],
@@ -44,7 +64,7 @@ const FIXTURES=[
 ];
 export function canWalk(x,z){
   if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>18||Math.abs(z)>18) return false;
-  if(!nearBridge(x,z)&&riverAt(x,z)<1.86) return false;
+  if(!nearBridge(x,z)&&insideRiverWalkClearance(x,z)) return false;
   if((x-1.1)**2+(z+1.57)**2 < 1.19**2)return false;
   for(const [tx,tz,w,d,r] of FIXTURES){
     const dx=x-tx,dz=z-tz,cs=Math.cos(r),sn=Math.sin(r);

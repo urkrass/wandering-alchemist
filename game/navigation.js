@@ -4,6 +4,10 @@ const step=.55, limit=32, scale=limit*2+1;
 const index=(i,j)=>(j+limit)*scale+i+limit;
 const decode=key=>({x:((key%scale)-limit)*step,z:(Math.floor(key/scale)-limit)*step});
 const directions=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+// Grid edges sample static terrain. Cache each direction separately so its
+// samples and endpoint keep the same checks as the original search.
+const openEdge=1,blockedEdge=2;
+const gridEdges=new Uint8Array(scale*scale*directions.length);
 
 export function clearSegment(x,z,xx,zz) {
   const samples=Math.max(1,Math.ceil(Math.hypot(xx-x,zz-z)/.17));
@@ -31,10 +35,15 @@ export function pathTo(x,z,xx,zz) {
   const queue=[start],prev=new Map([[start,null]]);
   for(let head=0;head<queue.length && !prev.has(end);head++){
     const at=queue[head],i=at%scale-limit,j=Math.floor(at/scale)-limit;
-    for(const [di,dj] of directions){
+    for(let direction=0;direction<directions.length;direction++){
+      const [di,dj]=directions[direction];
       const ni=i+di,nj=j+dj,key=index(ni,nj);
       if(Math.abs(ni)>limit||Math.abs(nj)>limit||prev.has(key))continue;
-      if(!clearSegment(i*step,j*step,ni*step,nj*step))continue;
+      const edge=at*directions.length+direction;
+      if(!gridEdges[edge]){
+        gridEdges[edge]=clearSegment(i*step,j*step,ni*step,nj*step)?openEdge:blockedEdge;
+      }
+      if(gridEdges[edge]!==openEdge)continue;
       prev.set(key,at);queue.push(key);
     }
   }
