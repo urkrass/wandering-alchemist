@@ -1,0 +1,272 @@
+{
+  "method": "Local Chromium 140, Linux software rendering, fresh 1280×720 profiles, 6 seconds idle and walking; see alchemy-qa.md.",
+  "village": {
+    "0-baseline": {
+      "software": true,
+      "webglDisabled": false,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 1.68,
+      "clickToChapterS": 11.22,
+      "idle": {
+        "seconds": 6.099799999999999,
+        "frames": 49,
+        "fps": 7.86911046263812
+      },
+      "walking": {
+        "seconds": 6.083200000000001,
+        "frames": 35,
+        "fps": 5.589163598106259
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        844,
+        475
+      ],
+      "jsHeapMiB": 28.22248935699463,
+      "receivedBytes": 6071924,
+      "exceptions": []
+    },
+    "1-candidate": {
+      "software": true,
+      "webglDisabled": false,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 1.08,
+      "clickToChapterS": 7.44,
+      "idle": {
+        "seconds": 6.066399999999998,
+        "frames": 73,
+        "fps": 11.86865356718977
+      },
+      "walking": {
+        "seconds": 6.083,
+        "frames": 58,
+        "fps": 9.370376458984055
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        844,
+        475
+      ],
+      "jsHeapMiB": 31.557988166809082,
+      "receivedBytes": 7444709,
+      "exceptions": []
+    },
+    "2-candidate": {
+      "software": true,
+      "webglDisabled": false,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 1.42,
+      "clickToChapterS": 8.63,
+      "idle": {
+        "seconds": 6.099799999999999,
+        "frames": 55,
+        "fps": 8.852749270467886
+      },
+      "walking": {
+        "seconds": 6.183200000000001,
+        "frames": 23,
+        "fps": 3.5580282054599555
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        844,
+        475
+      ],
+      "jsHeapMiB": 31.875187873840332,
+      "receivedBytes": 7495808,
+      "exceptions": []
+    },
+    "3-baseline": {
+      "software": true,
+      "webglDisabled": false,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 1.03,
+      "clickToChapterS": 13.1,
+      "idle": {
+        "seconds": 6.099699999999997,
+        "frames": 40,
+        "fps": 6.3937570700198405
+      },
+      "walking": {
+        "seconds": 6.1663,
+        "frames": 37,
+        "fps": 5.838184973160567
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        844,
+        475
+      ],
+      "jsHeapMiB": 24.080799102783203,
+      "receivedBytes": 7190715,
+      "exceptions": []
+    },
+    "canvas-0-baseline": {
+      "software": true,
+      "webglDisabled": true,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 2.9,
+      "clickToChapterS": 3.34,
+      "idle": {
+        "seconds": 6.199699999999999,
+        "frames": 26,
+        "fps": 4.032453183218544
+      },
+      "walking": {
+        "seconds": 6.666400000000001,
+        "frames": 12,
+        "fps": 1.6500660026401053
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        1050,
+        590
+      ],
+      "jsHeapMiB": 28.792774200439453,
+      "receivedBytes": 6434656,
+      "exceptions": []
+    },
+    "canvas-1-candidate": {
+      "software": true,
+      "webglDisabled": true,
+      "browser": "140.0.7339.0",
+      "titleNetworkIdleS": 2.75,
+      "clickToChapterS": 3.43,
+      "idle": {
+        "seconds": 6.116299999999999,
+        "frames": 30,
+        "fps": 4.741428641498946
+      },
+      "walking": {
+        "seconds": 6.083200000000001,
+        "frames": 40,
+        "fps": 6.4110994213571795
+      },
+      "viewport": [
+        1280,
+        720
+      ],
+      "drawingBuffer": [
+        1050,
+        590
+      ],
+      "jsHeapMiB": 39.24637699127197,
+      "receivedBytes": 6331467,
+      "exceptions": []
+    }
+  },
+  "lab": {
+    "browser": "140.0.7339.0",
+    "viewport": [
+      1152,
+      720
+    ],
+    "webglDisabled": false,
+    "editor": [
+      {
+        "name": "starter",
+        "floors": 20,
+        "fixtures": 4,
+        "settled": {
+          "frames": 234,
+          "fps": 58.26,
+          "p95FrameMs": 16.8,
+          "heapMiB": 36.87
+        },
+        "orbiting": {
+          "frames": 232,
+          "fps": 57.76,
+          "p95FrameMs": 16.8,
+          "heapMiB": 63.85
+        },
+        "exceptions": []
+      },
+      {
+        "name": "extended",
+        "floors": 54,
+        "fixtures": 16,
+        "settled": {
+          "frames": 210,
+          "fps": 50.81,
+          "p95FrameMs": 16.8,
+          "heapMiB": 58.06
+        },
+        "orbiting": {
+          "frames": 185,
+          "fps": 46.06,
+          "p95FrameMs": 50,
+          "heapMiB": 61.12
+        },
+        "exceptions": []
+      },
+      {
+        "name": "full",
+        "floors": 88,
+        "fixtures": 25,
+        "settled": {
+          "frames": 235,
+          "fps": 58.51,
+          "p95FrameMs": 16.8,
+          "heapMiB": 48.69
+        },
+        "orbiting": {
+          "frames": 212,
+          "fps": 52.56,
+          "p95FrameMs": 33.2,
+          "heapMiB": 85.26
+        },
+        "exceptions": []
+      }
+    ]
+  },
+  "earlierSoftwareWebGLOrbit": [
+    {
+      "name": "starter",
+      "floors": 20,
+      "fixtures": 4,
+      "orbiting": {
+        "frames": 41,
+        "fps": 9.96,
+        "p95FrameMs": 233.2,
+        "heapMiB": 35.92
+      }
+    },
+    {
+      "name": "extended",
+      "floors": 54,
+      "fixtures": 16,
+      "orbiting": {
+        "frames": 43,
+        "fps": 10.62,
+        "p95FrameMs": 250,
+        "heapMiB": 74.68
+      }
+    },
+    {
+      "name": "full",
+      "floors": 88,
+      "fixtures": 25,
+      "orbiting": {
+        "frames": 35,
+        "fps": 8.17,
+        "p95FrameMs": 400,
+        "heapMiB": 73.58
+      }
+    }
+  ]
+}

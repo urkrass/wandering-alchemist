@@ -2,6 +2,8 @@ import { Room } from '@colyseus/core';
 import { limits, roomIndex, Budget, templates, isKey, isNumber, isRecord, isValue } from './policy.js';
 import { initialChapter, applyChapterAction } from '../shared/chapter.js';
 import { newCombat, addFighter, combatAction, advanceCombat } from '../shared/combat.js';
+import { initialAlchemy, applyAlchemyAction } from '../shared/alchemy.js';
+import { LabCheckpoints } from './lab-checkpoints.js';
 import { canWalk } from '../shared/terrain.js';
 import { DEFAULT_APPEARANCE, isValidAppearance } from '../shared/appearance.js';
 
@@ -33,7 +35,13 @@ export class ClassroomRoom extends Room {
       ...freshWorld(), quest: template === 'rpg' ? initialChapter() : null,
       startedAt: Date.now(), revision: 0, time: Date.now(),
     };
-    if(template==='rpg')this.data.combat=newCombat();
+    if (template === 'rpg') {
+      this.data.combat = newCombat();
+      this.data.alchemyVersion = 1;
+      this.alchemy = initialAlchemy();
+      this.checkpoints = new LabCheckpoints();
+      this.labDirty = true;
+    }
     roomIndex.set(code, this);
     const handle = (type, fn) => this.onMessage(type, (client, msg) => {
       if (!this.budget.take(client.sessionId)) return client.leave(4008);
@@ -41,7 +49,7 @@ export class ClassroomRoom extends Room {
     });
     handle('move', this.movePlayer);
     handle('act', this.act);
-    handle('sync', client => client.send('state', this.snapshot()));
+    handle('sync', client => client.send('state', this.snapshot(true)));
     handle('ping', (client, msg) => {
       if (isRecord(msg) && Number.isSafeInteger(msg.nonce)) client.send('pong', {nonce:msg.nonce});
     });
@@ -56,15 +64,21 @@ export class ClassroomRoom extends Room {
           this.dirty=true;
         }
         if(this.dirty){
-          this.broadcast('state', this.snapshot());
+          this.broadcast('state', this.snapshot(this.labDirty));
+          this.labDirty = false;
           this.dirty=false;
         }
       }
     }, 100);
   }
-  snapshot() {
+  snapshot(includeLab = false) {
     this.data.time = Date.now();
-    return this.data;
+    // Lab geometry and inventory change far less often than player movement.
+    return includeLab && this.alchemy ? {...this.data, alchemy:this.alchemy} : this.data;
+  }
+  labChanged() {
+    this.labDirty = true;
+    this.changed();
   }
   changed() {
     this.data.revision++;
@@ -83,8 +97,9 @@ export class ClassroomRoom extends Room {
     this.data.scores[id] = 0;
     this.data.host ??= id;
     this.data.turn ??= id;
+    if (this.alchemy) this.labDirty = true;
     this.changed();
-    client.send('state', this.snapshot());
+    client.send('state', this.snapshot(true));
   }
   async onLeave(client, consented) {
     const id = client.sessionId;
@@ -92,14 +107,16 @@ export class ClassroomRoom extends Room {
     if (!actor) return;
     actor.connected = false;
     actor.animation = 'idle';
+    if (this.alchemy) this.labDirty = true;
     this.changed();
     if (!consented && !this.closing) {
       try {
         const returning = await this.allowReconnection(client, limits.graceSeconds);
         actor.connected = true;
+        if (this.alchemy) this.labDirty = true;
         this.motion.set(id, {time:Date.now(), allowance:0.45});
         this.changed();
-        returning.send('state', this.snapshot());
+        returning.send('state', this.snapshot(true));
         return;
       } catch { /* Grace period ended or staff closed the room. */ }
     }
@@ -115,6 +132,7 @@ export class ClassroomRoom extends Room {
       ?? Object.keys(this.data.players)[0] ?? null;
     if (this.data.host === id) this.data.host = next;
     if (this.data.turn === id) this.data.turn = next;
+    if (this.alchemy) this.labDirty = true;
     this.changed();
   }
   closeRoom(message) {
@@ -153,10 +171,10 @@ export class ClassroomRoom extends Room {
     const requestId = Number.isSafeInteger(msg.requestId) && msg.requestId >= 0 ? msg.requestId : null;
     const recent = this.recentRequests.get(id) || new Map();
     const answer = (ok, reason, notice, quiet) => {
-      if (msg.type !== 'chapter' && msg.type !== 'combat') return;
+      if (!['chapter', 'combat', 'alchemy'].includes(msg.type)) return;
       const receipt = {type:msg.type+'-result',ok,reason,requestId,revision:this.data.revision,...(notice?{notice}:{}),...(quiet?{quiet}:{} )};
       if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
-      if (ok) client.send('state',this.snapshot());
+      if (ok) client.send('state',this.snapshot(msg.type === 'alchemy'));
       client.send('event',receipt);
     };
     const reject = message => {
@@ -168,7 +186,7 @@ export class ClassroomRoom extends Room {
       if (recent.has(requestId)) {
         const receipt = recent.get(requestId);
         if (receipt) {
-          if (receipt.ok) client.send('state',this.snapshot());
+          if (receipt.ok) client.send('state',this.snapshot(msg.type === 'alchemy'));
           client.send('event',receipt);
         }
         return;
@@ -236,6 +254,26 @@ export class ClassroomRoom extends Room {
           if (!result.ok) return reject(result.reason || 'Look closer and try again.');
           d.quest = result.chapter;
           if(msg.action.type==='reset')this.resetCombat();
+          break;
+        }
+        case 'alchemy': {
+          if (requestId === null || !isRecord(msg.action) || !isKey(msg.action.type)) {
+            return answer(false, 'Choose a laboratory action and try again.');
+          }
+          if (!Number.isSafeInteger(msg.action.revision) || msg.action.revision !== this.alchemy.revision) {
+            client.send('state', this.snapshot(true));
+            return answer(false, 'The workshop changed. Check the current journal and try again.');
+          }
+          const actor = d.players[id];
+          const result = applyAlchemyAction(this.alchemy, msg.action, {
+            id, hostId:d.host, x:actor.x, z:actor.z, now:Date.now(),
+            chapter:d.quest, pack:d.combat.fighters[id].pack, players:d.players
+          });
+          if (!result.ok) return answer(false, result.reason);
+          this.alchemy = result.state;
+          this.labDirty = true;
+          this.checkpoints.touched = true;
+          notice = result.message;
           break;
         }
         case 'combat': {

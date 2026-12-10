@@ -30,29 +30,30 @@ export async function openSound(initial){
     source.start();return {source,gain,panner};
   }
   for(const [id,channel,x,z,level] of beds)make(id,channel,{loop:true,level:0}).then(node=>{if(node){loops.push({id,channel,x,z,level,...node});if(latest)update(...latest);}});
-  function update(player,chapter){
-    latest=[player,chapter];
-    const indoors=Math.max(0,1-Math.hypot(player.x+8,player.z-2)/7);
+  function update(player,chapter,inWorkshop=false){
+    latest=[player,chapter,inWorkshop];
+    const indoors=inWorkshop?1:Math.max(0,1-Math.hypot(player.x+8,player.z-2)/7);
     const duringSpeech=speech&&alive.has(speech)?.50:1;
     for(const bed of loops){
       const dx=bed.x-player.x,dz=bed.z-player.z,dist=Math.hypot(dx,dz);
       let volume=1/(1+(dist/5)**2);
       if(bed.channel==='music'){
-        volume=(bed.id==='homecoming'?Number(chapter.complete):chapter.complete?0:bed.id==='atelier'?indoors:1-indoors)*duringSpeech;
-      }else if(bed.id==='wind')volume=.65;
+        volume=(bed.id==='homecoming'?Number(chapter.complete&&!inWorkshop):chapter.complete&&!inWorkshop?0:bed.id==='atelier'?indoors:1-indoors)*duringSpeech;
+      }else if(inWorkshop)volume=bed.id==='workshop'?.89:volume*.18;
+      else if(bed.id==='wind')volume=.65;
       const direction=bed.channel==='music'?0:Math.max(-.85,Math.min(.85,(dx*.83-dz*.56)/9));
       bed.gain.gain.setTargetAtTime(bed.level*volume,ctx.currentTime,bed.channel==='music'?.45:.22);
       bed.panner.pan.setTargetAtTime(direction,ctx.currentTime,.18);
     }
   }
+  function hush(){voiceToken++;if(speech&&alive.has(speech))speech.stop();speech=null;}
   function voice(id){
-    const token=++voiceToken;
-    if(speech&&alive.has(speech))speech.stop();
+    hush();const token=voiceToken;
     make(id,'dialogue',{level:.94,guard:()=>token===voiceToken}).then(n=>{if(n)speech=n.source;});
     return lines[id]?.seconds||0;
   }
   function effect(id){const actual=id==='wood'?'latch':id;make(actual,'sfx',{level:.44,rate:.985+Math.random()*.03});}
   function step(id){make(id,'sfx',{level:.19,pan:(Math.random()-.5)*.16,rate:.88+Math.random()*.22});}
   function dispose(){dead=true;document.removeEventListener('pointerdown',unlock);document.removeEventListener('keydown',unlock);for(const source of alive)try{source.stop();}catch{};ctx.close().catch(()=>{});}
-  return {voice,effect,step,volumes,update,dispose};
+  return {voice,hush,effect,step,volumes,update,dispose};
 }

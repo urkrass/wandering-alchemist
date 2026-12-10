@@ -80,7 +80,7 @@ export function routeGuide(){
     const switched=destination!==target.id;
     if(switched)arrived=false;
     const nearest=nearestSite(player);
-    const near=nearest?.id===target.id;
+    const near=target.site?distance(player,target)<1.8:nearest?.id===target.id;
     // Allow a small exit margin at the interaction boundary; tightly grouped
     // stops (the bench and the treadle) still have distinct arrival zones.
     arrived=near||(!nearest&&arrived&&distance(player,target)<2.55);

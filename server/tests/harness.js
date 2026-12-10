@@ -10,8 +10,7 @@ export async function until(check,timeout=4000) {
     await wait(20);
   }
 }
-export async function localServer() {
-  const secret = randomBytes(36).toString('base64url');
+export async function localServer(secret = randomBytes(36).toString('base64url')) {
   const child = spawn(process.execPath,['index.js'],{cwd:new URL('../',import.meta.url),
     env:{...process.env,PORT:'0',TEACHER_SECRET:secret},stdio:['ignore','pipe','pipe']});
   let debug='';
@@ -47,7 +46,7 @@ export async function localServer() {
 }
 export function watch(room,client,code) {
   const probe={room,client,code,snapshot:null,events:[],notices:[],corrections:[],samples:[],rtts:[],pending:new Map()};
-  room.onMessage('state',s=>{probe.snapshot=s;probe.samples.push(performance.now());});
+  room.onMessage('state',s=>{probe.snapshot=s;if(s.alchemy)probe.lab=s.alchemy;probe.samples.push(performance.now());});
   room.onMessage('event',e=>probe.events.push(e));
   room.onMessage('notice',m=>probe.notices.push(m));
   room.onMessage('correction',m=>probe.corrections.push(m));

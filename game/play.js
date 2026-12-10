@@ -7,7 +7,11 @@ import {readOutfit,outfitKey} from './wardrobe-state.js';
 import {createChapter} from './chapter.js';
 import {initialChapter,applyChapterAction,objective,nearestSite,npcAt,sites,spawn,voices,gearActive} from '../shared/chapter.js';
 import {pathTo,clearSegment} from './navigation.js';
-import {saveJourney} from './persistence.js';
+import {saveJourney,exportLabBook,importLabBook,soloAlchemyCopy} from './persistence.js';
+import {applyAlchemyAction,initialAlchemy} from '../shared/alchemy.js';
+import {alchemyStop,alchemyStops,nearbyAlchemy} from './alchemy-field.js';
+import {guildSound} from './guild-sound.js';
+import {attachAlchemyLandmarks} from './art/alchemy-landmarks.js';
 import {advanceGait,gaits,pace} from './gait.js';
 import {createInteractionHighlight} from './art/interaction-highlight.js';
 import {createSparring} from './sparring.js';
@@ -65,6 +69,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }catch(error){world.dispose();throw error;}
   hero.root.userData.isLocal=true;
   world.scene.add(hero.root,...folk.map(n=>n.root));
+  const actorId=session?.id||'solo',hasAlchemy=!session||snapshot?.alchemyVersion===1||snapshot?.alchemy?.version===1;
+  let alchemy=session?snapshot?.alchemy:restore?.alchemy||initialAlchemy();
+  let desk=null,deskLoad=null,arrival=null,openTicket=0;
+  const workshopSound=guildSound(sound);
+  const guildLandmarks=hasAlchemy?attachAlchemyLandmarks(world):null;
+  const deskButton=$('#alchemy-btn');
+  deskButton.hidden=!hasAlchemy;
   const status=!session||snapshot?.combat?.version===1?mountCharacterStatus(hud):null;
   function refreshPortrait(){
     if(!status)return;
@@ -94,8 +105,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const interactionHighlight=createInteractionHighlight(world);
   const reduceInteractionMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let highlightStart=0;
-  const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player,combat?.pack);};
-  function clearRoute(){route=[];approach=null;openGlasswareOnArrival=false;}
+  const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player,combat?.pack,alchemy);};
+  function clearRoute(){route=[];approach=null;arrival=null;openGlasswareOnArrival=false;}
   function stopWalking(){clearRoute();keys.clear();joystick?.reset();player.animation='idle';}
   function caption(id,words){
     if(dead)return;
@@ -139,6 +150,65 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(result.ok){chapter=result.chapter;folderState();autosave();refreshHud();}
     return result;
   }
+  function closeAlchemy(){
+    openTicket++;
+    workshopSound.stop();desk?.close();
+    play.removeAttribute('data-alchemy-open');
+    canvas.focus({preventScroll:true});
+  }
+  async function openAlchemy(page='journal',context={}){
+    if(!hasAlchemy||dead||disconnected)return;
+    if(combat?.engaged){toast('Finish the bout before opening your journal.');return;}
+    if(!alchemy){session?.send('sync',{});toast('Waiting for the shared laboratory.');return;}
+    stopWalking();folio.close();physical?.hide();
+    const ticket=++openTicket;
+    try{
+      if(!desk){
+        deskLoad??=import('./alchemy-ui.js');
+        const {createAlchemyUI}=await deskLoad;
+        if(dead||disconnected||ticket!==openTicket)return;
+        desk=createAlchemyUI({
+          host:play,actorId,getState:()=>alchemy,getChapter:()=>chapter,getPosition:()=>player,
+          isHost:()=>!session||snapshot?.host===actorId,isShared:()=>Boolean(session),
+          getMembers:()=>activePlayers().map(p=>({id:p.id,name:p.alias||p.name||'Traveller'})),
+          dispatch:async action=>{
+            if(dead||disconnected)return {ok:false,reason:'The room is disconnected.'};
+            if(session){
+              const result=await askRoom('alchemy',{...action,revision:action.revision??alchemy.revision});
+              if(result.ok&&action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+              return result;
+            }
+            const result=applyAlchemyAction(alchemy,action,{id:actorId,hostId:actorId,x:player.x,z:player.z,
+              chapter,pack:combat?.pack,combat:combat?.state,now:Date.now()});
+            if(result.ok){
+              alchemy=result.state;autosave();
+              if(action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+            }
+            return result;
+          },
+          exportSave:()=>exportLabBook(alchemy,actorId,session),
+          importSave:async text=>{
+            const restored=await importLabBook(text,session);
+            if(restored&&!session){alchemy=restored;autosave();desk?.update();}
+          },
+          travel:(id,page,details={})=>{
+            const site=alchemyStop('alchemy-'+id);
+            if(!site)return;
+            closeAlchemy();walkTo(site.x,site.z,site.id);
+            if(approach)arrival={page:page||site.page,context:{...details,site:id}};
+          },
+          close:closeAlchemy,sound:workshopSound.effect
+        });
+      }
+      if(dead||ticket!==openTicket)return;
+      play.setAttribute('data-alchemy-open','');
+      desk.open(page,context);workshopSound.visit(context.site,page);
+      refreshHud();
+    }catch(error){
+      if(!dead){deskLoad=null;closeAlchemy();toast('The alchemical journal could not open. Please try again.');console.error(error);}
+    }
+  }
+  deskButton.addEventListener('click',()=>openAlchemy(),wiring);
   async function openBench(){
     if(benchLoading||dead)return;
     benchLoading=true;
@@ -161,7 +231,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id),enable3d:!world.compatibility
   });
-  const controlsBlocked=()=>isModal()||folio.isOpen||physical?.isOpen||disconnected;
+  const controlsBlocked=()=>desk?.isOpen||isModal()||folio.isOpen||physical?.isOpen||disconnected;
   const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
   if(status){
     combat=createSparring({world,player,play,hud,status,session,restore:restore?.pack,clock:()=>Date.now()+clockOffset,
@@ -169,7 +239,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       stopRoute:clearRoute,notify:toast,save:autosave,effect:id=>sound.effect(id)});
   }
   const inReach=site=>Math.hypot(site.x-player.x,site.z-player.z)<interactionRange;
-  const interactionName=site=>site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  const interactionName=site=>site.site?site.name:site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
   objectiveAction.addEventListener('click',()=>{
     if(controlsBlocked())return;
     const goal=pocket.questTarget();
@@ -199,8 +269,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   function updateInteractionPrompt(){
     const training=combat?.opportunity();
-    const site=training?{...training,id:'spar-'+training.type}:nearestSite(player);
-    if(!site||folio.isOpen||physical?.isOpen||isModal()||disconnected){
+    const original=nearestSite(player);
+    const site=training?{...training,id:'spar-'+training.type}:hasAlchemy?nearbyAlchemy(player,original,combat?.pack):original;
+    if(!site||controlsBlocked()){
       hideInteraction();
       return;
     }
@@ -222,25 +293,29 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     interactionButton.style.transform=`translate3d(${buttonX.toFixed(1)}px,${Math.min(height-22,buttonY).toFixed(1)}px,0) translate(-50%,-50%)`;
     const elapsed=Math.min(1,Math.max(0,(now-highlightStart)/950));
     const strength=reduceInteractionMotion.matches ? .30 : .26+.24*Math.sin(Math.PI*elapsed);
-    interactionHighlight.set(training?null:site.id,folk[npcIds.indexOf(idsForSite[site.id])]?.root,strength);
+    interactionHighlight.set(training||site.site?null:site.id,folk[npcIds.indexOf(idsForSite[site.id])]?.root,strength);
     canvas.dataset.actionTarget=site.id;
     if(targetChanged||(training&&interactionLabel.textContent!==training.name)){
       interactionButton.dataset.site=site.id;
       const name=training?.name||interactionName(site);
-      interactionButton.toggleAttribute('data-sparring',Boolean(training));
-      interactionLabel.hidden=!training;
-      interactionLabel.textContent=training?name:'';
+      const showLabel=Boolean(training||site.site);
+      interactionButton.toggleAttribute('data-sparring',showLabel);
+      interactionLabel.hidden=!showLabel;
+      interactionLabel.textContent=showLabel?name:'';
       interactionButton.setAttribute('aria-label',name);
       interactionButton.title=name;
     }
   }
   function interact(siteId){
     stopWalking();
-    if(disconnected || isModal() || physical?.isOpen || folio.isOpen)return;
+    if(controlsBlocked())return;
     const training=combat?.opportunity();
     if(training&&(!siteId||siteId==='spar-'+training.type)){combat.perform(training.type);return;}
     interacting=performance.now()+700;
-    const site=sites.find(s=>s.id===siteId)||nearestSite(player);
+    const original=nearestSite(player);
+    const stop=hasAlchemy&&(alchemyStop(siteId)||(!siteId&&nearbyAlchemy(player,original,combat?.pack)));
+    if(stop?.site&&inReach(stop)){openAlchemy(stop.page,{site:stop.site});return;}
+    const site=sites.find(s=>s.id===siteId)||original;
     if(site&&inReach(site)){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
     else toast(chapter.started?'Step closer to interact.':'Choose Walk to Mara to find her.');
     refreshHud();
@@ -256,9 +331,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     pocket.update({chapter,player,party:activePlayers(),playerId:session?.id||'solo',now:Date.now()+clockOffset,
       blocked:blocked||combat?.hideMap});
     play.classList.toggle('folio-open',folio.isOpen);
+    const trip=alchemyStop(approach);
     const goal=pocket.questTarget();
-    const task=goal?.task||objective(chapter);
-    const label=chapter.complete?'Journey complete':'Next step';
+    const task=trip?'Walk to '+trip.name:goal?.task||objective(chapter);
+    const label=trip?'Alchemical journal':chapter.complete?'Journey complete':'Next step';
     if(objectiveLabel.textContent!==label)objectiveLabel.textContent=label;
     if(objectiveText.textContent!==task)objectiveText.textContent=task;
     objectivePanel.dataset.target=goal?.id||'';
@@ -295,6 +371,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const previous=chapter;snapshot=next;chapter=next.quest||chapter;
     clockOffset=next.time-Date.now();
     combat?.updateSnapshot(next);
+    if(next.alchemy){alchemy=next.alchemy;desk?.update();}
     if(previous.started&&!chapter.started){stopWalking();folio.close();}
     const me=next.players[session.id];
     if(me&&Math.hypot(me.x-player.x,me.z-player.z)>2){player.x=me.x;player.z=me.z;}
@@ -307,7 +384,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   if(session){
     for(const [id,p] of Object.entries(snapshot?.players||{}))if(id!==session.id&&p.connected)setRemote(id,p);
     unsub.push(session.on('state',reconcile),session.on('event',e=>{
-      if(e.type==='chapter-result'||e.type==='combat-result')requests.get(e.requestId)?.(e);
+      if(e.type==='chapter-result'||e.type==='combat-result'||e.type==='alchemy-result')requests.get(e.requestId)?.(e);
     }),session.on('correction',a=>{const goal=route.at(-1);player.x=a.x;player.z=a.z;route=goal?pathTo(a.x,a.z,goal.x,goal.z):[];if(!route.length)approach=null;}),
     session.on('notice',e=>{if(e.message){toast(e.message);if(folio.isOpen)folio.notify(e.message);}}),
     session.on('status',(s,why)=>{
@@ -316,11 +393,16 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(disconnected)stopWalking();
       if(s==='connected')session.setAppearance?.(readOutfit());
       if(s==='reconnecting')toast('Connection interrupted. Reserving your place in the village…');
-      if(s==='closed'||s==='disconnected'){physical?.hide();folio.close();onRoomEnd(why);}
+      if(s==='closed'||s==='disconnected'){closeAlchemy();physical?.hide();folio.close();onRoomEnd(why);}
       refreshHud();
     }));
+    if(hasAlchemy)session.send('sync',{});
   }
   function keydown(e){
+    if(desk?.isOpen){
+      if(e.code==='Escape'&&!e.defaultPrevented){e.preventDefault();closeAlchemy();}
+      return;
+    }
     if(isModal())return;
     if(physical?.isOpen){if(e.code==='Escape'){e.preventDefault();physical.hide();canvas.focus();}return;}
     if(e.altKey||e.metaKey||e.ctrlKey)return;
@@ -328,6 +410,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(disconnected)return;
     if(controlKeys.has(e.code)){e.preventDefault();keys.add(e.code);route=[];approach=null;return;}
     if(e.repeat)return;
+    if(e.code==='KeyC'&&hasAlchemy){e.preventDefault();openAlchemy();return;}
     if(e.code==='KeyI'&&combat){e.preventDefault();onInventory();return;}
     if(combat?.engaged){
       const command={KeyF:'strike',Space:'dodge',KeyQ:'salve'}[e.code];
@@ -343,12 +426,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   window.addEventListener('blur',stopWalking,wiring);
   window.addEventListener('pagehide',autosave,wiring);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopWalking();autosave();}},wiring);
+  const interactableSites=hasAlchemy?[...sites,...alchemyStops.filter(s=>s.site!=='cache')]:sites;
   canvas.addEventListener('pointerdown',event=>{
     if(controlsBlocked()||event.button!==0||(event.pointerType==='touch'&&!event.isPrimary))return;
     canvas.focus();
     const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
     let intended=null,min=24;
-    for(const site of sites){
+    for(const site of interactableSites){
       const point=projectInteraction(site);
       const d=Math.hypot((point.x*.5+.5)*rect.width-px,(.5-point.y*.5)*rect.height-py);
       if(d<min){min=d;intended=site;}
@@ -381,9 +465,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       effort=1;
       while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
       if(approach){
-        const site=sites.find(s=>s.id===approach);
+        const site=alchemyStop(approach)||sites.find(s=>s.id===approach);
         if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
-          if(pocket.current()?.id===approach&&pocket.current().wait)stopWalking();
+          if(site.site){const next=arrival;openAlchemy(next?.page||site.page,next?.context||{site:site.site});}
+          else if(pocket.current()?.id===approach&&pocket.current().wait)stopWalking();
           else if(openGlasswareOnArrival){stopWalking();openBench();}
           else interact(approach);
           return;
@@ -457,27 +542,28 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(signature!==lastPacket){session.move(player);lastPacket=signature;}
       networkTime=now+90;
     }
-    if(now>hudTime){folderState();refreshHud();sound.update(player,chapter);hudTime=now+130;}
+    if(now>hudTime){folderState();refreshHud();sound.update(player,chapter,Boolean(desk?.isOpen&&Math.hypot(player.x+13,player.z-7.4)<2.35));hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!physical?.isOpen&&!folio.hasLiveScene){world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
+    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){guildLandmarks?.update?.(dt,player);world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
   }
   let lastPacket='';
   world.update(0,0,player,chapter);
   world.render();
   folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
-  return {folio,player,session,combat,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+  return {folio,player,session,combat,interact,hasAlchemy,openAlchemy,closeAlchemy,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
     setTouchControls:visible=>{play.dataset.touchGuide=String(visible);joystick?.setVisible(visible);},
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];
       return {fps:sampled>0?Math.round((frameTimes.length-1)*1000/sampled):null,
         width:canvas.width,height:canvas.height,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
     },
-    exportSave:()=>({chapter,player:{...player},pack:combat?.pack}),
+    exportSave:()=>({chapter,player:{...player},pack:combat?.pack,alchemy:alchemy&&soloAlchemyCopy(alchemy,actorId)}),
     reset(){stopWalking();chapter=initialChapter();combat?.reset();Object.assign(player,spawn,{facing:Math.PI});folio.close();folderState();refreshHud();autosave();caption('intro',voices.intro);},
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
       delete play.dataset.touchGuide;
+      deskButton.hidden=true;workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
       combat?.dispose();status?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Server, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { ClassroomRoom } from './room.js';
+import { maxArchiveBytes } from './lab-checkpoints.js';
 import { Budget, equalSecret, gameTemplateValid, isRecord, limits, randomCode, roomIndex } from './policy.js';
 
 const teacherPage = readFileSync(new URL('./teacher.html', import.meta.url), 'utf8');
@@ -27,13 +28,13 @@ function reply(res, status, body, mime = 'application/json') {
   res.writeHead(status, {'Content-Type':Buffer.isBuffer(body) ? mime : mime + '; charset=utf-8'});
   res.end(mime === 'application/json' ? JSON.stringify(body) : body);
 }
-async function bodyOf(req) {
+async function bodyOf(req, limit = 2048) {
   if (!req.headers['content-type']?.startsWith('application/json')) throw new RequestError(415,'Use JSON.');
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 2048) throw new RequestError(413, 'Request too large.');
+    if (size > limit) throw new RequestError(413, 'Request too large.');
     chunks.push(chunk);
   }
   try {
@@ -116,6 +117,25 @@ export async function startService({port = Number(process.env.PORT || 2567), hos
           return reply(res,200,{ok:true});
         }
         throw new RequestError(404,'Unknown room control.');
+      }
+      if (path === '/api/laboratory/checkpoint' && req.method === 'POST') {
+        if (!requests.take(peer(req))) throw new RequestError(429,'Try the journal again in one minute.');
+        const data = await bodyOf(req, maxArchiveBytes);
+        const room = roomIndex.get(data.code);
+        const actor = room?.clients.find(client => client.sessionId === data.seat);
+        if (!room?.checkpoints || room.closing || !actor || !room.data.players[data.seat]?.connected ||
+            !equalSecret(data.token, room.roomId + ':' + actor.reconnectionToken)) {
+          throw new RequestError(403,'Reconnect to your workshop to use this journal.');
+        }
+        try {
+          if (data.operation === 'export') return reply(res,200,{book:room.checkpoints.export(room,actor.sessionId,secret)});
+          if (data.operation === 'import') {
+            room.checkpoints.import(room,actor.sessionId,data.book,secret);
+            actor.send('state',room.snapshot(true));
+            return reply(res,200,{ok:true});
+          }
+        } catch (error) { throw new RequestError(400,error.message); }
+        throw new RequestError(400,'Choose whether to save or open the journal.');
       }
       if (req.method !== 'POST' || (!['/api/rooms','/api/join'].includes(path) && !/^\/matchmake\/reconnect\/[\w-]{1,40}$/.test(path))) {
         throw new RequestError(404,'Unknown classroom route.');

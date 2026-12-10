@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {alchemyStop} from './alchemy-field.js';
 import {sites} from '../shared/chapter.js';
 import {baseChart,chartBox,glyph,landmarks,line,playerPin,shift} from './village-map.js';
 import {bearingFilter,questStops,routeGuide,specimenForSite} from './quest-directions.js';
@@ -77,9 +78,9 @@ export function createPocketMap({hud,onFullMap}){
   fold.onclick=()=>{folded=!folded;showFold();layout();try{localStorage.setItem(preference,folded?'folded':'open');}catch{}};
   q('.pocket-expand').onclick=onFullMap;
   function track(siteId){
-    const current=options.find(o=>o.id===siteId),site=sites.find(s=>s.id===siteId);
+    const current=options.find(o=>o.id===siteId),site=sites.find(s=>s.id===siteId)||alchemyStop(siteId);
     selected=current?.key||specimenForSite[siteId]||siteId;
-    manual=current||!site?null:{...site,key:site.id,label:landmarks[site.id].name};
+    manual=current||!site?null:{...site,key:site.id,label:landmarks[site.id]?.name||site.name};
     target=current||manual||target;
   }
   const questTarget=()=>options.find(o=>o.key===selected)||options[0]||null;
@@ -93,7 +94,7 @@ export function createPocketMap({hud,onFullMap}){
     blocked=isBlocked;panel.hidden=blocked;
     options=questStops(chapter,playerId,party,now);
     const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
-    if(nextSignature!==signature){manual=null;signature=nextSignature;}
+    if(nextSignature!==signature){if(!manual?.site)manual=null;signature=nextSignature;}
     target=manual||questTarget();
     selected=target?.key||'';
     if(blocked){

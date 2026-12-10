@@ -65,7 +65,7 @@ export function createCompatibilityWorld(canvas){
   const scratch=document.createElement('canvas');scratch.width=tile;scratch.height=tile;const pixels=scratch.getContext('2d');
   const phases=new WeakMap(),propHighlights=new WeakMap();
   const drawShadow=canvasContactShadow(ctx);
-  let interaction=null,lightStrength=0,sparringLayer=null;
+  let interaction=null,lightStrength=0,sparringLayer=null,alchemyLayer=null;
   const sortByDepth=(a,b)=>b.distance-a.distance;
   function resize(){
     const cw=Math.max(1,Math.round((canvas.clientWidth||innerWidth)*ratio));
@@ -219,6 +219,12 @@ export function createCompatibilityWorld(canvas){
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
     drawCanvasRiver(ctx,rivers[edition],rect,riverTravel,w,h);
     drawFountain(plate,rect,pxPerMetre);
+    alchemyLayer?.(ctx,screen,pxPerMetre,(x,y,z)=>{
+      const p=screen(x,y,z);
+      if(p.x< -pxPerMetre||p.y< -pxPerMetre||p.x>w+pxPerMetre||p.y>h+pxPerMetre)return false;
+      const nearDepth=depthAt(plate,(p.x-rect.x)/rect.w,(p.y-rect.y)/rect.h);
+      return nearDepth+.003>=(pointB.set(x,y,z).project(plate.camera).z+1)*.5;
+    });
     sparringLayer?.(ctx,screen,pxPerMetre);
     drawPropGlow(plate,rect);
     const actors=scene.children.filter(a=>a.visible&&a.userData.role).map(obj=>({obj,distance:pointB.copy(obj.position).sub(camera.position).dot(forward)})).sort(sortByDepth);
@@ -231,6 +237,7 @@ export function createCompatibilityWorld(canvas){
   }
   return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
     setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
+    setAlchemyLayer(render){alchemyLayer=render;},
     setSparringLayer(render){sparringLayer=render;},
     dispose(){
       scene.clear();

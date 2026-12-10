@@ -161,6 +161,7 @@ export function createSparring({world,player,play,hud,status,session,restore,clo
     get engaged(){return engaged();},
     get hideMap(){return engaged()||rewardNearby();},
     get dash(){return dash&&clock()<dash.until?dash:null;},
+    get state(){return state;},
     get pack(){return mine()?.pack;},
     atEnemy(point){
       if(!engaged())return false;
