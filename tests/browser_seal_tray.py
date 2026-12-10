@@ -1,4 +1,4 @@
-"""Exercise the orange's real hit regions and the seal drum's animated input."""
+"""Exercise the orange's real hit regions and direct selection from the seal tray."""
 
 import os
 from argparse import ArgumentParser
@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from browser_joystick import enter_village, game_url
 from browser_quest_flow import interact, quest_button, seed_quest
+from browser_seal import MOLECULES, note_state, seal_choice
 
 
 FRUIT_LABELS = {'flesh': 'Press the flesh', 'pith': 'Press the pith', 'rind': 'Flex the coloured rind'}
@@ -66,102 +67,37 @@ def check_cutaway(page, touch):
     expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matching')
 
 
-def expect_stamp(page, name):
-    control = page.get_by_role('button', name=f'Stamp the {name} impression', exact=True)
-    expect(control).to_be_visible()
-    return control
-
-
-def start_motion_probe(page):
-    page.evaluate("""() => {
-        const travel = new Map();
-        const ghostVisibility = new Set();
-        let frame;
-        function inspect() {
-            const drum = document.querySelector('.wa-seal .wa-die');
-            for (const part of drum.querySelectorAll('.wa-drum-plate')) {
-                const style = getComputedStyle(part);
-                const x = style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m41;
-                const horizontal = Math.round(x + (parseFloat(style.translate) || 0) + part.scrollLeft);
-                if (!travel.has(part)) travel.set(part, new Set());
-                travel.get(part).add(horizontal);
-                if (part.classList.contains('wa-drum-ghost')) ghostVisibility.add(part.getAttribute('aria-hidden'));
-            }
-            frame = requestAnimationFrame(inspect);
-        }
-        frame = requestAnimationFrame(inspect);
-        window.finishDrumProbe = () => {
-            cancelAnimationFrame(frame);
-            const samples = [...travel.values()].map(values => ({count: values.size, travel: Math.max(...values) - Math.min(...values)}));
-            return {samples, ghostVisibility: [...ghostVisibility]};
-        };
-    }""")
-
-
-def expect_motion(page, animated):
-    page.wait_for_timeout(450)
-    result = page.evaluate('window.finishDrumProbe()')
-    samples = result['samples']
-    assert samples, 'No seal frames were sampled.'
-    moved = any(sample['count'] >= 3 and sample['travel'] >= 8 for sample in samples)
-    assert moved == animated, samples
-    assert result['ghostVisibility'] == (['true'] if animated else []), result
-    expect(page.locator('.wa-drum-ghost')).to_have_count(0)
-
-
-def swipe(context, page, control, to_right):
-    box = control.bounding_box()
-    start = box['x'] + box['width'] * (.24 if to_right else .76)
-    end = box['x'] + box['width'] * (.76 if to_right else .24)
-    y = box['y'] + box['height'] / 2
-    client = context.new_cdp_session(page)
-    client.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': start, 'y': y}]})
-    try:
-        for step in range(1, 7):
-            x = start + (end - start) * step / 6
-            client.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y}]})
-    finally:
-        client.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        client.detach()
-
-
-def check_keyboard(page, reduced):
-    expect_stamp(page, 'Linalool')
-    start_motion_probe(page)
-    left = page.get_by_role('button', name='Turn the seal drum left', exact=True)
-    left.press('Enter')
-    expect_stamp(page, 'Limonene')
-    expect(page.locator('.wa-drum-index')).to_have_text('3 / 3')
-    expect(left).to_be_focused()
-    expect_motion(page, animated=not reduced)
-    right = page.get_by_role('button', name='Turn the seal drum right', exact=True)
-    right.press('Space')
-    original = expect_stamp(page, 'Linalool')
-    expect(page.locator('.wa-drum-index')).to_have_text('1 / 3')
-    expect(right).to_be_focused()
-    original.press('ArrowLeft')
-    correct = expect_stamp(page, 'Limonene')
-    expect(correct).to_be_focused()
-    correct.press('ArrowRight')
-    expect(expect_stamp(page, 'Linalool')).to_be_focused()
-
-
-def check_swipes(context, page):
+def check_tray(page, touch):
     seal = page.locator('.wa-seal')
-    message = page.locator('.wa-message[data-kind="error"]')
-    start_motion_probe(page)
-    swipe(context, page, expect_stamp(page, 'Linalool'), to_right=True)
-    correct = expect_stamp(page, 'Limonene')
-    expect_motion(page, animated=True)
-    expect(seal).to_have_attribute('data-seal-state', 'matching')
-    expect(message).to_be_hidden()
-    swipe(context, page, correct, to_right=False)
-    expect_stamp(page, 'Linalool')
-    expect(seal).to_have_attribute('data-seal-state', 'matching')
-    expect(message).to_be_hidden()
-    quest_button(page, 'Turn the seal drum left', touch=True)
-    expect_stamp(page, 'Limonene').tap()
+    tray = page.get_by_role('group', name='Engraved stamp plates', exact=True)
+    expect(tray.get_by_role('button')).to_have_count(len(MOLECULES))
+    cards = {molecule: seal_choice(page, molecule) for molecule in MOLECULES}
+    for card in cards.values():
+        expect(card).to_be_in_viewport(ratio=.95)
+    expect(cards['Linalool']).to_have_attribute('aria-pressed', 'true')
+    expect(page.get_by_role('button', name='Stamp the Linalool impression', exact=True)).to_be_visible()
+
+    before = {molecule: card.bounding_box() for molecule, card in cards.items()}
+    for molecule, activation in (('Limonene', 'Enter'), ('Linalool', 'Space'),
+                                 ('Vanillin', 'Enter'), ('Limonene', 'Space')):
+        choice = cards[molecule]
+        if touch:
+            choice.tap()
+        else:
+            choice.press(activation)
+            expect(choice).to_be_focused()
+        expect(tray.locator('[aria-pressed=true]')).to_have_count(1)
+        expect(choice).to_have_attribute('aria-pressed', 'true')
+        expect(page.get_by_role('button', name=f'Stamp the {molecule} impression', exact=True)).to_be_visible()
+        expect(seal).to_have_attribute('data-seal-state', 'matching')
+        expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()
+        assert 'orange' not in note_state(page)['seals']
+        for name, card in cards.items():
+            after = card.bounding_box()
+            assert all(abs(after[axis] - before[name][axis]) <= 1 for axis in after), (name, before[name], after)
+    quest_button(page, 'Press the wax seal', touch)
     expect(seal).to_have_attribute('data-seal-state', 'matched')
+    assert 'orange' in note_state(page)['seals']
 
 
 def run_case(browser, url, viewport, reduced=False):
@@ -174,12 +110,9 @@ def run_case(browser, url, viewport, reduced=False):
         page.on('pageerror', lambda error: errors.append(str(error)))
         open_orange(page, url, touch)
         check_cutaway(page, touch)
-        if touch:
-            check_swipes(context, page)
-        else:
-            check_keyboard(page, reduced)
+        check_tray(page, touch)
         assert not errors, errors
-    print(f'Orange cutaway and seal drum passed at {width}×{height}, reduced motion {reduced}.', flush=True)
+    print(f'Orange cutaway and seal tray passed at {width}×{height}, reduced motion {reduced}.', flush=True)
 
 
 if __name__ == '__main__':

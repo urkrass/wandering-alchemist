@@ -111,7 +111,7 @@ def check_ingredient(page, url, quest, touch):
     quest_button(page, 'Press the wax seal', touch)
     expect(page.locator('.wa-message')).to_contain_text('The impression misses the cut lines')
     expect(seal).to_have_attribute('data-seal-state', 'matching')
-    quest_button(page, f"Turn the seal drum {quest['direction']}", touch)
+    quest_button(page, f"Select {quest['target']} stamp", touch)
     quest_button(page, f"Stamp the {quest['target']} impression", touch)
     expect(seal).to_have_attribute('data-seal-state', 'matched')
     expect(seal.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()

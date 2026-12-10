@@ -1,14 +1,30 @@
+.wa-river-quest .wa-copy {
+  display: flex;
+  padding: 10px clamp(8px, 1.6vw, 18px) clamp(8px, 1.6vw, 18px);
+}
 .wa-river-rig {
-  position: relative;
-  max-width: 720px;
-  margin: 0 auto 10px;
+  --river-inset: clamp(8px, 1.8vw, 16px);
+  display: grid;
+  flex: 1;
+  min-height: min(200px, 100%);
+  min-width: 0;
 }
 .wa-river-illustration {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
+  overflow: clip;
   border-radius: 13px;
-  background: #afc5b1;
+  background:
+    linear-gradient(#d4ddbb 0 50%, transparent 50%),
+    repeating-linear-gradient(0deg, #ae8963 0 27px, #a17e59 28px, #b6936b 30px, #ae8963 31px);
   box-shadow: inset 0 0 0 1px #6b705646;
+}
+.wa-river-viewport {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  transform: translateY(-50%);
 }
 .wa-river-art {
   display: block;
@@ -65,15 +81,23 @@
   box-shadow: 0 0 0 5px #faf0c47b;
 }
 .wa-river-stops {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 12px;
-  padding: 8px 2px 0;
+  position: absolute;
+  z-index: 1;
+  inset: var(--river-inset) var(--river-inset) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
 }
-.wa-river-stops div {
+.wa-river-stops > div {
   display: grid;
-  gap: 1px;
+  max-width: min(34%, 216px);
+  gap: 2px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wa-white) 94%, transparent);
+  box-shadow: 0 2px 5px #263a3018;
 }
 .wa-river-stops b {
   color: var(--wa-ink);
@@ -88,15 +112,16 @@
 }
 .wa-river-timer {
   position: absolute;
-  top: 8px;
+  z-index: 1;
+  top: var(--river-inset);
   left: 50%;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 7px;
+  padding: 7px 9px;
   transform: translateX(-50%);
-  border-radius: 6px;
-  background: #f3eccde8;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wa-white) 94%, transparent);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -121,6 +146,31 @@
   color: var(--wa-muted);
   font-variant-numeric: tabular-nums;
 }
+.wa-river-controls {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--river-inset) var(--river-inset);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 18px;
+  min-height: 50px;
+  padding: 7px 9px 7px 13px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--wa-surface) 96%, transparent);
+  color: var(--wa-ink);
+  box-shadow: 0 2px 9px #2a322521;
+  pointer-events: none;
+}
+.wa-river-controls p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.35;
+}
+.wa-river-controls p .wa-icon { width: 16px; height: 16px; color: var(--wa-primary); }
+.wa-river-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.wa-river-actions button { pointer-events: auto; }
 .wa-river-handwheel {
   transform-origin: 148px 123px;
   transform: rotate(calc(var(--wa-river-neutral, 0deg) + var(--wa-river-drag, 0deg)));
@@ -143,15 +193,11 @@
 .wa-river-rope-taut, .wa-river-parcel { opacity: 0; }
 .wa-river-rope-loose { opacity: 1; }
 .wa-river-rig[data-river-state="winding"] .wa-river-rope-taut,
-.wa-river-rig[data-river-state="open"] .wa-river-rope-taut {
-  opacity: 1;
-  animation: wa-river-taut .38s ease-out;
-}
+.wa-river-rig[data-river-state="open"] .wa-river-rope-taut { opacity: 1; }
+.wa-river-rig[data-river-state="winding"] .wa-river-rope-taut { animation: wa-river-taut .38s ease-out; }
 .wa-river-rig[data-river-state="winding"] .wa-river-rope-loose,
-.wa-river-rig[data-river-state="open"] .wa-river-rope-loose {
-  opacity: 0;
-  animation: wa-river-slack .38s ease-out;
-}
+.wa-river-rig[data-river-state="open"] .wa-river-rope-loose { opacity: 0; }
+.wa-river-rig[data-river-state="winding"] .wa-river-rope-loose { animation: wa-river-slack .38s ease-out; }
 @keyframes wa-river-taut {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -165,49 +211,51 @@
   transform: rotate(15deg);
 }
 .wa-river-rig[data-river-state="winding"] .wa-river-pawl,
-.wa-river-rig[data-river-state="open"] .wa-river-pawl {
-  transform: rotate(0deg);
-  animation: wa-river-pawl .38s cubic-bezier(.24,.79,.34,1);
-}
+.wa-river-rig[data-river-state="open"] .wa-river-pawl { transform: rotate(0deg); }
+.wa-river-rig[data-river-state="winding"] .wa-river-pawl { animation: wa-river-pawl .38s cubic-bezier(.24,.79,.34,1); }
 @keyframes wa-river-pawl {
   0%, 62% { transform: rotate(15deg); }
   86% { transform: rotate(-4deg); }
   to { transform: rotate(0deg); }
 }
-.wa-river-lid { transform-origin: 0 152px; }
 .wa-river-catch { transform: translateY(var(--wa-river-lift, 0px)); }
 .wa-river-illustration:has(.wa-river-latch-hit:active) .wa-river-catch {
   transform: translateY(var(--wa-river-lift, -3px));
 }
-.wa-river-rig[data-river-state="open"] .wa-river-lid {
-  transform: scaleY(-.87);
-  animation: wa-river-lid .39s cubic-bezier(.24,.79,.34,1);
-}
-.wa-river-rig[data-river-state="open"] .wa-river-catch {
-  transform: translateY(-11px);
-}
 .wa-river-rig[data-river-state="open"] .wa-river-parcel { opacity: 1; }
-@keyframes wa-river-lid {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(-.87); }
-}
 
 @media (max-height: 460px) {
-  .wa-river-rig {
-    max-width: clamp(245px, calc(248dvh - 448px), 690px);
-    margin-block-end: 5px;
-  }
-  .wa-river-stops { gap: 6px; padding-top: 4px; }
-  .wa-river-stops b { font-size: 13px; }
+  .wa-river-quest .wa-copy { padding-block: 7px 9px; }
+  .wa-river-stops > div { padding: 5px 8px; }
+  .wa-river-stops b, .wa-river-controls { font-size: 13px; }
   .wa-river-stops span { font-size: 11px; }
-  .wa-river-timer { top: 4px; }
+  .wa-river-controls { gap: 8px; padding: 4px 5px 4px 8px; }
+  .wa-river-actions button { padding-inline: 9px; font-size: 13px; }
+}
+@media (max-width: 480px) and (min-height: 461px) {
+  .wa-river-viewport {
+    --river-art-width: clamp(580px, 142dvh, 880px);
+    --river-focal: .23;
+    top: 53%;
+    left: clamp(calc(100% - var(--river-art-width)), calc(50% - var(--river-art-width) * var(--river-focal)), 0px);
+    width: var(--river-art-width);
+    transform: translateY(-50%);
+  }
+  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-viewport { --river-focal: .85; }
+  .wa-river-stops > div { max-width: 145px; }
+  .wa-river-rig[data-river-site="wheel"]:not([data-river-state="open"]) .wa-river-stop-state,
+  .wa-river-rig:is([data-river-site="sluice"], [data-river-state="open"]) .wa-river-stops > div:first-child { display: none; }
+  .wa-river-stop-state { text-align: start; }
+  .wa-river-timer { left: auto; right: var(--river-inset); transform: none; }
+  .wa-river-meter { width: 33px; }
+  .wa-river-controls { flex-direction: column; align-items: flex-start; gap: 8px; padding: 9px; }
+  .wa-river-actions { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-river-rig .wa-river-handwheel,
   .wa-river-rig .wa-river-pawl,
   .wa-river-rig .wa-river-rope-taut,
-  .wa-river-rig .wa-river-rope-loose,
-  .wa-river-rig .wa-river-lid {
+  .wa-river-rig .wa-river-rope-loose {
     animation: none;
   }
   .wa-river-meter i { transition: none; }

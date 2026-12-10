@@ -8,7 +8,74 @@ const spokes = Array.from({length:6}, (_,i) =>
 const rivets = Array.from({length:12}, (_,i) =>
   `<circle cx="148" cy="61" r="2.3" transform="rotate(${i*30} ${hub.x} ${hub.y})"/>`).join('');
 
-function landingPlate() {
+const lidOpenAngle = Math.PI * .58;
+const lidDuration = 340;
+const roofSections = Array.from({length:11}, (_,i) => i/10);
+const roofBoards = [0,.13,.23,.43,.63,.77,.87,1];
+const roofColours = ['#b99a70','#789084','#c3a279','#b3936a','#bd9d73','#768f82','#b29067'];
+const undersideColours = ['#ac8157','#657769','#b78b5d','#ac8055','#b2895e','#657467','#aa8056'];
+const closedLid = lidGeometry(0,0);
+const openLid = lidGeometry(lidOpenAngle,Math.PI*.66);
+
+function lidGeometry(angle, lifted) {
+  const cosine = Math.cos(angle), sine = Math.sin(angle);
+  function project([width, depth, height]) {
+    // Rotate depth and height together around the chest's fixed rear edge.
+    const forward = depth*cosine-height*sine;
+    const upward = depth*sine+height*cosine;
+    return {x:509+106*width-34*forward,y:148+9*width+21*forward-42*upward,
+      depth:1428*width+4452*forward+2532*upward};
+  }
+  const xy = p=>`${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  const polygon = points=>`M${points.map(xy).join('L')}Z`;
+  const roof = (x,t,thickness=0)=>[x,t,.075+.43*Math.sin(Math.PI*t)-thickness];
+  const facets = [];
+  function face(vertices,fill,outlined=false) {
+    const points = vertices.map(project);
+    const signedArea = points.reduce((sum,p,index)=>{
+      const following=points[(index+1)%points.length];
+      return sum+p.x*following.y-p.y*following.x;
+    },0);
+    if(signedArea<=.05)return;
+    const depth=points.reduce((sum,p)=>sum+p.depth,0)/points.length;
+    const edge=outlined?'#47594b':fill;
+    facets.push({depth,markup:`<path d="${polygon(points)}" fill="${fill}" stroke="${edge}" stroke-width="${outlined?1.25:.48}" stroke-linejoin="round"/>`});
+  }
+  for(let row=0;row<roofSections.length-1;row++){
+    const start=roofSections[row], end=roofSections[row+1];
+    for(let board=0;board<roofBoards.length-1;board++){
+      const left=roofBoards[board], right=roofBoards[board+1];
+      face([roof(left,start),roof(right,start),roof(right,end),roof(left,end)],roofColours[board]);
+      face([roof(left,end,.10),roof(right,end,.10),roof(right,start,.10),roof(left,start,.10)],undersideColours[board]);
+    }
+  }
+  for(const [width,colour] of [[0,'#5e7568'],[1,'#779084']]){
+    const curve=roofSections.map(t=>roof(width,t));
+    const cap=[[width,0,-.12],[width,1,-.12],...curve.reverse()];
+    face(width===1?cap:cap.reverse(),colour,true);
+  }
+  face([[0,0,-.12],[1,0,-.12],roof(1,0),roof(0,0)],'#586d60',true);
+  face([[1,1,-.12],[0,1,-.12],roof(0,1),roof(1,1)],'#779083',true);
+  facets.sort((a,b)=>a.depth-b.depth);
+
+  const rimFront=project([0,1,.065]), rimEnd=project([1,1,.065]);
+  const rimBack=project([0,0,0]), rimBackEnd=project([1,0,0]);
+  const rim=`<path class="wa-river-lid-outline" d="M${xy(rimBack)}L${xy(rimBackEnd)}M${xy(rimFront)}L${xy(rimEnd)}" fill="none" stroke="#44584d" stroke-width="1.4" stroke-linecap="round"/>`;
+  const haspPoint=(x,distance)=>project([x,1.014+distance*Math.sin(lifted),.07-distance*Math.cos(lifted)]);
+  function haspShape(coordinates,fill) {
+    return `<path d="${polygon(coordinates.map(([x,distance])=>haspPoint(x,distance)))}" fill="${fill}" stroke="#655039" stroke-width="1.1" stroke-linejoin="round"/>`;
+  }
+  const rivet=haspPoint(.563,.09);
+  const hasp=`<g class="wa-river-catch">
+    ${haspShape([[.495,0],[.63,0],[.63,.31],[.563,.46],[.495,.33]],'url(#wa-river-brass)')}
+    ${haspShape([[.54,.22],[.588,.22],[.588,.34],[.54,.34]],'#526054')}
+    <circle cx="${rivet.x.toFixed(1)}" cy="${rivet.y.toFixed(1)}" r="1.2" fill="#f3d5a0"/>
+  </g>`;
+  return facets.map(facet=>facet.markup).join('')+rim+hasp;
+}
+
+function landingPlate(opened, opening) {
+  const lidPose=opening?'opening':opened?'open':'closed';
   return `<svg class="wa-river-art" viewBox="0 0 640 258" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="wa-river-water" x2="0" y2="1" gradientUnits="objectBoundingBox">
@@ -96,31 +163,28 @@ function landingPlate() {
     <path d="M499 174v44m30-41v46m28-44v47m37-56v51m11-58v52" fill="none" stroke="#3f6156" opacity=".63"/>
     <path d="M478 207l101 14 32-19m-137-23 107 12 31-19" fill="none" stroke="#46554b" stroke-width="3.5"/>
     <path d="M484 188q13 7 12 1m16 8q8-5 13-3m14 13q12 7 14 3m40-23 5-3m3 11 8-5" fill="none" stroke="#bec09b" opacity=".55"/>
-    <path d="M479 167l32-20 101 9-31 23z" fill="#344a43" stroke="#a58b66" stroke-width="2.2"/>
+    <path d="M475 169l34-21 106 9-34 21z" fill="#7b896f" stroke="#4b6658" stroke-width="1.6"/>
+    <path d="M482 167l28-16 98 8-28 16z" fill="#344842"/>
+    <path d="M488 167l23-14 89 7-23 13z" fill="#40584c"/>
     <g class="wa-river-parcel">
-      <path d="M526 154l15-4 19 7-8 17-22-3z" fill="#c3a677" stroke="#5c4b35"/>
-      <path d="M541 152l1 20" stroke="#e7d3a3" stroke-width="2.6"/>
+      <path d="M518 162l19-5 19 5-3 11-27-2z" fill="#95754b" stroke="#544b37"/>
+      <path d="M518 162l9-9 22 4 7 5-31 6z" fill="#ceb382" stroke="#6b593c"/>
+      <path d="M536 155l6 9-3 8" fill="none" stroke="#ead4a5" stroke-width="1.8"/>
     </g>
-    <g class="wa-river-lid">
-      <path d="M475 169q4-24 32-33l98 10q9 3 10 11l-34 23z" fill="#b08b61" stroke="#4a5a4b" stroke-width="2"/>
-      <path d="M484 165q6-19 26-26l91 9q7 3 9 8l-29 18z" fill="#bca17a"/>
-      <path d="M506 138q-18 13-19 28m43-26q-18 14-18 29m41-27q-17 13-17 30m43-27q-20 12-19 30m39-25q-17 12-18 24" fill="none" stroke="#82694d" stroke-width="1.2" opacity=".75"/>
-      <path d="M474 167l107 12 33-22v7l-33 22-107-12z" fill="#769083" stroke="#436154" stroke-width="1.7"/>
-      <path d="M488 168q3-22 23-31l12 1q-20 8-23 31z" fill="#758c7d" stroke="#4d6154"/>
-      <path d="M559 175q1-20 22-31l10 1q-22 12-22 31z" fill="#789184" stroke="#4d6154"/>
-      <g fill="#debc84"><circle cx="495" cy="165" r="1.6"/><circle cx="507" cy="146" r="1.6"/><circle cx="565" cy="170" r="1.6"/><circle cx="578" cy="151" r="1.6"/></g>
+    <path d="M528 180l14 1v15l-7 5-8-6z" fill="#475d50" stroke="#355047" stroke-width="1.2"/>
+    <circle cx="534.5" cy="190" r="2.7" fill="url(#wa-river-brass)" stroke="#6b5a44" stroke-width=".9"/>
+    <g class="wa-river-lid" data-lid-pose="${lidPose}">
+      ${opened&&!opening?openLid:closedLid}
     </g>
-    <path d="M527 176l17 2v19l-8 6-10-7z" fill="#46594e" stroke="#344c44" stroke-width="1.2"/>
-    <g class="wa-river-catch">
-      <path d="M527 172l15 2v16l-7 6-8-7z" fill="url(#wa-river-brass)" stroke="#655039" stroke-width="1.4"/>
-      <path d="M532 182l5 1v6l-5-1z" fill="#566456"/>
-      <circle cx="535" cy="176" r="1.2" fill="#f3d5a0"/>
+    <g fill="url(#wa-river-brass)" stroke="#64533e" stroke-width=".9">
+      <path class="wa-river-hinge" d="M520 148l8 .7-.3 3.6-8-.7z"/>
+      <path class="wa-river-hinge" d="M596 154.5l8 .7-.3 3.6-8-.7z"/>
     </g>
     <path d="M618 215q4-13 7-17m-1 22q4-22 10-28m-14 28q-1-9-8-12m-441 27q16 2 24-1m272 4-25 0m-245 4q17-2 29 0" fill="none" stroke="#5e735c" stroke-linecap="round" opacity=".72"/>
   </svg>`;
 }
 
-export function riverMechanism({site, winding=false, opened=false, holdUntil=0, wedged=false, actionable=true}) {
+export function riverMechanism({site, winding=false, opened=false, opening=false, holdUntil=0, wedged=false, actionable=true, controls=''}) {
   const state = opened?'open':winding?'winding':'slack';
   const fromWheel = site==='wheel';
   const wheel = actionable&&fromWheel
@@ -135,12 +199,15 @@ export function riverMechanism({site, winding=false, opened=false, holdUntil=0, 
     <span class="wa-river-seconds"></span>
   </div>` : '';
   return `<div class="wa-river-rig" data-river-state="${state}" data-river-site="${site}">
-    <div class="wa-river-illustration">${landingPlate()}${wheel}${latch}</div>
-    <div class="wa-river-stops">
-      <div><b>Winch</b><span>${wheel?'Drag the handle, or press the wheel.':state==='winding'?'Rope under tension':'West end of the landing'}</span></div>
-      <div class="wa-river-stop-state"><b>Flood chest</b><span>${opened?'Latch open':latch&&winding?'Drag the latch up, or press it.':'East end of the landing'}</span></div>
+    <div class="wa-river-illustration">
+      <div class="wa-river-viewport">${landingPlate(opened,opening)}${wheel}${latch}</div>
+      <div class="wa-river-stops">
+        <div><b>Winch</b><span>${wheel?'Drag the handle, or press the wheel.':state==='winding'?'Rope under tension':'West end of the landing'}</span></div>
+        <div class="wa-river-stop-state"><b>Flood chest</b><span>${opened?'Latch open':latch&&winding?'Drag the latch up, or press it.':'East end of the landing'}</span></div>
+      </div>
+      ${timer}
+      ${controls}
     </div>
-    ${timer}
   </div>`;
 }
 
@@ -149,7 +216,31 @@ function localAngle(point, event) {
 }
 
 export function bindRiverMechanism(frame) {
-  let gesture, suppressed, meter, ticker;
+  let gesture, inspectTap, suppressed, meter, ticker, animatedLid;
+  const quietMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function syncLid() {
+    const lid=frame.querySelector('.wa-river-lid[data-lid-pose="opening"]');
+    if(!lid||lid===animatedLid)return;
+    animatedLid=lid;
+    const start=performance.now();
+    function updateLid(now) {
+      if(!lid.isConnected||frame.hidden)return;
+      const progress=quietMotion.matches?1:Math.min(1,(now-start)/lidDuration);
+      const latch=Math.min(1,progress/.32);
+      const swing=Math.max(0,(progress-.15)/.85);
+      const eased=1-Math.pow(1-swing,2);
+      if(progress<1){
+        lid.innerHTML=lidGeometry(lidOpenAngle*eased,Math.PI*.66*latch);
+        requestAnimationFrame(updateLid);
+        return;
+      }
+      lid.innerHTML=openLid;
+      lid.dataset.lidPose='open';
+      lid.dispatchEvent(new CustomEvent('wa-river-lid-opened',{bubbles:true}));
+    }
+    requestAnimationFrame(updateLid);
+  }
 
   function syncHold() {
     const next = frame.hidden?null:frame.querySelector('[data-river-until]');
@@ -168,10 +259,18 @@ export function bindRiverMechanism(frame) {
     }
     paintHold();
   }
-  new MutationObserver(syncHold).observe(frame,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{
+    syncHold();
+    syncLid();
+  }).observe(frame,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 
   frame.addEventListener('pointerdown',event=>{
     if(!event.isPrimary||event.button!==0)return;
+    const inspect=event.target.closest('[data-river-inspect]');
+    if(inspect&&event.pointerType==='touch'){
+      inspectTap={id:event.pointerId,button:inspect,x:event.clientX,y:event.clientY};
+      return;
+    }
     const button=event.target.closest('.wa-river-hit');
     if(!button)return;
     const art=button.previousElementSibling, isWheel=button.classList.contains('wa-river-wheel-hit');
@@ -201,6 +300,15 @@ export function bindRiverMechanism(frame) {
   });
 
   function endGesture(event) {
+    if(inspectTap?.id===event.pointerId){
+      const {button,x,y}=inspectTap;
+      inspectTap=null;
+      if(event.type==='pointerup'&&button.contains(event.target)&&Math.hypot(event.clientX-x,event.clientY-y)<9){
+        // After a drag, some touch browsers omit the following native click.
+        requestAnimationFrame(()=>{if(button.isConnected&&!frame.hidden)button.click();});
+      }
+      return;
+    }
     if(gesture?.id!==event.pointerId)return;
     const {button,isWheel,turned,moved,y}=gesture;
     gesture=null;
@@ -209,8 +317,12 @@ export function bindRiverMechanism(frame) {
     if(event.type!=='pointerup'||!moved)return;
     suppressed=button;
     if((isWheel&&Math.abs(turned)>=22)||(!isWheel&&y-event.clientY>=16)){
-      button.focus({preventScroll:true});
-      button.click();
+      // Let the touch gesture finish before updating artwork and its hit target.
+      requestAnimationFrame(()=>{
+        if(!button.isConnected||frame.hidden)return;
+        button.focus({preventScroll:true});
+        button.click();
+      });
     }
   }
   frame.addEventListener('pointerup',endGesture);

@@ -96,7 +96,7 @@ def run(key_path):
         results['guestSceneTravellerPositionsMetres']=pos
         results['maraHandoffShared']=True
         go(guest,'market','The orange barrow')
-        tap(guest,'Flex the coloured rind');tap(guest,'Turn the seal drum left')
+        tap(guest,'Flex the coloured rind');tap(guest,'Select Limonene stamp')
         tap(guest,'Press the wax seal');tap(guest,'Fold the peel into the case')
         guest.get_by_text('Orange peel is in the shared case.',exact=True).wait_for()
         host.wait_for_function("""()=>{const t=document.querySelector('#objective').textContent;

@@ -12,15 +12,16 @@ from browser_joystick import activate, enter_village, game_url
 
 QUESTS = (
     dict(ingredient='orange', site='market', x=7, z=6, heading='The orange barrow',
-         expose='Flex the coloured rind', target='Limonene', initial='Linalool', direction='left',
+         expose='Flex the coloured rind', target='Limonene', initial='Linalool',
          collect='Fold the peel into the case', filed='Orange peel is in the shared case.'),
     dict(ingredient='lavender', site='garden', x=9, z=-7, heading='The lavender terrace',
-         expose='Rub the illustrated lavender sprig', target='Linalool', initial='Vanillin', direction='left',
+         expose='Rub the illustrated lavender sprig', target='Linalool', initial='Vanillin',
          collect='Wrap the flowering sprig', filed='Lavender is in the shared case.'),
     dict(ingredient='vanilla', site='sluice', x=-8, z=-7, heading='The flood chest',
-         expose=None, target='Vanillin', initial='Limonene', direction='right',
+         expose=None, target='Vanillin', initial='Limonene',
          collect='Pack the sealed jar', filed='Vanilla pod is in the shared case.'),
 )
+MOLECULES = ('Limonene', 'Linalool', 'Vanillin')
 VIEWPORTS = ((1366, 768, 160), (320, 568, 110), (568, 320, 75))
 
 
@@ -43,6 +44,10 @@ def set_viewport(page, width, height):
         page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
 
 
+def seal_choice(page, molecule):
+    return page.get_by_role('button', name=f'Select {molecule} stamp', exact=True)
+
+
 def check_layout(page, stamp, viewport):
     width, height, face_height = viewport
     set_viewport(page, width, height)
@@ -59,11 +64,12 @@ def check_layout(page, stamp, viewport):
         bounds = diagram.bounding_box()
         assert bounds['height'] >= face_height - 1, (viewport, bounds)
 
-    for direction in ('left', 'right'):
-        button = page.get_by_role('button', name=f'Turn the seal drum {direction}', exact=True)
+    expect(page.locator('.wa-seal-tray .wa-seal-choice')).to_have_count(len(MOLECULES))
+    for molecule in MOLECULES:
+        button = seal_choice(page, molecule)
         expect(button).to_be_in_viewport(ratio=.95)
         bounds = button.bounding_box()
-        assert bounds['width'] >= 44 and bounds['height'] >= 44, (viewport, direction, bounds)
+        assert bounds['width'] >= 44 and bounds['height'] >= 44, (viewport, molecule, bounds)
 
     wax = page.get_by_role('button', name='Press the wax seal', exact=True)
     expect(wax).to_be_in_viewport(ratio=.95)
@@ -110,17 +116,21 @@ def check_quest(browser, url, quest, interaction_viewport):
         expect(message).to_have_attribute('data-kind', 'error')
         assert quest['ingredient'] not in note_state(page)['seals']
         if height == 320:
-            for label in ('Turn the seal drum left', 'Turn the seal drum right', 'Press the wax seal'):
-                expect(page.get_by_role('button', name=label, exact=True)).to_be_in_viewport(ratio=.95)
+            for molecule in MOLECULES:
+                expect(seal_choice(page, molecule)).to_be_in_viewport(ratio=.95)
+            expect(page.get_by_role('button', name='Press the wax seal', exact=True)).to_be_in_viewport(ratio=.95)
 
-        turn = page.get_by_role('button', name=f"Turn the seal drum {quest['direction']}", exact=True)
+        choice = seal_choice(page, quest['target'])
         if touch:
-            turn.tap()
+            choice.tap()
         else:
-            turn.press('Enter')
-            expect(turn).to_be_focused()
+            choice.press('Enter')
+            expect(choice).to_be_focused()
+        expect(choice).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.wa-message[data-kind=error]')).to_be_hidden()
         correct = page.get_by_role('button', name=f"Stamp the {quest['target']} impression", exact=True)
         expect(correct).to_be_visible()
+        assert quest['ingredient'] not in note_state(page)['seals']
         activate(correct, touch)
         expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
         expect(page.locator('.wa-seal')).to_have_attribute('data-seal-state', 'matched')
@@ -133,7 +143,7 @@ def check_quest(browser, url, quest, interaction_viewport):
         expect(page.locator('.wa-rubbing-print .wa-molecule, .wa-die .wa-molecule')).to_have_count(2)
         assert quest['ingredient'] in note_state(page)['items']
         assert not errors, errors
-        print(f"{quest['ingredient']} seal fits all three viewports. Error, rotation and collection worked at {width}×{height}.", flush=True)
+        print(f"{quest['ingredient']} seal fits all three viewports. Error, selection and collection worked at {width}×{height}.", flush=True)
 
 
 if __name__ == '__main__':
