@@ -33,6 +33,7 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
   assert.equal(action('strike',{facing:Math.PI},1100).ok,true);
   advanceCombat(state,actors,1300,0);
   assert.equal(enemy.hp,3,'a backwards strike misses');
+  assert.deepEqual(state.impacts,[],'a miss does not create a contact effect');
   assert.equal(attackInput(fighter,1350),'buffer','the recovery can queue a strike without starting it');
   assert.equal(action('strike',{facing:0},1550).ok,true);
   assert.equal(action('equip',{weapon:'staff'},1560).ok,false);
@@ -41,6 +42,8 @@ test('yard approaches are traversable and attacks require opt-in, reach and impr
   advanceCombat(state,actors,1700,0);
   assert.equal(enemy.hp,1);
   assert.equal(fighter.pack.weapon,'blade');
+  assert.deepEqual(state.impacts,[{at:1700,weapon:'blade',step:1,x:enemy.x,z:enemy.z,
+    facing:0,kind:'hit',target:enemy.id}]);
 });
 
 test('a telegraph locks direction, dodge protects during its window, and a salve heals once',()=>{
@@ -148,10 +151,15 @@ test('the staff reaches farther than before and the maul splashes beside its imp
   assert.equal(action('strike',{facing:0},strikeAt).ok,true);
   advanceCombat(state,actors,fighter.strike.hitAt-1,0);
   assert.equal(side.hp,3);
+  assert.deepEqual(state.impacts,[]);
   advanceCombat(state,actors,fighter.strike.hitAt,0);
   assert.deepEqual([direct.hp,side.hp,outside.hp],[4,2,3]);
   assert.equal(direct.mode,'recover');
   assert.deepEqual(fighter.strike.impact,{x:direct.x,z:direct.z,at:fighter.strike.hitAt,radius:attackSpec('maul').splashRadius});
+  assert.deepEqual(state.impacts.map(({kind,target})=>[kind,target]),[['hit',direct.id],['splash',side.id]]);
   advanceCombat(state,actors,fighter.strike.hitAt+1,0);
   assert.deepEqual([direct.hp,side.hp,outside.hp],[4,2,3],'the splash resolves only once');
+  assert.equal(state.impacts.length,2,'subsequent ticks do not replay the impact');
+  advanceCombat(state,actors,fighter.strike.hitAt+650,0);
+  assert.deepEqual(state.impacts,[],'spent effects are removed from room snapshots');
 });

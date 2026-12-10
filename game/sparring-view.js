@@ -2,9 +2,12 @@ import * as T from 'three';
 import {yard,attackSpec,sentries} from '../shared/combat.js';
 import {sparringBell,prizeCache,trainingSentry,releaseModel} from './art/sparring-objects.js';
 import {characterFrame} from './wardrobe-raster.js';
+import {createHitEffects} from './sparring-impacts.js';
 
 const tau=Math.PI*2,clay=0xaf5637,glint=0xffd198;
 const impactLife=330;
+const hurtTint=new T.Color(0xffbb7f);
+const recoilStrength={blade:.84,staff:1,maul:1.36};
 const palette={ground:0xbb9b70,edge:0xddd0a4,line:0x9a825c};
 const viewYaw=Math.atan2(10.8,15.9),viewPitch=Math.atan2(22.8,Math.hypot(10.8,15.9));
 const borderStones=Array.from({length:26},(_,i)=>{
@@ -74,6 +77,39 @@ function flyer(model,span,center){
     return views.get(bucket);
   };
 }
+function isolateSentryColors(body){
+  const colors=new Map();
+  body.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const source=mesh.material;
+    if(!colors.has(source))colors.set(source,{material:source.clone(),base:source.color});
+    mesh.material=colors.get(source).material;
+  });
+  return [...colors.values()];
+}
+function reactToHit(view,enemy,impacts,age,reduced){
+  if(view.hitAt!==enemy.hurtAt){
+    const hit=impacts?.findLast(impact=>impact.target===enemy.id&&impact.at===enemy.hurtAt);
+    view.hitAt=enemy.hurtAt;
+    view.hitFacing=hit?.facing??enemy.facing+Math.PI;
+    view.hitWeight=recoilStrength[hit?.weapon]??1;
+  }
+  const flash=enemy.hurtAt&&age>=0?(1-clamp(age/125))**2:0;
+  if(flash!==view.flash){
+    view.flash=flash;
+    for(const {material,base} of view.colors)material.color.lerpColors(base,hurtTint,flash*(reduced?.24:.52));
+  }
+  const push=!reduced&&enemy.hurtAt&&age>=0?(1-clamp(age/195))**2*view.hitWeight:0;
+  view.recoilX=push?Math.sin(view.hitFacing)*push*.13:0;
+  view.recoilZ=push?Math.cos(view.hitFacing)*push*.13:0;
+  // The Canvas flyer caches its source pose by bearing. Recoil the drawn
+  // sprite there so the cached costume never catches the impact pose.
+  if(view.image)return;
+  const facing=view.hitFacing-view.root.rotation.y;
+  const side=push?Math.sin(facing)*push:0,forward=push?Math.cos(facing)*push:0;
+  view.body.position.x=side*.13;view.body.position.z=forward*.13;
+  view.body.rotation.x=forward*.20;view.body.rotation.z=-side*.20;
+}
 
 export function assembleSparringYard(world){
   const group=new T.Group(),marks=new T.Group(),models=new T.Group();
@@ -92,6 +128,7 @@ export function assembleSparringYard(world){
   const actors=new Map(),trails=new Map(),impacts=new Map();
   let time=0,phase='idle',ringTime=-Infinity;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const hitEffects=createHitEffects(world,marks);
 
   function addEnemy(enemy){
     const model=trainingSentry(enemy.kind),spec=sentries[enemy.kind];
@@ -104,11 +141,14 @@ export function assembleSparringYard(world){
     model.root.position.set(enemy.x,0,enemy.z);model.root.rotation.y=enemy.facing;
     const image=world.compatibility?flyer(model.root,2.50,.88):null;
     models.add(model.root);
-    const view={...model,banner,foot,mark,wash,image,shadow,step:0,level:0,enemy};
+    const colors=world.compatibility?[]:isolateSentryColors(model.body);
+    const view={...model,banner,foot,mark,wash,image,shadow,colors,step:0,level:0,enemy,
+      hitAt:0,hitFacing:0,hitWeight:1,flash:0,recoilX:0,recoilZ:0};
     actors.set(enemy.id,view);return view;
   }
   function removeEnemy(id,view){
     models.remove(view.root);marks.remove(view.foot,view.shadow);releaseModel(view.root);disposeWashes(view.foot);disposeWashes(view.shadow);
+    for(const {material} of view.colors)material.dispose();
     view.banner?.dispose();actors.delete(id);
   }
   function addTrail(id,strike){
@@ -137,6 +177,7 @@ export function assembleSparringYard(world){
     ring.scale.set(radius,1,radius);ring.material.opacity=.64*(1-t);
   }
   function drawStatic(ctx,screen,ppm){
+    if(!group.visible)return;
     const at=screen(yard.x,0,yard.z),radius=yard.radius*ppm;
     if(at.x<-radius||at.y<-radius||at.x>ctx.canvas.width+radius||at.y>ctx.canvas.height+radius)return;
     function shape(center,radius,arc,facing,fill,outline){
@@ -173,8 +214,8 @@ export function assembleSparringYard(world){
       shape(anchor(ring.position.x,ring.position.z),ring.scale.x,Math.PI,0,null,'#ffe0a5');
     }
     ctx.globalAlpha=1;
-    function paint(root,image,span,center,angle,withShadow=true){
-      const pos=root.position,sketch=screen(pos.x,center,pos.z),size=span*ppm;
+    function paint(root,image,span,center,angle,withShadow=true,dx=0,dz=0){
+      const pos=root.position,sketch=screen(pos.x+dx,center,pos.z+dz),size=span*ppm;
       if(withShadow){
         const ground=screen(pos.x,.015,pos.z);
         ctx.fillStyle='#3c403336';ctx.beginPath();ctx.ellipse(ground.x,ground.y,.35*ppm,.16*ppm,0,0,tau);ctx.fill();
@@ -186,13 +227,14 @@ export function assembleSparringYard(world){
     for(const view of actors.values()){
       if(!view.root.visible)continue;
       ctx.globalAlpha=view.enemy.hp?1:clamp(1-(time-view.enemy.hurtAt)/240);
-      paint(view.root,view.image,2.50,.88+Math.abs(Math.sin(view.step))*.039,view.root.rotation.y);
+      paint(view.root,view.image,2.50,.88+Math.abs(Math.sin(view.step))*.039,view.root.rotation.y,true,view.recoilX,view.recoilZ);
       ctx.globalAlpha=1;
       if(!view.enemy.hp)continue;
-      const at=screen(view.root.position.x,view.height+.16,view.root.position.z),width=ppm*.78;
+      const at=screen(view.root.position.x+view.recoilX,view.height+.16,view.root.position.z+view.recoilZ),width=ppm*.78;
       ctx.fillStyle='#273d35';ctx.fillRect(at.x-width*.5,at.y,width,4);
       ctx.fillStyle='#f0c685';ctx.fillRect(at.x-width*.5+1,at.y+1,(width-2)*view.enemy.hp/sentries[view.enemy.kind].health,2);
     }
+    hitEffects.draw(ctx,screen);
   }
   if(world.compatibility)world.setSparringLayer(drawStatic);
 
@@ -201,6 +243,7 @@ export function assembleSparringYard(world){
     if(state.phase==='fighting'&&phase!=='fighting')ringTime=now;
     phase=state.phase;
     if(!group.visible)return;
+    hitEffects.update(state,now);
     if(!reduce.matches){const elapsed=(now-ringTime)*.001;bellCup.rotation.z=elapsed<1.35?.34*Math.sin(elapsed*24)*(1-elapsed/1.35):0;}
     cache.visible=Boolean(state.fighters[id]?.pack.reward);
     const heard=state.phase==='fighting'||state.phase==='between';
@@ -220,19 +263,23 @@ export function assembleSparringYard(world){
       view.shadow.visible=view.root.visible;
       view.shadow.position.set(view.root.position.x+.07,.030,view.root.position.z+.025);
       view.foot.visible=enemy.mode==='tell'&&!down;
-      if(view.banner){view.banner.sprite.visible=!down;view.banner.show(enemy.hp,spec.health);}
       const level=view.foot.visible?clamp(1-(enemy.until-now)/spec.windup):0;
       view.level=level;
       view.foot.position.set(enemy.x,.036,enemy.z);view.foot.rotation.y=enemy.facing;
       view.mark.scale.set(spec.reach,1,spec.reach);view.wash.scale.set(spec.reach*(.22+.78*level),1,spec.reach*(.22+.78*level));
       view.wash.material.opacity=.21+level*.32;
       const wind=view.foot.visible;
-      const wobble=!reduce.matches&&enemy.hurtAt&&age<240?Math.sin(age*.02)*(1-age/240):0;
+      reactToHit(view,enemy,state.impacts,age,reduce.matches);
+      if(view.banner){
+        view.banner.sprite.visible=!down;view.banner.show(enemy.hp,spec.health);
+        view.banner.sprite.position.x=view.body.position.x;view.banner.sprite.position.z=view.body.position.z;
+      }
       const stepping=enemy.mode==='approach'&&!reduce.matches&&travel>.001?Math.sin(view.step)*.062:0;
       view.body.position.y=Math.abs(stepping)*.45;
       view.feet.forEach((foot,i)=>{foot.position.y=.168+Math.max(0,stepping*(i===0?1:-1));});
-      view.body.rotation.z=wobble*.18;
-      view.body.rotation.x=wind?-.11-level*.18:0;
+      const anticipating=wind?.11+level*.18:0;
+      if(view.image)view.body.rotation.x=-anticipating;
+      else view.body.rotation.x-=anticipating;
       view.body.scale.setScalar(view.size*(down?Math.max(.06,1-age/250):1));
       view.left.rotation.z=wind?-.19-level*.72:stepping;
       view.right.rotation.z=wind?.19+level*.72:-stepping;
@@ -258,6 +305,7 @@ export function assembleSparringYard(world){
     if(world.compatibility)world.setSparringLayer(null);
     for(const [key,view] of actors)removeEnemy(key,view);
     for(const key of trails.keys())removeTrail(key);
+    hitEffects.dispose();
     disposeWashes(marks);releaseModel(models);if(stones)disposeWashes(stones);group.removeFromParent();
   }};
 }

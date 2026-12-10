@@ -22,6 +22,7 @@ const chains={
 };
 export const comboLength=3;
 const comboGrace=550,bufferLead=130;
+const impactRetention=620,impactLimit=24;
 export const attackSpec=(weapon,step=0)=>chains[weapon][step]||weapons[weapon];
 export const sentries=Object.freeze({
   sprout:Object.freeze({name:'Wicker sprout',health:3,reach:1.56,arc:.75,windup:710,damage:1,speed:1.58,recovery:680}),
@@ -53,7 +54,7 @@ export function normalizePack(value){
     reward:value?.reward===true};
 }
 export function newCombat(pack,id){
-  const state={version:1,phase:'idle',wave:0,enemies:[],nextWave:0,fighters:Object.create(null)};
+  const state={version:1,phase:'idle',wave:0,enemies:[],impacts:[],nextWave:0,fighters:Object.create(null)};
   if(id)addFighter(state,id,pack);
   return state;
 }
@@ -64,6 +65,7 @@ export function playerInBout(state,id){return ready(state,id);}
 
 function beginWave(state,number){
   state.wave=number;state.phase='fighting';
+  state.impacts=[];
   for(const fighter of Object.values(state.fighters)){fighter.strike=null;fighter.queuedStrike=null;}
   state.enemies=waves[number-1].map(([id,kind,x,z])=>({id,kind,x:yard.x+x,z:yard.z+z,hp:sentries[kind].health,
     facing:Math.PI,mode:'approach',until:0,hurtAt:0}));
@@ -171,6 +173,18 @@ function inArc(origin,target,facing,reach,arc){
 export function underThreat(state,actor){
   return state.enemies.some(enemy=>enemy.hp&&enemy.mode==='tell'&&inArc(enemy,actor,enemy.facing,sentries[enemy.kind].reach,sentries[enemy.kind].arc));
 }
+function recordImpact(state,strike,enemy,now,kind,facing){
+  // Keep enough history for clients to draw a hit between room snapshots.
+  const impacts=state.impacts??=[];
+  discardImpacts(impacts,now);
+  if(impacts.length>=impactLimit)impacts.shift();
+  impacts.push({at:now,weapon:strike.weapon,step:strike.step??0,x:enemy.x,z:enemy.z,facing,kind,target:enemy.id});
+}
+function discardImpacts(impacts,now){
+  if(!impacts?.length||now-impacts[0].at<impactRetention)return false;
+  while(impacts.length&&now-impacts[0].at>=impactRetention)impacts.shift();
+  return true;
+}
 function resolveStrike(state,fighter,actor,now){
   const strike=fighter.strike;
   if(!strike||strike.resolved||strike.hitAt>now)return false;
@@ -180,6 +194,7 @@ function resolveStrike(state,fighter,actor,now){
     .sort((a,b)=>distance(actor,a)-distance(actor,b)).slice(0,spec.count);
   for(const enemy of targets){
     enemy.hp=Math.max(0,enemy.hp-spec.damage);enemy.hurtAt=now;
+    recordImpact(state,strike,enemy,now,'hit',strike.facing);
     if(spec.stagger&&enemy.hp){enemy.mode='recover';enemy.until=now+spec.stagger;}
   }
   if(spec.splashRadius){
@@ -190,6 +205,7 @@ function resolveStrike(state,fighter,actor,now){
     for(const enemy of state.enemies){
       if(!enemy.hp||enemy===contact||distance(impact,enemy)>impact.radius)continue;
       enemy.hp=Math.max(0,enemy.hp-spec.splashDamage);enemy.hurtAt=now;
+      recordImpact(state,strike,enemy,now,'splash',angleTo(impact,enemy));
     }
   }
   return true;
@@ -226,9 +242,9 @@ function advanceSentry(enemy,targets,now,seconds){
 // Both the server and solo game use this tick. A slow render frame never
 // advances enemy movement by more than one short, collision-checked step.
 export function advanceCombat(state,actors,now,seconds){
-  if(!active(state))return false;
+  let changed=discardImpacts(state.impacts,now);
+  if(!active(state))return changed;
   const targets=[];
-  let changed=false;
   for(const [id,fighter] of Object.entries(state.fighters)){
     if(!fighter.joined)continue;
     const actor=actors[id];
