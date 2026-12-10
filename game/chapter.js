@@ -19,7 +19,9 @@ const moleculePaths={
   lavender:`<path d="M10 69L30 56L52 69L74 55L96 69L118 55L139 69L160 55 M12 73L32 60 M52 69V92 M52 69V47 M120 60L138 72 M139 69L139 92"/>${text(46,42,'OH',15)}`,
   vanilla:`<path d="M82 31L105 44L105 70L82 83L59 70L59 44Z M85 37L99 45 M98 71L83 78 M64 65V48 M82 31V18 M105 70L121 79 M82 83V96"/>${text(77,15,'CHO',14)}${text(122,85,'OCH₃',14)}${text(77,110,'OH',14)}`
 };
-export const moleculeDrawing=id=>inkSvg(etch(moleculePaths[id]),'0 0 175 116',ingredients[id].molecule+' skeletal structure','wa-molecule');
+const sealViewboxes={orange:'-12 5 165 116',lavender:'2 3 165 116',vanilla:'23 0 165 116'};
+export const moleculeDrawing=(id,viewbox='0 0 175 116',label=ingredients[id].molecule+' skeletal structure')=>
+  inkSvg(etch(moleculePaths[id]),viewbox,label,'wa-molecule');
 const colors={orange:'#dc762d',lavender:'#856b9e',vanilla:'#765b48'};
 function glass(id,fraction=0.65) {
   const color=colors[id]||'#64a38b';
@@ -141,25 +143,59 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     }
     return frontMatter('Elise’s notes','The field folio','<nav class="wa-chapter-tabs" aria-label="Folio pages">'+controls+'</nav>'+content);
   }
-  function seal(c,id,target) {
-    if(c.seals.includes(id))return ticket('Wax impression matched. Pack the sample.','wa-success');
+  function seal(c,id,target,sampleText) {
+    const sampleNote=`<p class="wa-seal-note${id==='lavender'?' wa-pressed-wrap':''}">${stitching(id)}<span>${sampleText}</span></p>`;
+    if(c.seals.includes(id))return ticket('Wax impression matched. Pack the sample.','wa-success')+sampleNote;
     const sequence={orange:['lavender','vanilla','orange'],lavender:['vanilla','orange','lavender'],vanilla:['orange','vanilla','lavender']}[id];
-    const chosen=sequence[(sealTurn%3+3)%3];
+    const index=(sealTurn%sequence.length+sequence.length)%sequence.length;
+    const chosen=sequence[index], candidate=ingredients[chosen], value=candidate.molecule.toLowerCase();
     const clue={orange:'A ring, two C=C bonds and no oxygen.',lavender:'An open chain with an OH and a short branch on the same carbon.',vanilla:'A ring bearing CHO, OH and OCH₃.'}[id];
-    return `<div class="wa-seal"><h3>Match the impression</h3><div class="wa-comparator"><figure class="wa-rubbing-print"><figcaption>Paper impression</figcaption>${moleculeDrawing(id)}</figure><div class="wa-versus" aria-hidden="true"></div><figure class="wa-die"><span class="wa-diagram-title">Seal drum</span><div class="wa-die-face">${btn(icon('left'),'turn','data-value="-1" aria-label="Turn the seal drum left"')}<button type="button" class="wa-stamp-face" data-kind="action" data-type="imprint" data-target="${target}" data-value="${ingredients[chosen].molecule.toLowerCase()}" aria-label="Stamp the ${ingredients[chosen].molecule} impression">${moleculeDrawing(chosen)}</button>${btn(icon('right'),'turn','data-value="1" aria-label="Turn the seal drum right"')}</div><figcaption>${ingredients[chosen].molecule} · ${ingredients[chosen].formula}</figcaption></figure></div>${pin(clue)}${action('Press the wax seal','imprint',target,ingredients[chosen].molecule.toLowerCase())}</div>`;
+    return `<section class="wa-seal" aria-labelledby="wa-seal-title">
+      <div class="wa-seal-heading">
+        <h3 id="wa-seal-title" tabindex="-1">Match the structures</h3>
+        <p>Use the arrows to find the matching seal.</p>
+      </div>
+      <div class="wa-comparator">
+        <figure class="wa-rubbing-print">
+          <figcaption>Paper impression</figcaption>
+          ${moleculeDrawing(id,sealViewboxes[id],clue)}
+        </figure>
+        <figure class="wa-die">
+          <span class="wa-diagram-title">Seal drum</span>
+          <button type="button" class="wa-stamp-face" data-kind="action" data-type="imprint" data-target="${target}" data-value="${value}" aria-label="Stamp the ${candidate.molecule} impression">
+            ${moleculeDrawing(chosen,sealViewboxes[chosen])}
+          </button>
+          <figcaption class="wa-stamp-caption">${candidate.molecule} · ${candidate.formula}</figcaption>
+        </figure>
+      </div>
+      <div class="wa-seal-footer">
+        <div class="wa-seal-tools">
+          <div class="wa-drum-controls" role="group" aria-label="Rotate the seal drum">
+            ${btn(icon('left'),'turn','data-value="-1" aria-label="Turn the seal drum left"')}
+            <span class="wa-drum-index" aria-label="Stamp ${index+1} of ${sequence.length}">${index+1} / ${sequence.length}</span>
+            ${btn(icon('right'),'turn','data-value="1" aria-label="Turn the seal drum right"')}
+          </div>
+          ${action('Press the wax seal','imprint',target,value)}
+        </div>
+        <div class="wa-seal-notes">
+          <p class="wa-seal-clue">${clue}</p>
+          ${sampleNote}
+        </div>
+      </div>
+    </section>`;
   }
   function filed(c,id,title,note,exit) {
     return frontMatter(note,title,`<div class="wa-filed-heading">${plate(id)}<div><span class="wa-mini-label">In the shared case</span><h3>${specimens[id].title}</h3></div></div>`+entry(id),local(exit,'close'));
   }
   function market(c){
     if(c.items.includes('orange'))return filed(c,'orange','The peel remembers','Market square','Put away the folio');
-    if(tab==='rind')return frontMatter('Market square','The orange barrow',ticket(stitching('orange')+' Oil from the rind · three orange stitches')+seal(c,'orange','market'),c.seals.includes('orange')?action('Fold the peel into the case','collect','market','orange'):'');
+    if(tab==='rind')return frontMatter('Market square','The orange barrow',seal(c,'orange','market','Oil from the rind · three orange stitches'),c.seals.includes('orange')?action('Fold the peel into the case','collect','market','orange'):'');
     const instruction={flesh:'Juice wets the paper. Elise’s red thread marks the skin.',pith:'The white pith bends without leaving an oil spot.'}[tab]||'Press a part of the fruit. Find where the fragrant oil beads on paper.';
     return frontMatter('Market square','The orange barrow',specimenSheet('orange','Where is the oil?',line(instruction)+crossSection(tab)));
   }
   function garden(c){
     if(c.items.includes('lavender'))return filed(c,'lavender','A double thread','Kitchen garden','Put away the folio');
-    if(tab==='rub')return frontMatter('Kitchen garden','The lavender terrace',ticket(stitching('lavender')+' Rubbed flower head · two violet stitches','wa-pressed-wrap')+seal(c,'lavender','garden'),c.seals.includes('lavender')?action('Wrap the flowering sprig','collect','garden','lavender'):'');
+    if(tab==='rub')return frontMatter('Kitchen garden','The lavender terrace',seal(c,'lavender','garden','Rubbed flower head · two violet stitches'),c.seals.includes('lavender')?action('Wrap the flowering sprig','collect','garden','lavender'):'');
     return frontMatter('Kitchen garden','The lavender terrace',specimenSheet('lavender','The marked sprig',say('Inès','ines_garden'),local('Rub the marked flower head','tab','rub','primary')));
   }
   function station(c){
@@ -185,7 +221,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   function chest(c) {
     if(c.items.includes('vanilla'))return filed(c,'vanilla','A parcel from upriver','River landing','Close the chest');
     if(c.tide==='closed')return frontMatter('River landing','The flood chest',mechanism('sluice','chest',gearActive(c,'wheel',serverNow()),['Sluice wheel','West of the landing','Flood chest','Lift the latch here'],{id:'chest',type:'unlatch',target:'sluice',label:'Lift the illustrated chest latch'})+say('Neri','neri_river'),action('Lift the chest latch','unlatch','sluice')+route('wheel','Trace the wheel')+local('Step back','close'));
-    return frontMatter('River landing','Inside the ferry chest',ticket(stitching('vanilla')+' Vanilla pod · one umber stitch')+seal(c,'vanilla','sluice'),c.seals.includes('vanilla')?action('Pack the sealed jar','collect','sluice','vanilla'):'');
+    return frontMatter('River landing','Inside the ferry chest',seal(c,'vanilla','sluice','Vanilla pod · one umber stitch'),c.seals.includes('vanilla')?action('Pack the sealed jar','collect','sluice','vanilla'):'');
   }
   function board(c) {
     return frontMatter('Old ferry landing','The old ferry board',line('Press paper onto each carving to recover the words.')+rubbings(c)+`<div class="wa-count-note">${c.inscriptions.length} of 3 rubbings recovered</div>`,c.cedar?route('still','Trace the blending bench')+local('Keep the rubbing','close'):'');
@@ -243,7 +279,13 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       const previous=hadFocus?JSON.stringify(active.dataset):null;
       inner.innerHTML=page;
       lastContent=page;
-      if(hadFocus){
+      const sealHeading=inner.querySelector('#wa-seal-title');
+      const enteringSeal=sealHeading && !frame.classList.contains('wa-seal-quest');
+      frame.classList.toggle('wa-seal-quest',Boolean(sealHeading));
+      if(enteringSeal){
+        inner.scrollTop=0;
+        if(hadFocus)sealHeading.focus({preventScroll:true});
+      } else if(hadFocus){
         const buttons=[...inner.querySelectorAll('button')];
         const next=buttons.find(b=>JSON.stringify(b.dataset)===previous)
           ||buttons.find(b=>b.dataset.kind==='walk')||buttons[0]||inner.querySelector('h2');
@@ -282,6 +324,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(kind==='tab'){tab=value;onEffect('paper');}
     const outcome=kind==='tab'?{flesh:'Juice from the flesh wets the paper.',pith:'The white pith leaves no oil spot.',rind:'Rind oil marks the wrap. Compare the two molecular structures.',rub:'The rubbed flower releases its scent. Compare the two molecular structures.'}[value]:'';
     notify(outcome,'announcement');draw();
+    if(kind==='turn')notify(inner.querySelector('.wa-stamp-caption')?.textContent,'announcement');
   }
   frame.addEventListener('click',dispatch);
   frame.addEventListener('dragstart',e=>{

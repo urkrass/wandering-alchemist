@@ -1,0 +1,146 @@
+"""Check the large molecular seal controls and collect all three specimens in Chromium."""
+
+import json
+import os
+from argparse import ArgumentParser
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_joystick import activate, enter_village, game_url
+
+
+QUESTS = (
+    dict(ingredient='orange', site='market', x=7, z=6, heading='The orange barrow',
+         expose='Flex the coloured rind', target='Limonene', initial='Linalool', direction='left',
+         collect='Fold the peel into the case', filed='The peel remembers'),
+    dict(ingredient='lavender', site='garden', x=9, z=-7, heading='The lavender terrace',
+         expose='Rub the illustrated lavender sprig', target='Linalool', initial='Vanillin', direction='left',
+         collect='Wrap the flowering sprig', filed='A double thread'),
+    dict(ingredient='vanilla', site='sluice', x=-8, z=-7, heading='Inside the ferry chest',
+         expose=None, target='Vanillin', initial='Limonene', direction='right',
+         collect='Pack the sealed jar', filed='A parcel from upriver'),
+)
+VIEWPORTS = ((1366, 768, 160), (320, 568, 110), (568, 320, 75))
+
+
+def fixture(quest):
+    chapter = dict(version=1, started=True, tide='open' if quest['site'] == 'sluice' else 'closed',
+                   items=[], seals=[], inscriptions=[], cedar=False, observed=[], blend=[],
+                   bottled=False, complete=False, wheel=None, air=None)
+    return {'chapter': chapter, 'player': {'x': quest['x'], 'z': quest['z'], 'facing': 0}}
+
+
+def note_state(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter")
+
+
+def set_viewport(page, width, height):
+    dims = {'width': width, 'height': height}
+    if page.viewport_size != dims:
+        page.set_viewport_size(dims)
+        page.wait_for_function('({width,height}) => innerWidth === width && innerHeight === height', arg=dims)
+        page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+
+
+def check_layout(page, stamp, viewport):
+    width, height, face_height = viewport
+    set_viewport(page, width, height)
+    seal = page.locator('.wa-seal-quest')
+    expect(seal).to_be_visible()
+    bounds = page.locator('.wa-chapter').bounding_box()
+    assert -1 <= bounds['x'] < bounds['x'] + bounds['width'] <= width + 1, bounds
+    assert -1 <= bounds['y'] < bounds['y'] + bounds['height'] <= height + 1, bounds
+    assert page.locator('.wa-inner').evaluate('node => node.scrollWidth <= node.clientWidth + 1')
+    expect(seal.locator('.wa-seal-clue')).to_be_in_viewport(ratio=.95)
+
+    for diagram in (seal.locator('.wa-rubbing-print svg'), stamp.locator('svg')):
+        expect(diagram).to_be_in_viewport(ratio=.95)
+        bounds = diagram.bounding_box()
+        assert bounds['height'] >= face_height - 1, (viewport, bounds)
+
+    for direction in ('left', 'right'):
+        button = page.get_by_role('button', name=f'Turn the seal drum {direction}', exact=True)
+        expect(button).to_be_in_viewport(ratio=.95)
+        bounds = button.bounding_box()
+        assert bounds['width'] >= 44 and bounds['height'] >= 44, (viewport, direction, bounds)
+
+    wax = page.get_by_role('button', name='Press the wax seal', exact=True)
+    expect(wax).to_be_in_viewport(ratio=.95)
+    assert wax.bounding_box()['height'] >= 44, (viewport, wax.bounding_box())
+    assert stamp.bounding_box()['height'] >= face_height - 1, (viewport, stamp.bounding_box())
+
+
+def check_quest(browser, url, quest, interaction_viewport):
+    width, height, _ = interaction_viewport
+    touch = width < 600
+    with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=touch,
+                             has_touch=touch, reduced_motion='reduce') as context:
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.add_init_script(f"localStorage.setItem('first-ferry:solo:v1', {json.dumps(json.dumps(fixture(quest)))})")
+        page.goto(url)
+        enter_village(page, via_touch=touch)
+
+        interact = page.locator('#interact')
+        expect(interact).to_have_attribute('data-site', quest['site'])
+        if touch:
+            interact.tap()
+        else:
+            page.keyboard.press('KeyE')
+        expect(page.get_by_role('heading', name=quest['heading'], exact=True)).to_be_visible()
+        if quest['expose']:
+            expect(page.locator('.wa-seal-quest')).to_have_count(0)
+            activate(page.get_by_role('button', name=quest['expose'], exact=True), touch)
+
+        wrong = page.get_by_role('button', name=f"Stamp the {quest['initial']} impression", exact=True)
+        expect(wrong).to_be_visible()
+        expect(page.get_by_role('heading', name='Match the structures', exact=True)).to_be_visible()
+        check_layout(page, wrong, interaction_viewport)
+        for viewport in VIEWPORTS:
+            if viewport != interaction_viewport:
+                check_layout(page, wrong, viewport)
+        set_viewport(page, width, height)
+
+        activate(wrong, touch)
+        message = page.locator('.wa-message')
+        expect(message).to_be_visible()
+        expect(message).to_contain_text('The impression misses the cut lines')
+        expect(message).to_have_attribute('data-kind', 'error')
+        assert quest['ingredient'] not in note_state(page)['seals']
+        if height == 320:
+            for label in ('Turn the seal drum left', 'Turn the seal drum right', 'Press the wax seal'):
+                expect(page.get_by_role('button', name=label, exact=True)).to_be_in_viewport(ratio=.95)
+
+        turn = page.get_by_role('button', name=f"Turn the seal drum {quest['direction']}", exact=True)
+        if touch:
+            turn.tap()
+        else:
+            turn.press('Enter')
+            expect(turn).to_be_focused()
+        correct = page.get_by_role('button', name=f"Stamp the {quest['target']} impression", exact=True)
+        expect(correct).to_be_visible()
+        activate(correct, touch)
+        expect(page.get_by_text('Wax impression matched. Pack the sample.', exact=True)).to_be_visible()
+        assert quest['ingredient'] in note_state(page)['seals']
+
+        activate(page.get_by_role('button', name=quest['collect'], exact=True), touch)
+        expect(page.get_by_role('heading', name=quest['filed'], exact=True)).to_be_visible()
+        expect(page.locator('.wa-stamp-face')).to_have_count(0)
+        assert quest['ingredient'] in note_state(page)['items']
+        assert not errors, errors
+        print(f"{quest['ingredient']} seal fits all three viewports. Error, rotation and collection worked at {width}×{height}.", flush=True)
+
+
+if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=Path(__file__).resolve().parents[1] / 'dist')
+    parser.add_argument('--url', help='Test a deployed URL instead of the local build.')
+    args = parser.parse_args()
+    with game_url(args.url, args.dist) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),
+                                             args=['--no-sandbox', '--disable-webgl'])
+        for quest, interaction_viewport in zip(QUESTS, VIEWPORTS):
+            check_quest(browser, url, quest, interaction_viewport)
+        browser.close()
