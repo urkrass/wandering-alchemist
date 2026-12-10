@@ -21,7 +21,7 @@ The optional URL argument configures the links to the published edition. Omit it
 
 ## Material 3 edition
 
-The release file is 11,955,838 bytes (11.40 MiB). This build embeds the live 3D opening and its narration, both loading illustrations, the aerial map, the touch joystick, the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `7b9e34374e9d277d3416b43776387236aed9669f366745a15bdca1f8d121d4a6`.
+The release file is 11,955,823 bytes (11.40 MiB). This build embeds the live 3D opening and its narration, both loading illustrations, the aerial map, the touch joystick, the village cover and completed perfume, Roboto, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `df8fd95082b4fb88a3393f5f6f527f69656fff37b184179d809921cfdb227cfd`.
 
 | Browser check | Result |
 | --- | --- |

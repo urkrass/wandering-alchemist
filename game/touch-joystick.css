@@ -4,8 +4,8 @@
   position: absolute;
   left: max(14px, calc(env(safe-area-inset-left) + 10px));
   bottom: var(--stick-bottom, 18px);
-  width: var(--stick-size, 108px);
-  height: var(--stick-size, 108px);
+  width: var(--stick-size);
+  height: var(--stick-size);
   box-sizing: border-box;
   display: none;
   place-items: center;
@@ -46,7 +46,7 @@
 @media (any-pointer: coarse) {
   #hud:has(> .touch-joystick) {
     --stick-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
-    --stick-size: 108px;
+    --stick-size: 80px;
   }
 
   .touch-joystick { display: grid; }
@@ -62,7 +62,7 @@
 }
 
 @media (any-pointer: coarse) and (max-height: 460px) {
-  #hud:has(> .touch-joystick) { --stick-size: 84px; }
+  #hud:has(> .touch-joystick) { --stick-size: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
