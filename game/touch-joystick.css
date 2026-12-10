@@ -40,22 +40,13 @@
   transition: none;
 }
 
-#hud:has(> .touch-joystick) {
+#hud:has(> .touch-joystick:not([hidden])) {
   --stick-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
   --stick-size: 80px;
 }
 
-#hud:has(> .touch-joystick) #caption {
-  bottom: calc(var(--stick-bottom) + var(--stick-size) + 8px);
-}
-
-#hud[data-joystick-side='right']:has(> .touch-joystick) #party {
-  left: max(8px, calc(env(safe-area-inset-left) + 8px));
-  right: auto;
-}
-
 @media (max-height: 460px) {
-  #hud:has(> .touch-joystick) { --stick-size: 64px; }
+  #hud:has(> .touch-joystick:not([hidden])) { --stick-size: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

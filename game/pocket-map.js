@@ -30,6 +30,7 @@ export function createPocketMap({hud,onFullMap}){
   arrow.innerHTML='<svg viewBox="0 0 24 24"><path class="compass-halo" d="m8 5 8 7-8 7"/><path class="compass-head" d="m8 5 8 7-8 7"/></svg>';
   hud.append(panel,arrow);
   const q=s=>panel.querySelector(s),paper=q('#pocket-paper'),fold=q('.pocket-fold'),turn=q('.pocket-next');
+  const bar=q('.pocket-bar'),bearing=q('.pocket-bearing');
   const routes=panel.querySelectorAll('.chart-itinerary'),goal=q('.pocket-dest'),you=q('.pocket-you');
   const label=q('.pocket-track-label'),range=q('.pocket-range'),friends=q('.pocket-friends'),other=q('.pocket-other-goals');
   const guide=routeGuide(),filter=bearingFilter(),position=new Vector3(),aim=new Vector3();
@@ -40,23 +41,39 @@ export function createPocketMap({hud,onFullMap}){
     paper.hidden=folded;panel.classList.toggle('pocket-folded',folded);
     fold.setAttribute('aria-expanded',String(!folded));fold.title=folded?'Unfold pocket map':'Fold pocket map';
   }
-  const heading=hud.querySelector('#heading'),toolbar=hud.querySelector('.hud-tools'),caption=hud.querySelector('#caption');
+  const heading=hud.querySelector('#heading'),toolbar=hud.querySelector('.hud-tools'),caption=hud.querySelector('#caption'),partyLabel=hud.querySelector('#party');
+  const spans=(a,b)=>a.width>0&&b.width>0&&a.right>b.left&&a.left<b.right;
+  const gap=8;
   function layout(){
     if(panel.hidden)return;
-    const bounds=hud.getBoundingClientRect(),panelBounds=panel.getBoundingClientRect();
+    const bounds=hud.getBoundingClientRect(),map=panel.getBoundingClientRect();
     width=bounds.width;height=bounds.height;
-    const intersect=rect=>rect.width>0&&rect.right>panelBounds.left&&rect.left<panelBounds.right;
-    const cap=caption.getBoundingClientRect(),head=heading.getBoundingClientRect(),tools=toolbar.getBoundingClientRect();
-    const top=Math.max(intersect(head)?head.bottom:0,intersect(tools)?tools.bottom:0)+8;
-    panel.style.top=Math.max(0,top-bounds.top)+'px';
-    const bottom=intersect(cap)?cap.top:bounds.bottom-12;
-    const buttons=q('.pocket-bar').offsetHeight+q('.pocket-bearing').offsetHeight+3;
-    panel.style.setProperty('--chart-room',Math.max(0,bottom-top-buttons-5)+'px');
+    const text=caption.getBoundingClientRect(),head=heading.getBoundingClientRect(),tools=toolbar.getBoundingClientRect();
+    const mapCrossesCaption=spans(text,map);
+    const top=Math.max(bounds.top,spans(head,map)?head.bottom:0,spans(tools,map)?tools.bottom:0)+gap;
+    const captionRoom=mapCrossesCaption?text.height+gap:0;
+    panel.style.setProperty('--chart-room',Math.max(0,map.bottom-top-bar.offsetHeight-bearing.offsetHeight-captionRoom)+'px');
+    const party=partyLabel.getBoundingClientRect();
+    const captionTop=Math.min(mapCrossesCaption?panel.getBoundingClientRect().top:Infinity,spans(text,party)?party.top:Infinity);
+    if(Number.isFinite(captionTop))hud.style.setProperty('--pocket-caption-floor',(bounds.bottom-captionTop+gap)+'px');
+    else hud.style.removeProperty('--pocket-caption-floor');
   }
   showFold();
   const observer=new ResizeObserver(layout);
-  for(const item of [hud,heading,toolbar,caption,q('.pocket-bearing')])observer.observe(item);
-  layout();
+  for(const item of [hud,heading,toolbar,caption,partyLabel,bearing])observer.observe(item);
+  let stick;
+  function watchStick(){
+    const next=hud.querySelector('.touch-joystick');
+    if(stick!==next){
+      if(stick)observer.unobserve(stick);
+      if(next)observer.observe(next);
+      stick=next;
+    }
+    layout();
+  }
+  const controlsObserver=new MutationObserver(watchStick);
+  controlsObserver.observe(hud,{attributes:true,attributeFilter:['data-joystick-side'],childList:true});
+  watchStick();
   fold.onclick=()=>{folded=!folded;showFold();layout();try{localStorage.setItem(preference,folded?'folded':'open');}catch{}};
   q('.pocket-expand').onclick=onFullMap;
   function track(siteId){
@@ -73,7 +90,10 @@ export function createPocketMap({hud,onFullMap}){
   function update({chapter,player,party,playerId,now,blocked:isBlocked}){
     const wasHidden=panel.hidden;
     blocked=isBlocked;panel.hidden=blocked;
-    if(blocked){arrow.hidden=true;linger=0;return;}
+    if(blocked){
+      if(!wasHidden)hud.style.removeProperty('--pocket-caption-floor');
+      arrow.hidden=true;linger=0;return;
+    }
     if(wasHidden)layout();
     options=questStops(chapter,playerId,party,now);
     const nextSignature=options.map(o=>o.key+'/'+o.id).join('.');
@@ -124,5 +144,7 @@ export function createPocketMap({hud,onFullMap}){
     arrow.style.transform=`translate3d(var(--pivot-x),var(--pivot-y),0) translate(-50%,-50%) rotate(${angle.toFixed(5)}rad) translateX(${radius.toFixed(2)}px)`;
     arrow.hidden=false;
   }
-  return {update,frame,track,current:()=>target,dispose(){observer.disconnect();panel.remove();arrow.remove();}};
+  return {update,frame,track,current:()=>target,dispose(){
+    observer.disconnect();controlsObserver.disconnect();hud.style.removeProperty('--pocket-caption-floor');panel.remove();arrow.remove();
+  }};
 }

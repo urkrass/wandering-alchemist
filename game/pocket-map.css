@@ -1,6 +1,7 @@
 .pocket-plan{
   position:absolute;
   right:var(--hud-right,16px);
+  bottom:var(--hud-map-bottom,14px);
   width:176px;
   overflow:hidden;
   border-radius:var(--ui-radius);

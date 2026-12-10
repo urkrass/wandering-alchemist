@@ -87,6 +87,26 @@ document.addEventListener('visibilitychange',()=>{syncTitlePreview();if(!documen
 window.addEventListener('pagehide',stopTitlePreview);
 window.addEventListener('pageshow',startTitlePreview);
 let live=null,room=null,roomAttempt=0,starting=false,roomMode='join',school,openKind='';
+let touchInput=false;
+function setTouchInput(active){
+  if(active===touchInput)return;
+  touchInput=active;
+  const preference=body.querySelector('.joystick-setting');
+  if(preference)preference.hidden=!active;
+  live?.setTouchControls(active);
+}
+if(touchscreen){
+  const pointerOptions={capture:true,passive:true};
+  window.addEventListener('pointerdown',event=>{
+    if(event.isTrusted)setTouchInput(event.pointerType==='touch');
+  },pointerOptions);
+  window.addEventListener('pointermove',event=>{
+    if(touchInput&&event.isTrusted&&event.pointerType==='mouse')setTouchInput(false);
+  },pointerOptions);
+  window.addEventListener('keydown',event=>{
+    if(touchInput&&event.isTrusted&&!sheet.open)setTouchInput(false);
+  },{capture:true});
+}
 const defaults={music:.48,ambience:.65,sfx:.7,dialogue:.88};
 let volumes={...defaults};
 try { const stored=JSON.parse(localStorage.getItem('first-ferry:sound'));
@@ -143,7 +163,7 @@ function showSettings(){
     </div>
     <div class="settings-tabpanel" id="audio-panel" role="tabpanel" aria-labelledby="audio-tab"></div>
     <div class="settings-tabpanel" id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
-      ${touchscreen?`<fieldset class="joystick-setting">
+      ${touchscreen?`<fieldset class="joystick-setting"${touchInput?'':' hidden'}>
         <legend>Joystick side</legend>
         <div>
           <label class="game-button game-button--secondary"><input type="radio" name="joystick-side" value="left">Left</label>
@@ -300,6 +320,7 @@ async function start(session=null,{resume=false}={}){
     play.inert=true;play.setAttribute('aria-busy','true');play.hidden=false;title.hidden=true;room=session;
     live=await engine.enterGame({session,volumes,toast,onMap:showMap,onSettings:showSettings,touchscreen,
       isModal:()=>!!document.querySelector('dialog[open]'),onRoomEnd:ended,restore,openingShown});
+    live.setTouchControls(touchInput);
     await hideLoading();
     play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';

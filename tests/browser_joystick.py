@@ -30,19 +30,28 @@ def game_url(url, dist):
             server.shutdown()
 
 
-def enter_village(page):
+def activate(control, via_touch):
+    if via_touch:
+        control.tap()
+    else:
+        control.click()
+
+
+def enter_village(page, via_touch=False):
     expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
     begin = page.locator('#solo')
     fresh = begin.inner_text().strip() == 'Begin the chapter'
-    begin.click()
+    activate(begin, via_touch)
     if fresh:
-        page.get_by_role('button', name='Skip opening').click(timeout=30000)
+        skip = page.get_by_role('button', name='Skip opening')
+        expect(skip).to_be_visible(timeout=30000)
+        activate(skip, via_touch)
     expect(page.locator('#play:not([aria-busy])')).to_be_visible(timeout=45000)
 
 
-def open_controls(page, button):
-    page.locator(button).click()
-    page.get_by_role('tab', name='Controls').click()
+def open_controls(page, button, via_touch=False):
+    activate(page.locator(button), via_touch)
+    activate(page.get_by_role('tab', name='Controls'), via_touch)
     expect(page.locator('#controls-panel')).to_be_visible()
 
 
@@ -102,20 +111,22 @@ def check_mobile(browser, url):
         touch = context.new_cdp_session(page)
         page.goto(url)
         expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
-        open_controls(page, '#title-settings')
+        open_controls(page, '#title-settings', via_touch=True)
         expect(page.locator('input[name=joystick-side][value=left]')).to_be_checked()
-        page.locator('#dismiss').click()
-        enter_village(page)
+        page.locator('#dismiss').tap()
+        enter_village(page, via_touch=True)
         drag_and_stop(page, touch, joystick_corner(page, 'left'), 'touchEnd')
 
-        open_controls(page, '#settings-btn')
+        open_controls(page, '#settings-btn', via_touch=True)
         expect(page.locator('.touch-joystick')).to_be_hidden()
-        page.locator('input[name=joystick-side][value=right]').check()
-        page.locator('#dismiss').click()
+        right = page.get_by_role('radio', name='Right', exact=True)
+        right.locator('..').tap()
+        expect(right).to_be_checked()
+        page.locator('#dismiss').tap()
         joystick_corner(page, 'right')
 
         page.reload()
-        enter_village(page)
+        enter_village(page, via_touch=True)
         joystick_corner(page, 'right')
         page.set_viewport_size({'width': 740, 'height': 390})
         drag_and_stop(page, touch, joystick_corner(page, 'right'), 'touchCancel')
@@ -133,14 +144,14 @@ def check_non_touch(browser, url, coarse_pointer=False):
         if coarse_pointer:
             assert page.evaluate("matchMedia('(any-pointer: coarse)').matches")
         expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
-        open_controls(page, '#title-settings')
-        expect(page.locator('.joystick-setting')).to_be_hidden()
-        page.locator('#dismiss').click()
-        enter_village(page)
+        open_controls(page, '#title-settings', via_touch=coarse_pointer)
+        expect(page.locator('.joystick-setting')).to_have_count(0)
+        activate(page.locator('#dismiss'), coarse_pointer)
+        enter_village(page, via_touch=coarse_pointer)
         expect(page.locator('.touch-joystick')).to_have_count(0)
-        open_controls(page, '#settings-btn')
-        expect(page.locator('.joystick-setting')).to_be_hidden()
-        page.locator('#dismiss').click()
+        open_controls(page, '#settings-btn', via_touch=coarse_pointer)
+        expect(page.locator('.joystick-setting')).to_have_count(0)
+        activate(page.locator('#dismiss'), coarse_pointer)
         before = position(page)
         page.keyboard.down('ArrowUp')
         try:
@@ -156,10 +167,44 @@ def check_wide_touch(browser, url):
         assert page.evaluate('navigator.maxTouchPoints') > 0
         expect(page.locator('#title-screen:not([inert])')).to_be_visible(timeout=30000)
         open_controls(page, '#title-settings')
+        setting = page.locator('.joystick-setting')
+        joystick = page.locator('.touch-joystick')
+        expect(setting).to_be_hidden()
+        controls = page.get_by_role('tab', name='Controls')
+        controls.dispatch_event('pointerdown', {'pointerType': 'touch'})
+        expect(setting).to_be_hidden()
+        controls.tap()
+        expect(setting).to_be_visible()
         expect(page.locator('input[name=joystick-side][value=left]')).to_be_checked()
         page.locator('#dismiss').click()
         enter_village(page)
+        expect(joystick).to_be_hidden()
+
+        open_controls(page, '#settings-btn', via_touch=True)
+        expect(setting).to_be_visible()
+        page.locator('#dismiss').tap()
         drag_and_stop(page, context.new_cdp_session(page), joystick_corner(page, 'left'), 'touchEnd')
+
+        page.keyboard.press('ArrowUp')
+        expect(joystick).to_be_hidden()
+        open_controls(page, '#settings-btn')
+        expect(setting).to_be_hidden()
+        page.locator('#dismiss').click()
+
+        page.locator('#journal-btn').tap()
+        page.get_by_role('button', name='Close folio').tap()
+        joystick_corner(page, 'left')
+        page.mouse.move(4, 4)
+        expect(joystick).to_be_hidden()
+
+        page.locator('#journal-btn').tap()
+        page.get_by_role('button', name='Close folio').tap()
+        joystick_corner(page, 'left')
+        page.mouse.down()
+        try:
+            expect(joystick).to_be_hidden()
+        finally:
+            page.mouse.up()
 
 
 if __name__ == '__main__':
@@ -176,4 +221,4 @@ if __name__ == '__main__':
         check_non_touch(browser, url)
         check_non_touch(browser, url, coarse_pointer=True)
         browser.close()
-    print('Touch joystick movement, release, cancellation and side preference passed. Non-touch contexts offer keyboard input and no joystick.')
+    print('Joystick responds to trusted touch on phones and laptops, hides for mouse and keyboard, and keeps its saved side.')

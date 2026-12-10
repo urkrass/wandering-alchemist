@@ -6,11 +6,19 @@
   --hud-right:max(var(--hud-gap),env(safe-area-inset-right));
   --hud-top:max(var(--hud-gap),env(safe-area-inset-top));
   --hud-foot:max(14px,env(safe-area-inset-bottom));
+  --hud-stack-gap:8px;
+  --hud-stick-top:calc(var(--stick-bottom) + var(--stick-size) + var(--hud-stack-gap));
+  --hud-map-bottom:var(--hud-foot);
+  --hud-party-bottom:var(--hud-foot);
+  --hud-caption-floor:max(30px,env(safe-area-inset-bottom));
   --hud-ink-wash:color-mix(in srgb,var(--ui-teal-dark) 94%,transparent);
   pointer-events:none;
   color:var(--ui-ink);
   font-family:var(--ui-font,system-ui,sans-serif);
 }
+#hud:has(> .touch-joystick:not([hidden])){--hud-caption-floor:var(--hud-stick-top)}
+#hud[data-joystick-side='right']:has(> .touch-joystick:not([hidden])){--hud-map-bottom:var(--hud-stick-top)}
+#hud[data-joystick-side='left']:has(> .touch-joystick:not([hidden])){--hud-party-bottom:var(--hud-stick-top)}
 #hud button{pointer-events:auto}
 #heading,.hud-tools,#party,#interact,#caption,#toasts{position:absolute}
 #heading{
@@ -66,8 +74,8 @@
 .hud-tools i svg{width:18px;height:18px}
 
 #party{
-  right:var(--hud-right);
-  bottom:var(--hud-foot);
+  left:var(--hud-left);
+  bottom:var(--hud-party-bottom);
   padding:7px 11px 8px;
   border-radius:10px;
   background:var(--ui-paper);
@@ -93,7 +101,7 @@
 #play.folio-open #interact,#play:has(.wa-chapter:not([hidden])) #interact,body:has(#sheet[open]) #interact{visibility:hidden}
 
 #caption{
-  left:50%;bottom:30px;transform:translateX(-50%);
+  left:50%;bottom:max(var(--hud-caption-floor),var(--pocket-caption-floor,0px));transform:translateX(-50%);
   width:max-content;max-width:min(660px,84vw);padding:8px 14px 9px;
   border-radius:12px;
   background:var(--hud-ink-wash);box-shadow:var(--ui-float-shadow);
@@ -111,7 +119,7 @@
 #play.folio-open :is(#heading,#caption,#party){visibility:hidden}
 
 @media(max-width:700px){
-  #hud{--hud-gap:8px;--hud-foot:max(8px,env(safe-area-inset-bottom))}
+  #hud{--hud-gap:8px;--hud-foot:max(8px,env(safe-area-inset-bottom));--hud-caption-floor:max(24px,env(safe-area-inset-bottom))}
   #heading{padding:8px 11px 9px;max-width:calc(100% - var(--hud-left) - var(--hud-right) - 146px);border-radius:12px}
   #objective{font-size:13px;line-height:1.32}
   .chapter-id{font-size:11px;margin-bottom:2px}
@@ -119,7 +127,7 @@
   .hud-tools button{width:44px;padding:0}
   .hud-tools button span{display:none}
   #party{padding:5px 9px 6px}
-  #caption{bottom:24px;font-size:14px}
+  #caption{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){
   .hud-tools button,#interact kbd{transition:none}

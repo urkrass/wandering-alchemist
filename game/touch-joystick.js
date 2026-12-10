@@ -7,6 +7,7 @@ const deadZone=.13;
 export function createTouchJoystick(hud,{onStart,isBlocked}={}){
   const pad=document.createElement('div');
   pad.className='touch-joystick';
+  pad.hidden=true;
   pad.setAttribute('aria-hidden','true');
   pad.innerHTML='<div class="touch-stick-knob"></div>';
   hud.appendChild(pad);
@@ -80,6 +81,10 @@ export function createTouchJoystick(hud,{onStart,isBlocked}={}){
   return {
     get x(){return x;},
     get y(){return y;},
+    setVisible(visible){
+      if(!visible)reset();
+      pad.hidden=!visible;
+    },
     reset,
     dispose(){
       reset();

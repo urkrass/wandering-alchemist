@@ -388,6 +388,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
   return {folio,player,session,interact,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+    setTouchControls:visible=>joystick?.setVisible(visible),
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];
       return {fps:sampled>0?Math.round((frameTimes.length-1)*1000/sampled):null,

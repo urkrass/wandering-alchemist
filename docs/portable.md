@@ -21,7 +21,7 @@ The optional URL argument configures the links to the published edition. Omit it
 
 ## Release details
 
-The release file is 11,644,947 bytes (11.11 MiB). This build embeds the live village preview, the 3D opening and its narration, both loading illustrations, the aerial map, the touch joystick, Overpass Variable, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `1b3b3af3027d82ebeb07ae348ebe2f14d0068f148daf659ca8cf45cb2a43eaec`.
+The release file is 11,646,604 bytes (11.11 MiB). This build embeds the live village preview, the 3D opening and its narration, both loading illustrations, the aerial village map and pocket map, the joystick for touch input, Overpass Variable, the interactive wardrobe, character rigs, seven quest diagrams, village scenery, dialogue and audio. The SHA-256 digest of the local release build is `05edbb16fa83cba0e828261b629aebe096e8e26bc71e6697e6e60af4b781d244`.
 
 | Browser check | Result |
 | --- | --- |
