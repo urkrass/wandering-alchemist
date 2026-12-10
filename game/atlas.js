@@ -1,9 +1,12 @@
-import {sites} from '../shared/chapter.js';
+import {alchemyStops} from './alchemy-field.js';
+import {sites as chapterSites} from '../shared/chapter.js';
 import {pathTo} from './navigation.js';
 import {baseChart,chartBox,chartX,chartY,landmarks,line,playerPin,shift} from './village-map.js';
 import './atlas.css';
 
-export function drawAtlas(body,player,travel,tracked){
+export function drawAtlas(body,player,travel,tracked,hasAlchemy=false){
+  const sites=hasAlchemy?[...chapterSites,...alchemyStops]:chapterSites;
+  const marks={...landmarks,...Object.fromEntries(alchemyStops.map(site=>[site.id,site]))};
   const routes=new Map(),selectedId=tracked?.id||tracked;
   for(const site of sites){
     const points=[player,...pathTo(player.x,player.z,site.x,site.z)];
@@ -11,13 +14,13 @@ export function drawAtlas(body,player,travel,tracked){
     routes.set(site.id,{points,metres:Math.round(metres)});
   }
   function pin(site){
-    const mark=landmarks[site.id],x=chartX(site.x),y=chartY(site.z);
+    const mark=marks[site.id],x=chartX(site.x),y=chartY(site.z);
     return `<g class="map-point" data-place="${site.id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="Walk to ${mark.name}">
       <title>${mark.name}</title><circle class="chart-hit" r="12"/><circle class="chart-dot" r="6.3"/>
       <text class="chart-site-label" y=".15" aria-hidden="true">${mark.number}</text></g>`;
   }
   function row(site){
-    const mark=landmarks[site.id],{metres}=routes.get(site.id);
+    const mark=marks[site.id],{metres}=routes.get(site.id);
     return `<button type="button" data-place="${site.id}" aria-label="Walk to ${mark.name}, ${metres} metres">
       <span class="atlas-number" aria-hidden="true">${mark.number}</span>
       <span class="atlas-landmark">${mark.name}</span><span class="atlas-metre">${metres} m</span></button>`;
@@ -41,7 +44,7 @@ export function drawAtlas(body,player,travel,tracked){
     shown=id;
     for(const p of body.querySelectorAll('.chart-itinerary'))p.setAttribute('d',line(route.points));
     for(const el of body.querySelectorAll('[data-place]'))el.classList.toggle('route-selected',el.dataset.place===id);
-    summary.textContent=landmarks[id].name+' · '+route.metres+' m';
+    summary.textContent=marks[id].name+' · '+route.metres+' m';
   }
   for(const el of body.querySelectorAll('[data-place]')){
     const id=el.dataset.place;

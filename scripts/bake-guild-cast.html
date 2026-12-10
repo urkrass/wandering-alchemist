@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workshop and merchant atlas</title>
+<script type="module">
+import * as T from 'three';
+import {newActor} from '../game/presentation.js';
+import {guildCast} from '../game/guild-cast.js';
+import {characterFrame} from '../game/wardrobe-raster.js';
+import {Atelier} from '../game/art/atelier.js';
+import {guildFurnishings} from '../game/art/alchemy-furniture.js';
+import {villageFurnishings} from '../shared/alchemy-sites.js';
+const tile=176,canvas=document.createElement('canvas');
+canvas.dataset.file='guild-stalls';canvas.width=tile*4;canvas.height=tile*2;
+const ctx=canvas.getContext('2d'),yaw=Math.atan2(10.8,15.9),pitch=Math.atan2(22.8,Math.hypot(10.8,15.9));
+const matte=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
+for(const [index,site] of villageFurnishings.entries()){
+  const frame=new T.Group(),art=new Atelier({matte,metal:matte});
+  guildFurnishings[site.id](art);art.bake(frame);
+  const person=guildCast.find(p=>p.site===site.id);
+  if(person){
+    const actor=await newActor('traveller',index,person.appearance);
+    actor.root.position.set(person.x||0,0,-.65);actor.root.rotation.y=person.facing;
+    actor.update(.23,'idle',0);frame.add(actor.root);
+  }
+  const image=characterFrame(frame,{size:tile,angle:yaw,pitch,span:3.05,center:.84});
+  ctx.drawImage(image,(index%4)*tile,Math.floor(index/4)*tile);
+}
+document.body.append(canvas);document.body.dataset.ready='true';
+</script>

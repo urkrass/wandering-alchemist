@@ -33,3 +33,7 @@ For the narrator, install CPU PyTorch 2.8 and `pocket-tts==4.0.1` in a Python 3.
 ## Recording checks
 
 FFmpeg decoded all three finished narration files. Whisper base.en recovered the complete script for each of them without a source-text prompt. The 19.09-second opening cuts between spoken beats. The next lines enter about a quarter of a second after the camera cuts. True peaks in the decoded tracks ranged from −2.0 to −1.7 dBFS. The separate character-track transcript recovered the directions for the wheel and latch and rendered “round” as “around” in Ines’s line. These checks cover decoding, loudness, transcription and timing.
+
+## The alchemical workshop
+
+The five new guild recordings use the same local Kokoro model, levels and encoding as the village cast. Mara and Elise retain their chapter voices. Ione uses af_nicole, Ada uses bf_lily and Lucia uses af_sarah. The four merchants read their in-world greetings on the first visit of a session. Elise reads the handwritten observation when her leaf is recovered. Subtitles and the existing voice volume setting apply. To regenerate this group, append `--guild` to the character render command above.

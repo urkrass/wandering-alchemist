@@ -24,9 +24,18 @@ function collect(root){
       const c=m.color.clone().convertLinearToSRGB();
       return {r:c.r,g:c.g,b:c.b,map:readTexture(m.map),double:m.side===T.DoubleSide};
     });
+    let colors=null;
+    if(g.attributes.color && types.some(material=>material.vertexColors)){
+      colors=new Uint8Array(attr.count*3);
+      const shade=new T.Color();
+      for(let i=0;i<attr.count;i++){
+        shade.fromBufferAttribute(g.attributes.color,i).convertLinearToSRGB();
+        colors.set([toByte(shade.r),toByte(shade.g),toByte(shade.b)],i*3);
+      }
+    }
     const groups=g.groups?.length&&Array.isArray(mesh.material)?g.groups:[{start:0,count:g.index?.count||attr.count,materialIndex:0}];
     let uvs=null;if(uv){uvs=new Float32Array(attr.count*2);for(let i=0;i<attr.count;i++){uvs[i*2]=uv.getX(i);uvs[i*2+1]=uv.getY(i);}}
-    records.push({mesh,attr,uvs,idx:g.index?.array,groups,materials,xy:new Float32Array(attr.count*3)});
+    records.push({mesh,attr,colors,uvs,idx:g.index?.array,groups,materials,xy:new Float32Array(attr.count*3)});
   });
   return records;
 }
@@ -68,7 +77,8 @@ export function characterFrame(root,{size=100,angle=0,pitch=.875,span=2.4,center
         const nx=-ey*fz+ez*fy,ny=ez*fx-ex*fz,nz=-area;
         const dot=(nx*sunX+ny*sunY+nz*sunZ)/Math.max(.001,Math.hypot(nx,ny,nz))*(area<0?1:-1);
         const light=.79+.32*Math.max(-.30,dot),lr=m.r*light*1.045,lg=m.g*light*1.016,lb=m.b*light*.98;
-        const rr=toByte(lr),gg=toByte(lg),bb=toByte(lb),invArea=1/area;
+        const color=record.colors;
+        const rr=toByte(color?lr*color[a]/255:lr),gg=toByte(color?lg*color[a+1]/255:lg),bb=toByte(color?lb*color[a+2]/255:lb),invArea=1/area;
         const uv0=2*i0,uv1=2*i1,uv2=2*i2;
         const u0=uvs?.[uv0]||0,v0=uvs?.[uv0+1]||0,du1=(uvs?.[uv1]||0)-u0,dv1=(uvs?.[uv1+1]||0)-v0,du2=(uvs?.[uv2]||0)-u0,dv2=(uvs?.[uv2+1]||0)-v0;
         for(let y=y0;y<=y1;y++){

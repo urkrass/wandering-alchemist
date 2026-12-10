@@ -29,6 +29,15 @@ TAKES = {
     "elise_cedar": ("Elise",   "bf_isabella", "en-gb",  0.96, [0.25]),
 }
 
+# The guild encounters are baked separately to preserve the original chapter takes.
+GUILD = {
+    "guild_supplier": ("Ione", "af_nicole", "en-us", 1.00, [0.19]),
+    "guild_glassblower": ("Ada", "bf_lily", "en-gb", 0.94, [0.15]),
+    "guild_perfumer": ("Mara", "bf_emma", "en-gb", 0.95, [0.20]),
+    "guild_bookseller": ("Lucia", "af_sarah", "en-us", 0.98, [0.22]),
+    "guild_leaf": ("Elise", "bf_isabella", "en-gb", 0.94, [0.24])
+}
+
 def pcm_line(model, text, role, voice, lang, speed, beats):
     clips = []
     for i, sentence in enumerate(re.split(r"(?<=[.!?])\s+", text.strip())):
@@ -56,6 +65,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model")
     parser.add_argument("voices")
+    parser.add_argument("--guild", action="store_true", help="Render only the expansion's field manuscript and merchant lines")
     args=parser.parse_args()
     opt=ort.SessionOptions()
     opt.intra_op_num_threads=2
@@ -65,16 +75,25 @@ def main():
     model=Kokoro.from_session(inference, args.voices)
     lines=json.loads(subprocess.check_output(["node","--input-type=module","-e",
         "import {voices} from './shared/chapter.js'; console.log(JSON.stringify(voices));"], cwd=ROOT))
+    takes=TAKES
     narrations={"intro", "ending"}
-    assert lines.keys()==TAKES.keys() | narrations,"Update the cast when adding or removing lines."
+    if args.guild:
+        takes=GUILD
+        narrations=set()
+        guild_text = """import {MERCHANTS} from './shared/alchemy-trade.js';
+        const texts=Object.fromEntries(Object.values(MERCHANTS).map(m=>['guild_'+m.id,m.description.slice(1,-1)]));
+        texts.guild_leaf='Look at the bond beside the oxygen. That little bridge is what I came here to find.';
+        console.log(JSON.stringify(texts));"""
+        lines=json.loads(subprocess.check_output(["node","--input-type=module","-e",guild_text], cwd=ROOT))
+    assert lines.keys()==takes.keys() | narrations,"Update the cast when adding or removing lines."
     manifest=HERE/"lines.json"
     existing=json.loads(manifest.read_text(encoding="utf-8"))
-    records={}
+    records={k:v for k,v in existing.items() if k not in lines}
     for name,text in lines.items():
         if name in narrations:
             records[name]={**existing[name], "text":text}
             continue
-        role,voice,lang,speed,beats=TAKES[name]
+        role,voice,lang,speed,beats=takes[name]
         samples,rate=pcm_line(model,text,role,voice,lang,speed,beats)
         file=HERE/(name+".ogg")
         audio_filter="highpass=f=64,loudnorm=I=-18:TP=-2.0:LRA=7"

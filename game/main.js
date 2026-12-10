@@ -145,7 +145,7 @@ async function showWardrobe(){
   }
 }
 function openSheet(kind,name){
-  live?.stopWalking();
+  live?.closeAlchemy?.();live?.stopWalking();
   openKind=kind;sheet.dataset.kind=kind;
   $('#sheet-title').textContent=name;body.replaceChildren();
   if(!sheet.open)sheet.showModal();
@@ -278,20 +278,21 @@ function showMap(){
   if(!live)return;
   if(live.folio.isOpen)live.folio.close();
   openSheet('map','Village plan');
-  drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);},live.trackedDestination?.());
+  drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);},live.trackedDestination?.(),live.hasAlchemy);
 }
 function showInventory(){
   if(!live?.combat)return;
   if(live.combat.engaged){toast('Step out of the yard to open your pack.');return;}
   if(live.folio.isOpen)live.folio.close();
   openSheet('pack','Inventory');
+  if(live.hasAlchemy)addButton(body,'Inspect chemical stock',()=>{dismiss();live.openAlchemy('stock');});
   live.combat.showPack(body,()=>{dismiss();live.walkTo(yard.bell.x,yard.bell.z);});
 }
 let toastTime;
 function toast(message){
   clearTimeout(toastTime);$('#toasts').textContent=message;toastTime=setTimeout(()=>$('#toasts').textContent='',4500);
 }
-async function start(session=null,{resume=false}={}){
+async function start(session=null,{resume=false,journal=location.hash==='#alchemy'}={}){
   if(starting)return;starting=true;roomAttempt++;
   const label=$('#solo'),status=$('#boot-status');label.disabled=true;$('#coop').disabled=true;
   const restore=session?null:savedJourney();
@@ -333,6 +334,7 @@ async function start(session=null,{resume=false}={}){
     await hideLoading();
     play.inert=false;play.removeAttribute('aria-busy');
     $('#village').focus({preventScroll:true});status.textContent='';
+    if(journal&&live.hasAlchemy)await live.openAlchemy();
   }catch(error){
     if(session)await session.leave().catch(()=>{});
     live=null;room=null;title.hidden=false;play.hidden=true;
@@ -350,7 +352,7 @@ function ended(message){
   const p=document.createElement('p');p.textContent=message||'Your party has left the village.';body.append(p);
   addButton(body,'Return to title',leaveGame);
   addButton(body,'Continue this journey solo',()=>{
-    const captured=live.exportSave();leaveGame().then(()=>{saveJourney(captured.chapter,captured.player,captured.pack);start();});
+    const captured=live.exportSave();leaveGame().then(()=>{saveJourney(captured.chapter,captured.player,captured.pack,captured.alchemy);start();});
   });
   if(savedJourney()){const note=document.createElement('p');note.className='feedback';note.textContent='Continuing solo replaces the solo journey saved in this browser.';body.append(note);}
 }
@@ -418,6 +420,7 @@ function showRooms(mode=roomMode){
   installIcons(body);
   input.focus();
 }
+$('#title-alchemy').onclick=()=>start(null,{journal:true});
 $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();
 $('#title-wardrobe').onclick=showWardrobe;
 $('#title-settings').onclick=showSettings;$('#settings-btn').onclick=showSettings;

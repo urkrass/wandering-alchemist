@@ -20,6 +20,16 @@ For co-op, a teacher opens class access in the teacher console. One player choos
 
 Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring yard**. Ring the bell to face two bouts against wooden sentries. **F** strikes, **Space** dodges and **Q** uses a Green salve. The yard shows action buttons on touch. Allies ring the same bell to join the bout and each traveller claims their own prize. The first prize chest unlocks the Ironwood maul.
 
+## The alchemical workshop
+
+Choose **Open the alchemical journal** on the title screen, or press **C** in the village. The journal starts with Elise’s missing ester leaf. Its next-step button leads your traveller to the satchel, and the flask button in the HUD reopens the journal at any time. The same journey works in the offline edition.
+
+A manuscript goes on the workshop shelf. Each reader studies its prerequisites and can annotate molecular drawings, compare evidence or use the technique at a bench to demonstrate personal mastery. Trade with Ione and Ada, extend a floor, fit out your room and inspect the apparatus before producing a batch for Mara. A later order can take a whole characterized batch as its feed. Building, equipment, materials and compensation use one workshop ledger.
+
+In co-op, one traveller can recover the manuscript while another buys glassware or fits the workshop. The keeper grants spending and building rights from the journal. Export the shared lab and individual seat passes to resume after a service restart.
+
+[Expansion guide](docs/alchemical-expansion.md) · [Chemical records and validation](docs/alchemical-science.md) · [Workshop economy](docs/alchemical-economy.md) · [Co-op persistence](docs/laboratory-multiplayer.md)
+
 ## Make a student game
 
 Start with the [visual guide](examples/guide.html), use a [Google AI Studio prompt](docs/classroom-prompts.md), and choose from the [five room templates](examples/). The [versioned module and API reference](docs/classroom-api.md) work independently of the RPG. The [teacher-operated workflow](docs/classroom-prompts.md) lets younger students design mechanics and test the published game in their own browsers.

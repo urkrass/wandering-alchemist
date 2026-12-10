@@ -1,0 +1,16 @@
+.al-rig-stage:has(.has-assembly-scene),.al-rig-stage.has-assembly-scene{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;padding:0 0 8px;overflow:hidden}
+.has-assembly-scene>.al-rig{display:none}
+.assembly-scene{position:relative;display:grid;width:100%;min-width:0}
+.assembly-viewport{position:relative;width:100%;height:clamp(220px,35vh,385px);outline-offset:-3px;touch-action:none;cursor:grab;background:#bfc7b4}
+.assembly-viewport.turning{cursor:grabbing}
+.assembly-viewport.accepting{outline:3px solid #617d68;outline-offset:-4px}
+.assembly-viewport canvas{width:100%;height:100%;display:block;pointer-events:none}
+.assembly-tray{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;gap:3px;padding:6px 4px;background:#dfd3b9}
+.al-main .assembly-tray .assembly-piece{display:flex;align-items:center;justify-content:center;gap:2px;padding:3px 7px 3px 2px;min-height:35px;max-width:145px;font-weight:560;font-size:11px;line-height:1.1;color:#374a42;background:#f5eddb;border-radius:5px;touch-action:none;cursor:grab}
+.assembly-piece img{display:block;width:37px;height:27px;object-fit:contain;pointer-events:none}
+.assembly-piece span{pointer-events:none}
+.al-main .assembly-piece.lifting{position:relative;z-index:3;box-shadow:0 3px 7px #3f493d40;cursor:grabbing}
+.al-rig-stage:has(.has-assembly-scene)>strong,.al-rig-stage:has(.has-assembly-scene)>div:not(.al-assembly-stage){padding-inline:8px}
+@media(max-width:760px){.assembly-viewport{height:clamp(185px,28vh,265px)}.al-main .assembly-tray .assembly-piece{min-height:37px;padding-inline:2px 5px}.assembly-piece img{width:30px}}
+
+.al-rig-stage>.al-assembly-stage.has-assembly-scene{display:block;min-width:0;width:100%}

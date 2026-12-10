@@ -52,5 +52,35 @@
     "voice": "pocket-tts:charles",
     "seconds": 5.0,
     "text": "The next ferry carried no formula. A small bottle crossed in every coat."
+  },
+  "guild_supplier": {
+    "speaker": "Ione",
+    "voice": "af_nicole",
+    "seconds": 3.955,
+    "text": "I’ll write the quantity on the label. What is your bench missing?"
+  },
+  "guild_glassblower": {
+    "speaker": "Ada",
+    "voice": "bf_lily",
+    "seconds": 4.558,
+    "text": "Try the ground joints together. They should seat with barely a touch."
+  },
+  "guild_perfumer": {
+    "speaker": "Mara",
+    "voice": "bf_emma",
+    "seconds": 3.445,
+    "text": "Leave a labelled sample. Tell me what you found in it."
+  },
+  "guild_bookseller": {
+    "speaker": "Lucia",
+    "voice": "af_sarah",
+    "seconds": 4.547,
+    "text": "The public atlas is free. My own copies have spent a season on the ferry."
+  },
+  "guild_leaf": {
+    "speaker": "Elise",
+    "voice": "bf_isabella",
+    "seconds": 5.3,
+    "text": "Look at the bond beside the oxygen. That little bridge is what I came here to find."
   }
 }

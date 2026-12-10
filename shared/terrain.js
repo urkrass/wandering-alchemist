@@ -1,4 +1,5 @@
 // Shared village plan in metres. Buildings face local +Z. No renderer dependency.
+import {villageFurnitureAt} from './alchemy-sites.js';
 export const HOUSES = [
   {id:'perfumery',x:-9.2,z:-1.8,w:6.9,d:4.0,h:3.55,r:0.07,palette:'rose'},
   {id:'dyer',x:8.6,z:1.0,w:4.8,d:4.8,h:3.85,r:-.13,palette:'lichen'},
@@ -66,6 +67,7 @@ export function canWalk(x,z){
   if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>18||Math.abs(z)>18) return false;
   if(!nearBridge(x,z)&&insideRiverWalkClearance(x,z)) return false;
   if((x-1.1)**2+(z+1.57)**2 < 1.19**2)return false;
+  if(villageFurnitureAt(x,z))return false;
   for(const [tx,tz,w,d,r] of FIXTURES){
     const dx=x-tx,dz=z-tz,cs=Math.cos(r),sn=Math.sin(r);
     if(Math.abs(dx*cs-dz*sn)<w&&Math.abs(dx*sn+dz*cs)<d)return false;
