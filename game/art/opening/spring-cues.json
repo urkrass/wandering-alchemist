@@ -1,0 +1,15 @@
+{
+  "duration": 16,
+  "shots": [
+    {"id": "arrival", "start": 0},
+    {"id": "canal", "start": 4},
+    {"id": "workbench", "start": 8},
+    {"id": "title", "start": 12}
+  ],
+  "captions": [
+    {"start": 0.60, "end": 3.41, "text": "We used to smell spring from the ferry."},
+    {"start": 3.43, "end": 5.62, "text": "This year… only rain."},
+    {"start": 6.00, "end": 8.65, "text": "Then a traveler followed a light on the water."},
+    {"start": 8.89, "end": 12.15, "text": "And there it was… spring, in a bottle."}
+  ]
+}

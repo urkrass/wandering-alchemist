@@ -327,7 +327,8 @@ async function start(session=null,{resume=false,journal=location.hash==='#alchem
       try{
         const {playOpeningCinematic}=await import('./opening-cinematic.js');
         await playOpeningCinematic({
-          volume:volumes.dialogue,musicVolume:volumes.music,signal:controller.signal,
+          volume:volumes.dialogue,ambienceVolume:volumes.ambience,effectsVolume:volumes.sfx,
+          signal:controller.signal,
           onExit:()=>showLoading('Entering the village…','village')
         });
         openingShown=true;
