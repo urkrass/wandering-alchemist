@@ -25,14 +25,22 @@ def run():
         expect(opening).to_have_attribute('data-renderer', 'canvas', timeout=30000)
         expect(opening.locator('canvas')).to_be_visible()
         expect(opening.locator('video, img')).to_have_count(0)
-        page.wait_for_function("document.querySelector('.opening-cinematic audio[data-track=narration]')?.duration > 0")
+        expect(opening.locator('audio[data-track=score]')).to_have_count(0)
+        page.wait_for_function("""['narration', 'ambience', 'effects'].every(track =>
+            document.querySelector('.opening-cinematic audio[data-track=' + track + ']')?.duration > 0)
+        """)
         caption = opening.locator('.opening-caption')
-        expect(caption).to_contain_text('First Ferry')
+        expect(opening).to_have_attribute('data-shot', 'arrival')
+        expect(caption).to_contain_text('smell spring from the ferry')
         opening.get_by_role('button', name='Pause', exact=True).click()
-        expect(caption).to_contain_text('First Ferry')
+        expect(caption).to_contain_text('smell spring from the ferry')
+        assert opening.locator('audio').evaluate_all('tracks => tracks.every(track => track.paused)')
         opening.get_by_role('button', name='Resume', exact=True).click()
-        expect(caption).to_contain_text('notes and samples', timeout=12000)
-        expect(caption).to_contain_text('Mara', timeout=12000)
+        expect(opening).to_have_attribute('data-shot', 'canal', timeout=7000)
+        expect(caption).to_contain_text('followed a light on the water', timeout=7000)
+        expect(opening).to_have_attribute('data-shot', 'workbench', timeout=7000)
+        expect(caption).to_contain_text('spring, in a bottle', timeout=7000)
+        expect(opening).to_have_attribute('data-shot', 'title', timeout=7000)
         expect(opening).to_be_hidden(timeout=12000)
         expect(page.locator('#play:not([aria-busy])')).to_be_visible()
         expect(page.locator('#journey-loading')).to_be_hidden()
@@ -66,7 +74,7 @@ def run():
         fresh.wait_for_function("[...document.querySelectorAll('#journey-loading .journey-art')].every(image => image.naturalWidth > 0)")
         assert not errors, errors
         browser.close()
-        print('Opening progresses, skips with Escape, and stays out of saved chapters.')
+        print('Spring in a Bottle progresses in Canvas, skips with Escape, and stays out of saved chapters.')
 
 
 if __name__ == '__main__':

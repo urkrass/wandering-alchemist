@@ -1,13 +1,13 @@
 import './opening-cinematic.css';
-import cues from './art/opening/cues.json';
-import narrationSource from './art/opening/narration.ogg?url';
-import introScore from './sound/atelier.ogg?url';
+import cues from './art/opening/spring-cues.json';
+import narrationSource from './art/opening/spring-voice.ogg?url';
+import ambienceSource from './art/opening/spring-ambience.ogg?url';
+import chestSource from './art/opening/spring-chest.ogg?url';
 
 const limitVolume=value=>Math.min(1,Math.max(0,Number(value)||0));
-const shotNames=['landing','recipe','mara'];
 
 export function playOpeningCinematic({
-  mount=document.body,volume=.88,musicVolume=.48,signal,onReady,onExit
+  mount=document.body,volume=.88,ambienceVolume=.65,effectsVolume=.7,signal,onReady,onExit
 }={}){
   if(signal?.aborted){
     onExit?.();
@@ -16,13 +16,13 @@ export function playOpeningCinematic({
   return new Promise((resolve,reject)=>{
     const dialog=document.createElement('dialog');
     dialog.className='opening-cinematic';
-    dialog.setAttribute('aria-label','First Ferry opening cinematic');
+    dialog.setAttribute('aria-label','Spring in a Bottle opening cinematic');
     dialog.innerHTML=`
       <div class="opening-picture"><canvas aria-hidden="true"></canvas></div>
       <div class="opening-loading" role="status">
         <span>Opening the story</span><progress aria-label="Preparing the opening scene"></progress>
       </div>
-      <header class="opening-header"><span aria-hidden="true">First Ferry</span>
+      <header class="opening-header">
         <div class="opening-controls">
           <button type="button" class="opening-listen game-button game-button--secondary" hidden>Play narration</button>
           <button type="button" class="opening-pause game-button game-button--quiet" hidden>Pause</button>
@@ -38,12 +38,16 @@ export function playOpeningCinematic({
     const listen=dialog.querySelector('.opening-listen');
     const skip=dialog.querySelector('.opening-skip');
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const narration=new Audio(narrationSource),score=new Audio(introScore);
-    const heard=[narration,score];
-    narration.volume=limitVolume(volume)*.93;
-    score.volume=limitVolume(musicVolume)*.27;
+    const narration=new Audio(narrationSource);
+    const ambience=new Audio(ambienceSource);
+    const chest=new Audio(chestSource);
+    narration.volume=limitVolume(volume);
+    ambience.volume=limitVolume(ambienceVolume);
+    chest.volume=limitVolume(effectsVolume);
     narration.dataset.track='narration';
-    score.dataset.track='score';
+    ambience.dataset.track='ambience';
+    chest.dataset.track='effects';
+    const heard=[narration,ambience,chest];
     for(const media of heard)media.preload='auto';
     dialog.append(...heard);
 
@@ -54,10 +58,11 @@ export function playOpeningCinematic({
 
     function showFrame(force=false){
       if(!scene)return;
+      const line=cues.captions.find(cue=>cue.start<=time&&time<cue.end)?.text??'';
+      if(caption.textContent!==line)caption.textContent=line;
       const shot=cues.shots.findLastIndex(cue=>cue.start<=time);
       if(shot!==currentShot){
         dialog.dataset.shot=cues.shots[shot].id;
-        caption.textContent=cues.shots[shot].text;
         currentShot=shot;
         force=true;
       }
@@ -66,7 +71,7 @@ export function playOpeningCinematic({
       if(!force&&!animate&&reducedLast===reducedNow)return;
       const start=cues.shots[shot].start,end=cues.shots[shot+1]?.start??cues.duration;
       const progress=Math.min(1,Math.max(0,(time-start)/(end-start)));
-      scene.render(shotNames.indexOf(cues.shots[shot].id),progress,time,reducedNow);
+      scene.render(shot,progress,time,reducedNow);
       lastPaint=time;
       reducedLast=reducedNow;
     }
@@ -140,28 +145,32 @@ export function playOpeningCinematic({
     async function prepare(){
       if(closed)return;
       try{
-        let next;
+        const activate=async next=>{
+          if(closed){next.dispose();return;}
+          scene=next;
+          await scene.ready;
+          if(!closed)showFrame(true);
+        };
         try{
           const {createOpeningScene}=await import('./opening-scene.js');
           if(closed)return;
-          next=await createOpeningScene(canvas,preparation.signal);
+          await activate(await createOpeningScene(canvas,preparation.signal));
+          if(closed)return;
           dialog.dataset.renderer='webgl';
         }catch(error){
           if(closed)return;
+          scene?.dispose();
+          scene=null;
           const {createOpeningFallback}=await import('./opening-canvas-fallback.js');
           if(closed)return;
           const replacement=document.createElement('canvas');
           replacement.setAttribute('aria-hidden','true');
           canvas.replaceWith(replacement);
           canvas=replacement;
-          next=createOpeningFallback(canvas);
+          await activate(createOpeningFallback(canvas));
+          if(closed)return;
           dialog.dataset.renderer='canvas';
         }
-        if(closed){next.dispose();return;}
-        scene=next;
-        await scene.ready;
-        if(closed)return;
-        showFrame(true);
         dialog.classList.add('opening-ready');
         dialog.querySelector('.opening-loading').hidden=true;
         pause.hidden=false;

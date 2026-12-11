@@ -18,22 +18,23 @@
 .opening-controls{display:flex;align-items:center;gap:8px}
 .opening-cinematic::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,#142b30b0 0,transparent 24%,transparent 60%,#142b30e6 100%);
+  background:linear-gradient(180deg,#11191b70 0,transparent 17%,transparent 74%,#11191b9c 100%);
 }
 .opening-header,.opening-footer{position:absolute;z-index:1;left:0;right:0;padding:20px clamp(18px,3.2vw,54px)}
 .opening-header{
-  top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  top:0;display:flex;align-items:center;justify-content:flex-end;gap:16px;
   padding-top:max(20px,env(safe-area-inset-top));
 }
-.opening-header span{font:400 clamp(23px,2.9vw,44px)/1.05 var(--ui-display);letter-spacing:-.047em;text-shadow:0 2px 12px var(--ui-teal-dark)}
 .opening-footer{
   bottom:0;display:grid;grid-template-columns:1fr minmax(0,38rem) 1fr;align-items:end;gap:20px;
   padding-bottom:max(26px,env(safe-area-inset-bottom));
 }
 .opening-caption{
-  grid-column:2;margin:0;padding:11px 17px;background:#15383ced;border-radius:12px;
-  text-align:center;text-wrap:pretty;font:520 clamp(16px,2vw,22px)/1.4 var(--ui-font);
+  grid-column:2;margin:0;padding:7px 10px;
+  text-align:center;text-wrap:pretty;font:600 clamp(16px,2vw,22px)/1.4 var(--ui-font);
+  text-shadow:0 1px 3px #000,0 2px 12px #000;
 }
+.opening-caption:empty{visibility:hidden}
 .opening-cinematic .game-button{white-space:nowrap}
 .opening-cinematic .game-button--quiet{background:#15383ce8;color:var(--ui-cream)}
 .opening-cinematic .game-button--quiet:hover{background:var(--ui-teal)}

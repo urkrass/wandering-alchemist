@@ -1,10 +1,10 @@
 # Voices of First Ferry
 
-The game plays prerecorded dialogue and narration. The chapter dialogue uses the text in `shared/chapter.js`, and the cinematic uses `game/art/opening/cues.json`. Speech synthesis runs during asset production.
+The game plays prerecorded dialogue and narration. The chapter dialogue uses the text in `shared/chapter.js`. The Spring in a Bottle opening uses the approved ElevenLabs v4 take in `game/art/opening/spring-voice.ogg`, with scene and caption timing in `spring-cues.json`. Its ambient and chest sounds are separate tracks, with no music. The game plays these bundled recordings locally.
 
 | Role | Voice preset | Direction |
 | --- | --- | --- |
-| Narrator | Pocket TTS `charles` | Leaves room for the spring ritual to sink in before the story turns to Elise's notes and Mara. |
+| Chapter and legacy opening narrator | Pocket TTS `charles` | Leaves room for the spring ritual to sink in before the story turns to Elise's notes and Mara. |
 | Mara | Kokoro `bf_emma` | Measured phrasing for the perfumer. The last line leaves space between recollections. |
 | Ines | Kokoro `af_bella` | A quicker, clear delivery in the lavender garden. |
 | Neri | Kokoro `bm_daniel` | Direct and practical at the sluice, then slower on discovering the intact jar. |
@@ -23,7 +23,7 @@ The filenames match the nine keys in `voices`, and `lines.json` records each lin
 
 Install Python 3.12, `kokoro-onnx==0.6.1`, Node and FFmpeg with libopus. Download `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` from the model-files-v1.0 release. Run `python game/voices/render.py /path/to/kokoro-v1.0.fp16.onnx /path/to/voices-v1.0.bin`. The script reads the chapter module and writes the seven character Ogg files and updated dialogue manifest.
 
-For the narrator, install CPU PyTorch 2.8 and `pocket-tts==4.0.1` in a Python 3.12 environment. Run `HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/render-narration.py` at the repository root with FFmpeg and libopus available. The first run downloads the public preset-only model and voice state. The script writes the narration and exact track durations. If editing the opening script or changing the model, align each shot in `game/art/opening/cues.json` with the new reading before building the game.
+For the narrator, install CPU PyTorch 2.8 and `pocket-tts==4.0.1` in a Python 3.12 environment. Run `HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/render-narration.py` at the repository root with FFmpeg and libopus available. The first run downloads the public preset-only model and voice state. The script writes the narration and exact track durations. This script writes the chapter readings and legacy opening. Updating the active cinematic requires aligning its bundled take with `game/art/opening/spring-cues.json`.
 
 | Input | SHA-256 |
 | --- | --- |
@@ -32,7 +32,7 @@ For the narrator, install CPU PyTorch 2.8 and `pocket-tts==4.0.1` in a Python 3.
 
 ## Recording checks
 
-FFmpeg decoded all three finished narration files. Whisper base.en recovered the complete script for each of them without a source-text prompt. The 19.09-second opening cuts between spoken beats. The next lines enter about a quarter of a second after the camera cuts. True peaks in the decoded tracks ranged from −2.0 to −1.7 dBFS. The separate character-track transcript recovered the directions for the wheel and latch and rendered “round” as “around” in Ines’s line. These checks cover decoding, loudness, transcription and timing.
+FFmpeg decoded all three finished narration files. Whisper base.en recovered the complete script for each of them without a source-text prompt. The legacy 19.09-second opening cuts between spoken beats. The next lines enter about a quarter of a second after the camera cuts. True peaks in the decoded tracks ranged from −2.0 to −1.7 dBFS. The separate character-track transcript recovered the directions for the wheel and latch and rendered “round” as “around” in Ines’s line. These checks cover decoding, loudness, transcription and timing.
 
 ## The alchemical workshop
 
