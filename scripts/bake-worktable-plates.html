@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Workshop instrument plates</title>
+<body><main id="plates"></main>
+<script type="module">
+import * as T from 'three';
+import {makeStudio} from '../game/alchemy-assembly.js';
+
+// Contact prints of the same bench used in the running game. A software-only
+// client can examine its glass without a second WebGL context.
+const studio=makeStudio(), {renderer,scene}=studio;
+function photograph(name){
+  const a=document.createElement('a');
+  a.download=name+'.webp';a.href=renderer.domElement.toDataURL('image/webp',.82);
+  a.textContent=name+' '; document.querySelector('#plates').append(a);
+}
+const r=['stand','flask','condenser'],s=['stand','separating-funnel','receiver'];
+for(const [name,parts,sep,wet] of [
+  ['surface',[],false,false],['stand',['stand'],false,false],['flask',r.slice(0,2),false,false],
+  ['reflux',r,false,false],['reflux-sample',r,false,true],['funnel',s.slice(0,2),true,false],
+  ['split',s,true,false],['split-sample',s,true,true],
+]){
+  studio.setup(parts,sep?'separation':'esterification',wet);if(wet)studio.tick(4.2);
+  studio.draw(680,380,.10,.17);photograph(name);
+}
+studio.setup([],'esterification',false);
+const scale=new T.Group();scene.add(scale);
+const mat=(color,roughness=.60,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+const brass=mat(0xc09a55,.38,.46),edge=mat(0xe7c684,.31,.38),dark=mat(0x3e514b),oak=mat(0x886847),paper=mat(0xf0ddae);
+function add(g,m,x,y,z,parent=scale){
+ const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function box(w,h,d,m,x,y,z,parent){return add(new T.BoxGeometry(w,h,d),m,x,y,z,parent);}
+function lathe(points,m,x=0,y=0,z=0,parent=scale){
+ return add(new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),48),m,x,y,z,parent);
+}
+function rod(a,b,rad,m){
+ const v=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(v);
+ const o=add(new T.CylinderGeometry(rad,rad,dir.length(),12),m,0,0,0);
+ o.position.copy(v).lerp(end,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o;
+}
+scale.position.set(-.08,0,.14);
+// Rounded instrument plinth, cast brass column and knife-edge support.
+for(const x of [-.63,.63])for(const z of [-.22,.22])lathe([[.07,0],[.083,.04],[.07,.09]],brass,x,0,z);
+box(1.54,.12,.70,dark,0,.14,0);box(1.48,.052,.65,oak,0,.225,0);
+lathe([[.28,0],[.28,.05],[.21,.09],[.19,.15],[.13,.18],[.11,.28],[.069,.31],[.065,1.56],[.10,1.62],[.11,1.68],[.08,1.71]],brass,0,.25);
+for(const y of [.62,1.69,1.81])lathe([[.08,0],[.085,.015],[.08,.035]],edge,0,y);
+const beam=new T.Shape();
+beam.moveTo(-1.16,.0);beam.lineTo(-1.11,.085);beam.lineTo(-.30,.165);beam.quadraticCurveTo(0,.3,.30,.165);beam.lineTo(1.12,.085);beam.lineTo(1.16,0);beam.lineTo(.29,.068);beam.quadraticCurveTo(.01,.13,-.29,.068);beam.closePath();
+add(new T.ExtrudeGeometry(beam,{depth:.065,bevelThickness:.016,bevelSize:.018,bevelSegments:2}),brass,0,1.86,-.038);
+for(const x of [-1.12,1.12]){
+ const ring=add(new T.TorusGeometry(.065,.014,10,28),edge,x,1.855,0);
+ for(const a of [0,2*Math.PI/3,4*Math.PI/3]){
+  const xx=x+Math.sin(a)*.46,zz=Math.cos(a)*.46;
+  rod([x,1.81,0],[xx,.70,zz],.009,dark);
+ }
+ lathe([[.005,.52],[.19,.53],[.35,.58],[.46,.67],[.475,.696],[.457,.713],[.421,.669],[.34,.61],[.18,.558],[.005,.547]],brass,x);
+}
+rod([0,1.94,.094],[0,1.35,.094],.014,dark);
+const glass=new T.MeshPhysicalMaterial({color:0xc7e3d9,transparent:true,opacity:.38,roughness:.15,clearcoat:1,depthWrite:false});
+const vial=new T.Group();vial.position.set(-1.12,.56,.006);scale.add(vial);
+lathe([[.001,.015],[.164,.015],[.182,.047],[.182,.45],[.157,.51],[.076,.57],[.073,.68],[.089,.69],[.089,.715],[.073,.72]],glass,0,0,0,vial);
+lathe([[.071,0],[.08,.10]],oak,0,.70,0,vial);
+const label=add(new T.CylinderGeometry(.184,.184,.14,40,1,true,-.72,1.44),paper,0,.274,0,vial);
+const ink=mat(0x3c5c50);
+for(const [yy,w] of [[.30,.13],[.255,.09]])box(w,.009,.003,ink,0,yy,.185,vial);
+function weight(x,z,r,h){
+ lathe([[r*.93,0],[r,.03],[r*.94,h],[r*.6,h+.027],[r*.32,h+.035],[r*.28,h+.072],[r*.43,h+.082],[r*.42,h+.103]],brass,x,.555,z);
+}
+weight(.97,-.02,.14,.225);weight(1.25,.12,.09,.12);
+const liquid=lathe([[.001,.027],[.153,.027],[.170,.045],[.170,.257],[.165,.266],[.003,.258]],mat(0x9aada0,.28),0,0,0,vial);
+const cam=new T.PerspectiveCamera(27,1.7,.1,40);
+cam.position.set(1.49,2.31,5.8);cam.lookAt(-.06,1.10,.08);
+renderer.setSize(816,480,false);
+for(const [key,filled] of [['tare',false],['weighed',true]]){
+ liquid.visible=filled;renderer.shadowMap.needsUpdate=true;renderer.render(scene,cam);photograph(key);
+}
+document.documentElement.dataset.ready='';
+</script></body></html>

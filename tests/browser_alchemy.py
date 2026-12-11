@@ -34,11 +34,20 @@ class Journey:
             self.page.screenshot(path=self.output / f'{name}.png', animations='allow')
 
     def open(self):
+        self.press(self.page.locator('#journal-btn'))
         self.press(self.page.locator('#alchemy-btn'))
         expect(self.desk).to_be_visible(timeout=25_000)
+        expect(self.desk.locator('.al-navigation')).to_be_hidden()
+
+    def contents(self):
+        if not self.desk.locator('.al-navigation').is_visible():
+            self.press(self.desk.locator('[data-act="contents"]'))
 
     def tab(self, name):
-        self.press(self.desk.locator(f'.al-navigation [data-page="{name}"]'))
+        self.contents()
+        section = self.desk.locator(f'.al-navigation [data-page="{name}"]')
+        self.press(section)
+        expect(self.desk.locator('.al-navigation')).to_be_hidden()
 
     def travel(self, site):
         button=self.desk.locator(f'[data-act="travel"][data-site="{site}"]').first
@@ -70,6 +79,19 @@ def run(page, url, touch, output):
     journey.capture('01-village')
     journey.open()
     journey.check_frame()
+    # Desktop folios keep the village visible around the page, like First Ferry.
+    if not touch:
+        frame = journey.desk.bounding_box()
+        width, height = page.viewport_size.values()
+        assert frame['width'] < width * .96 and frame['height'] < height * .98, frame
+    contents = journey.desk.locator('[data-act="contents"]')
+    journey.press(contents)
+    expect(contents).to_have_attribute('aria-expanded', 'true')
+    page.keyboard.press('Escape')
+    expect(journey.desk).to_be_visible()
+    expect(journey.desk.locator('.al-navigation')).to_be_hidden()
+    if not touch:
+        expect(contents).to_be_focused()
     journey.capture('02-journal')
     journey.tab('expedition')
     journey.travel('garden')
@@ -157,6 +179,7 @@ def run(page, url, touch, output):
     enter_village(page,via_touch=touch)
     journey.open()
     expect(journey.desk.get_by_text('The order is delivered')).to_be_visible()
+    journey.contents()
     journey.press(journey.desk.get_by_text('Journal backups',exact=True))
     with page.expect_download() as download:
         journey.action('export')

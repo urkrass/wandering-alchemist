@@ -1,0 +1,63 @@
+.commission-leaf,.stockroom-leaf{display:flex;flex-direction:column;gap:14px;min-width:0}
+.commission-spread,.stock-spread,.stock-reference{
+  display:grid;
+  grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(18px,3vw,36px);
+}
+.commission-scene,.stores-picture{display:block;width:100%;min-width:0;border-radius:12px;object-fit:cover}
+.commission-scene{height:clamp(250px,46dvh,344px);object-position:50% 46%}
+.commission-request,.store-manifest,.reference-copy{display:grid;align-content:center;justify-items:start;min-width:0;gap:12px}
+.commission-request h3,.store-manifest h3,.reference-copy h3{font:690 18px/1.23 var(--ui-font);letter-spacing:-.015em}
+.commission-voice b{display:block;font:680 13px/1.45 var(--ui-font);color:var(--ui-teal)}
+.commission-target{margin-top:2px}
+.commission-target p{font-size:13px}
+.commission-terms{margin:0;display:grid;gap:3px;width:100%}
+.commission-terms div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.commission-terms dt{font-size:14px;color:var(--ui-muted)}
+.commission-terms dd{margin:0;color:var(--ui-ink);font:680 15px/1.35 var(--ui-font);font-variant-numeric:tabular-nums}
+.commission-actions,.stock-leaves{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.commission-signed{display:inline-flex;align-items:center;gap:6px;color:var(--ui-teal);font:650 15px/1.4 var(--ui-font)}
+.commission-leaf .wa-icon{width:17px;height:17px;flex:none}
+.commission-index{margin-top:2px;position:relative}
+.commission-index>summary,.store-manifest summary,.reference-copy summary{padding-block:8px}
+.commission-index nav{display:flex;flex-wrap:wrap;gap:4px 12px;padding-top:2px}
+.commission-index nav button{display:inline-flex;align-items:center;gap:6px}
+.stock-leaves{gap:4px;align-self:flex-start}
+.al-main .stock-leaves button{background:transparent;color:var(--ui-muted);font-weight:650;min-height:40px;padding-inline:10px}
+.al-main .stock-leaves button[aria-pressed=true]{background:var(--ui-control-fill);color:var(--ui-ink)}
+.stores-picture{height:clamp(215px,40dvh,312px)}
+.stock-spread.is-stocked{align-items:start;grid-template-columns:minmax(150px,.55fr) minmax(0,1.45fr)}
+.is-stocked .stores-picture{height:clamp(120px,20dvh,185px);object-fit:contain;margin-top:12px}
+.store-manifest{gap:8px}
+.store-manifest ul{width:100%;margin:0;padding:0;list-style:none}
+.store-manifest details,.reference-copy details{width:100%}
+.store-manifest details p{margin:4px 0}
+.stock-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:40px}
+.stock-entry b{margin-left:auto;font-size:14px;font-weight:590;color:var(--ui-muted)}
+.al-main .stock-entry button.stock-entry-name{padding:6px 0;background:transparent;color:var(--ui-teal);text-align:start}
+.al-main .stock-entry button.stock-entry-name:hover{text-decoration:underline;text-underline-offset:3px}
+.store-manifest details .al-control{display:inline-grid;margin:5px 8px 3px 0}
+.reference-plate{min-width:0;display:grid;align-content:center;gap:4px;padding:16px;border-radius:12px;background:var(--ui-glaze);text-align:center}
+.reference-plate>.al-structure{height:clamp(148px,31dvh,237px);color:var(--ui-ink)}
+.reference-plate figcaption{color:var(--ui-muted);font-weight:650;font-variant-numeric:tabular-nums}
+.reference-copy{gap:6px}
+.reference-copy .al-control{width:100%;margin-bottom:5px}
+.reference-copy .al-reference-links{margin-block:6px}
+@media(max-width:600px) and (min-height:461px){
+  .commission-leaf,.stockroom-leaf{gap:8px}
+  .commission-spread,.stock-spread,.stock-reference,.stock-spread.is-stocked{grid-template-columns:minmax(0,1fr);gap:12px}
+  .commission-scene,.stock-spread.is-empty .stores-picture{height:clamp(104px,20dvh,152px)}
+  .commission-scene{object-position:center 55%}
+  .commission-request,.store-manifest,.reference-copy{gap:7px}
+  .stock-spread.is-stocked .stores-picture{display:none}
+  .reference-plate{padding:10px;grid-template-columns:1fr auto;align-items:end}
+  .reference-plate>.al-structure{height:clamp(88px,17dvh,136px)}
+  .reference-plate figcaption{font-size:13px}
+}
+@media(max-height:460px){
+  .commission-spread,.stock-spread,.stock-reference{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:14px}
+  .commission-scene,.stores-picture{height:165px}
+  .commission-request,.store-manifest,.reference-copy{gap:4px}
+  .commission-terms dt,.commission-terms dd,.commission-voice{font-size:13px}
+}

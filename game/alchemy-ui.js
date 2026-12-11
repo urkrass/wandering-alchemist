@@ -1,50 +1,89 @@
-import {ACQUISITION, ALCHEMY_SITES, batchMarketPrice, COMMISSIONS, ITEMS, MANUSCRIPTS, MERCHANTS, playerRecord, rankFor} from '../shared/alchemy.js';
-import {COMPOUNDS, NODES} from '../shared/alchemy-content.js';
+import {ACQUISITION, ALCHEMY_SITES, MANUSCRIPTS, MERCHANTS, playerRecord, rankFor} from '../shared/alchemy.js';
+import {NODES} from '../shared/alchemy-content.js';
 import {inspectLab} from '../shared/lab-layout.js';
 import {createLabLayoutView} from './lab-layout-ui.js';
 import {bindGraphPan, drawCodex, revealedNodes} from './alchemy-codex.js';
 import {drawBench, encodePlan, makePlan} from './alchemy-bench.js';
-import {plate} from './quest-plates.js';
+import {fieldExpedition, villageShop} from './alchemy-fieldwork.js';
 import {mountAssembly} from './alchemy-assembly.js';
 import {drawAnalysis,readAssayAction} from './alchemy-analysis.js';
 import {bindPractice} from './alchemy-practice.js';
-import {esc, merchantShelf, molecule, readable} from './alchemy-plates.js';
+import {esc, readable} from './alchemy-plates.js';
+import {icon as folioIcon} from './quest-plates.js';
+import {baseChart, chartBox, shift} from './village-map.js';
 import './alchemy-ui.css';
+import {drawOrders, drawStock} from './alchemy-ledger.js';
 
-const folioArt = new URL('./plates/approach.webp',import.meta.url).href;
-const manuscriptProps={
-  garden:new URL('./wardrobe-art/items/vials.webp',import.meta.url).href,
-  library:new URL('./wardrobe-art/items/folio.webp',import.meta.url).href,
-  ferry:new URL('./wardrobe-art/items/roll.webp',import.meta.url).href,
-  cache:new URL('./wardrobe-art/items/vials.webp',import.meta.url).href
-};
-function manuscriptPlate(site){
-  const specimens={garden:'lavender',library:'orange',ferry:'vanilla',cache:'flask'};
-  const captions={garden:'Lavandula · field specimen',library:'Citrus · peel and pith',ferry:'Vanilla · sealed cargo',cache:'Glassware · field case'};
-  return `<div class="al-discovery-still" role="img" aria-label="${esc(captions[site])} mounted on the open manuscript">
-    <div class="al-discovery-leaf"><span class="al-leaf-drawing">${plate(specimens[site])}</span><i>${esc(captions[site])}</i></div>
-    <img class="al-prop" src="${manuscriptProps[site]}" alt=""></div>`;
-}
+const perfumeryArt = new URL('./art/chapter-village.webp', import.meta.url).href;
+const perfumeArt = new URL('./art/chapter-still.webp', import.meta.url).href;
+const contentsGroups = [
+  {title:'Elise’s notes', art:new URL('./art/fieldwork/garden.webp',import.meta.url).href, pages:['journal','expedition','codex']},
+  {title:'In the village', art:new URL('./art/fieldwork/market.webp',import.meta.url).href, pages:['shop','commission','stock']},
+  {title:'At the workshop', art:new URL('./art/worktable/reflux.webp',import.meta.url).href, pages:['lab','experiment','analysis']}
+];
 const studyOrder = ['carbon-bonding','structural-formulas','functional-groups','alcohols','carboxylic-acids','esters','esterification'];
 const tools = ['stand','flask','condenser'];
+const craftActions = new Set(['run','assemble','characterize','deliver','inspect','assay-report']);
 const journals = {journal:'Field journal',codex:'Codex',expedition:'Fieldwork',shop:'Trade',lab:'Laboratory',experiment:'Bench',analysis:'Assay',commission:'Orders',stock:'Stockroom'};
-const label = id => ITEMS[id]?.name || NODES[id]?.name || readable(id);
-const option = (value,name,selected) => `<option value="${esc(value)}"${value===selected?' selected':''}>${esc(name)}</option>`;
 const nameOfSite = key => ALCHEMY_SITES[key]?.name || readable(key);
 
 export function createAlchemyUI({host, getState, actorId, dispatch, close:onClose, exportSave, importSave,
     sound, travel, getPosition, getChapter, getMembers, isHost, isShared}) {
   const dialog=document.createElement('dialog');
   dialog.className='alchemy-desk';
-  dialog.setAttribute('aria-label','Alchemical field journal');
-  dialog.innerHTML=`<div class="al-shell"><header class="al-mast">
-    <button class="al-home" data-page="journal"><svg class="al-flask-mark" width="22" height="25" viewBox="0 0 22 25" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 2h8m-6 0v8l-6 9c-1 2 .5 4 3 4h10c2.5 0 4-2 3-4l-6-9V2M6 16c4-2 6 3 11 0"/></svg><span>Alchemical journal</span></button>
-    <div class="al-account"></div><button class="al-close" data-act="close" aria-label="Return to village">×</button></header>
-    <nav class="al-navigation" aria-label="Journal sections">${Object.entries(journals).map(([id,title])=>`<button data-page="${id}">${title}</button>`).join('')}</nav>
-    <main class="al-main"></main><div class="al-feedback" role="status" aria-live="polite" hidden></div>
+  dialog.setAttribute('aria-labelledby','al-folio-title');
+  dialog.innerHTML=`<div class="al-shell">
+    <header class="al-mast">
+      <div class="al-page-heading"><div class="wa-location">${folioIcon('location')}<span></span></div><h2 id="al-folio-title" tabindex="-1">Alchemical journal</h2></div>
+      <div class="al-folio-tools">
+        <span class="al-account"></span>
+        <button class="game-button game-button--quiet al-contents" data-act="contents" aria-controls="al-contents" aria-expanded="false">${folioIcon('book')}<span>Contents</span></button>
+        <button class="game-button game-button--quiet game-button--icon al-close" data-act="close" aria-label="Return to village">${folioIcon('close')}</button>
+      </div>
+    </header>
+    <main class="al-main"></main>
+    <nav id="al-contents" class="al-navigation" aria-label="Journal sections" hidden>
+      ${contentsGroups.map(group=>`<section><img class="al-index-picture" src="${group.art}" loading="lazy" decoding="async" alt=""><h3>${group.title}</h3><ul>${group.pages.map(id=>`<li><button data-page="${id}">${journals[id]}${folioIcon('right')}</button></li>`).join('')}</ul></section>`).join('')}
+      <div class="al-index-files"></div>
+    </nav>
+    <div class="al-feedback" role="status" aria-live="polite" hidden></div>
     <input type="file" class="al-import-file" accept=".json,application/json" hidden></div>`;
   host.append(dialog);
   const body=dialog.querySelector('.al-main'), feedback=dialog.querySelector('.al-feedback');
+  const navigation=dialog.querySelector('.al-navigation');
+  const contentsButton=dialog.querySelector('[data-act=contents]');
+  const title=dialog.querySelector('#al-folio-title');
+  const locationLabel=dialog.querySelector('.wa-location span');
+  let heading='Alchemical journal', location='Mara’s perfumery', lastNotes='';
+
+  function showContents(open, moveFocus=false) {
+    navigation.hidden=!open;
+    body.inert=open;
+    contentsButton.setAttribute('aria-expanded',String(open));
+    title.textContent=open?'Contents':heading;
+    locationLabel.textContent=open?'Alchemical journal':location;
+    if(moveFocus) {
+      if(open) navigation.querySelector('[aria-current="page"]')?.focus();
+      else contentsButton.focus({preventScroll:true});
+    }
+  }
+
+  function setHeading() {
+    const head=body.querySelector('.al-section-title');
+    const pageTitle=head?.querySelector('h2'), place=head?.querySelector('small');
+    heading=pageTitle?.textContent || (page==='lab'?'Your laboratory':journals[page]);
+    location=place?.textContent || (page==='lab'?'The workshop plot':'Mara’s perfumery');
+    // Keep section controls (such as a branch selector) beside their own content.
+    if(pageTitle) {
+      const wrapper=pageTitle.parentElement;
+      pageTitle.remove();
+      place?.remove();
+      if(wrapper!==head && !wrapper.children.length)wrapper.remove();
+      if(!head.children.length)head.remove();
+    }
+    showContents(!navigation.hidden);
+  }
+
   let unmountAssembly=null;
   let page='journal', site='garden', merchant='supplier', labView=null, revision=-1, lastContext='', busy=false, priorFocus=null, lastMessageTimer;
   const model={node:null,zoom:1,plan:makePlan(),benchStep:0,compound:'ethanol',quantity:{},selectedOrder:'ferry-essence'};
@@ -53,8 +92,8 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     const s=ALCHEMY_SITES[key], p=getPosition?.();
     return Boolean(s && p && Math.hypot(s.x-p.x,s.z-p.z)<=2.35);
   };
-  const route=(key,target,caption)=>`<button class="al-primary" data-act="travel" data-site="${key}" data-target="${target}">${esc(caption || 'Walk to '+nameOfSite(key))} <svg class="al-direction" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></button>`;
-  const link=(target,title)=>`<button class="al-primary" data-page="${target}">${esc(title)} <span aria-hidden="true">→</span></button>`;
+  const route=(key,target,caption)=>`<button class="al-primary" data-act="travel" data-site="${key}" data-target="${target}">${esc(caption || 'Walk to '+nameOfSite(key))} ${folioIcon('route')}</button>`;
+  const link=(target,title)=>`<button class="al-primary" data-page="${target}">${esc(title)} ${folioIcon('arrow')}</button>`;
   function say(message) {
     clearTimeout(lastMessageTimer);
     feedback.textContent=message || '';
@@ -64,95 +103,50 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   function guide(s,player) {
     const end=s.commissions.includes('ferry-essence');
     if(end) return {title:'The order is delivered',text:'Mara has paid for the first essence. Your laboratory can now take on another investigation.',button:link('commission','Read guild orders')};
-    if(!s.documents.includes('fragrance')) return {title:'Find Elise’s field notes',text:'A botanical satchel lies at the garden. Its pages explain the chemistry behind Mara’s first order.',button:at('garden')?link('expedition','Inspect the garden satchel'):route('garden','expedition','Visit the garden')};
+    if(!s.documents.includes('fragrance')) return {title:'Find Elise’s field notes',text:'Elise left her satchel on a bench in the old gardens. Look inside for her fragrance manuscript.',button:at('garden')?link('expedition','Inspect the garden satchel'):route('garden','expedition','Visit the garden')};
     const node=studyOrder.find(id=>NODES[id]&&!player.knowledge[id]);
-    if(node) return {title:'Read the fragrance manuscript',text:`Begin with ${NODES[node].name.toLowerCase()}. The manuscript connects molecular structure to the essence Mara commissioned.`,button:`<button class="al-primary" data-act="node" data-node="${node}">Read ${esc(NODES[node].name)} →</button>`};
+    if(node) return {title:'Read the fragrance manuscript',text:`Begin with ${NODES[node].name.toLowerCase()}. Trace the structures Elise drew for Mara’s essence.`,button:`<button class="al-primary" data-act="node" data-node="${node}">Read ${esc(NODES[node].name)} ${folioIcon('arrow')}</button>`};
     const batch=s.batches.find(b=>b.process==='esterification');
     if(batch) {
-      if(!batch.characterized) return {title:'Identify the new sample',text:'Compare its structural evidence with the product in the notebook before releasing it.',button:at('lab')?'<button class="al-primary" data-act="observe">Inspect sample →</button>':route('lab','experiment','Return to the bench')};
+      if(!batch.characterized) return {title:'Identify the new sample',text:'Compare its structural evidence with the product in the notebook before releasing it.',button:at('lab')?'<button class="al-primary" data-act="observe">Inspect sample</button>':route('lab','experiment','Return to the bench')};
       if(s.inspection!==s.layoutRevision) return {title:'Pass the workshop inspection',text:'An inspector checks that safety stations are reachable and the bench is ventilated before Mara accepts a batch.',button:at('lab')?'<button class="al-primary" data-act="inspect">Inspect workshop</button>':route('lab','commission','Return for inspection')};
       return {title:'Deliver the essence',text:'Mara’s order desk accepts characterized batches with the requested identity and quantity.',button:at('perfumer')?link('commission','Present the batch'):route('perfumer','commission','Visit Mara’s desk')};
     }
     const quantities=['ethanol','acetic-acid'].filter(id=>(s.stock[id]||0)<6);
-    if(quantities.length) return {title:'Collect the two starting materials',text:'Ione sells the reagents by the millimole. Six of each is enough for the first order.',button:at('market')?link('shop','Open the reagent stall'):route('market','shop','Visit Ione’s stall')};
+    if(quantities.length) return {title:'Collect the two starting materials',text:'Ione sells the reagents by the millimole. Buy 6 mmol each of ethanol and ethanoic acid.',button:at('market')?link('shop','Open the reagent stall'):route('market','shop','Visit Ione’s stall')};
     const part=tools.find(id=>!s.stock[id]);
     if(part) return {title:'Fit out the workbench',text:'Ada’s cart supplies the stand, flask and condenser for the essence apparatus.',button:at('glass')?`<button class="al-primary" data-act="choose-merchant" data-merchant="glassblower">Browse glassware</button>`:route('glass','shop','Visit the glass cart')};
-    if(!inspectLab(s.lab).capabilities.includes('ventilation')) return {title:'Ventilate the workroom',text:'Extend the floor, then place a vent where it serves the workbench. The interior and plot share the same walls and furniture.',button:at('lab')?link('lab','Open the plot'):route('lab','lab','Visit the workshop plot')};
-    return {title:'Prepare Mara’s essence',text:'At the bench, design a reversible transformation and assemble the virtual apparatus. Record the identity of the product.',button:at('lab')?link('experiment','Open the experiment bench'):route('lab','experiment','Visit the workbench')};
+    if(!inspectLab(s.lab).capabilities.includes('ventilation')) return {title:'Ventilate the workroom',text:'Extend the floor beside the work table, then fit an extraction hood within reach.',button:at('lab')?link('lab','Open the plot'):route('lab','lab','Visit the workshop plot')};
+    return {title:'Prepare Mara’s essence',text:'Choose the reagents at the bench, fit the glassware and identify the product.',button:at('lab')?link('experiment','Open the experiment bench'):route('lab','experiment','Visit the workbench')};
   }
-  function journal(s,player) {
-    const next=guide(s,player), shared=isShared?.();
+  function updateIndexNotes(s) {
+    const shared=isShared?.();
     const members=getMembers?.() || Object.keys(s.players).map(id=>({id,name:id}));
-    return `<div class="al-journal"><div class="al-title-leaf"><img src="${folioArt}" alt="Illustrated route through the village and its valley"><div><small>Mara’s perfumery</small><h2>The essence commission</h2></div></div>
-      <section class="al-journal-leaf"><small>Next in your fieldbook</small><h3>${esc(next.title)}</h3><p>${esc(next.text)}</p><div class="al-actions">${next.button}</div>
-      <div class="al-ledger"><div><small>Standing</small><b>${esc(rankFor(player.xp))}</b></div><div><small>Experience</small><b>${player.xp} XP</b></div><div><small>Guild reputation</small><b>${player.reputation||0}</b></div></div>
-      <details class="al-files"><summary>${shared?'Shared laboratory & recovery':'Journal backups'}</summary>
+    const container=navigation.querySelector('.al-index-files');
+    const markup=`<details class="al-files"><summary>${shared?'Shared laboratory & recovery':'Journal backups'}</summary>
       ${shared&&isHost?.()?`<div class="al-grants">${members.filter(m=>m.id!==actor()).map(m=>`<label><input type="checkbox" data-change="grant" value="${esc(m.id)}"${s.grants.includes(m.id)?' checked':''}> ${esc(m.name||m.id)} may spend and build</label>`).join('')||'Invite another traveller to share the laboratory.'}</div>`:''}
       ${shared?'<p>Keep a backup before leaving. After a restart the host restores the laboratory, then returning travellers restore their own passes.</p>':''}
       <div class="al-actions">${exportSave?`<button data-act="export">${shared?(isHost?.()?'Save room backup':'Save seat pass'):'Export journal'}</button>`:''}
-      ${importSave?'<button data-act="import">Restore from file</button>':''}</div></details><details class="al-files"><summary>Safe work in the village</summary><p>Keep unknowns sealed and labelled. Read each compound’s hazards in the stockroom. Place ventilation, washing and waste facilities within reach, and leave access to safety equipment clear. A passed inspection applies to this virtual workshop only.</p><button data-page="stock">Open compound reference</button></details></section></div>`;
+      ${importSave?'<button data-act="import">Restore from file</button>':''}</div></details><details class="al-files"><summary>Safe work in the village</summary><p>Keep unknowns sealed and labelled. Read each compound’s hazards in the stockroom. Place ventilation, washing and waste facilities within reach, and leave access to safety equipment clear. A passed inspection applies to this virtual workshop only.</p><button data-act="open-reference">Open compound reference</button></details>`;
+    if(markup===lastNotes)return;
+    lastNotes=markup;
+    const expanded=[...container.querySelectorAll('details')].map(row=>row.open);
+    container.innerHTML=markup;
+    container.querySelectorAll('details').forEach((row,i)=>{row.open=Boolean(expanded[i]);});
   }
-  function expedition(s) {
-    if(!ACQUISITION[site]) site='garden';
-    const record=ACQUISITION[site], doc=MANUSCRIPTS[record.document], collected=s.discoveries.includes(site);
-    return `<section><header class="al-section-title"><div><small>Manuscripts in the world</small><h2>Field expeditions</h2></div><label class="al-control">Destination<select data-change="site">${Object.keys(ACQUISITION).map(id=>option(id,nameOfSite(id),site)).join('')}</select></label></header>
-    <div class="al-field-spread"><div class="al-field-plate">${manuscriptPlate(site)}</div>
-    <article class="al-field-entry"><small>${esc(nameOfSite(site))}</small><h3>${esc(doc?.name || 'A field discovery')}</h3><p>${esc(doc?.description)}</p>${doc?.author?`<p class="al-attribution">— ${esc(doc.author)}</p>`:''}
-    <p>${site==='cache'?'The sparring-yard prize chest opens after a successful bout. Other manuscripts can be found without fighting.':site==='ferry'?'The shipping crate is accessible when the ferry chest has been opened.':at(site)?'':'Examine the manuscript at its marked village location.'}</p>
-    <div class="al-actions">${collected?`<button class="al-primary" data-act="node" data-node="${doc.nodes[0]}">Read the manuscript</button>`:at(site)?`<button class="al-primary" data-act="discover" data-source="${site}">Collect manuscript</button>`:route(site,'expedition')}</div></article></div></section>`;
+
+  function journal(s,player) {
+    const next=guide(s,player);
+    const hasBatch=s.batches.length>0 || s.commissions.includes('ferry-essence');
+    return `<section class="al-journal">
+      <header class="al-section-title"><div><small>Mara’s perfumery</small><h2>The essence commission</h2></div></header>
+      <div class="al-journal-spread"><figure class="al-commission-scene"><img src="${hasBatch?perfumeArt:perfumeryArt}" alt="${hasBatch?'The First Ferry flacon beside its ingredients':'Mara and the traveller outside the village perfumery'}"></figure>
+      <div class="al-journal-leaf">${!s.documents.includes('fragrance')?`<blockquote class="al-mara-quote"><b>Mara</b><p>“I kept the formula. She kept the margins.”</p></blockquote>`:''}<h3>${esc(next.title)}</h3><p>${esc(next.text)}</p>
+</div></div>
+      <footer class="al-journal-foot"><div class="al-standing"><strong>${esc(rankFor(player.xp))}</strong><span>${player.xp} XP · Reputation ${player.reputation||0}</span></div>${next.button}</footer></section>`;
   }
-  function shop(s,player) {
-    const m=MERCHANTS[merchant] || Object.values(MERCHANTS)[0], present=at(m.site);
-    const rows=Object.entries(m.sells).map(([id,price])=>{
-      const qty=model.quantity[id]||((id==='ethanol'||id==='acetic-acid')?6:1);
-      return `<div class="al-trade-row"><div><strong>${esc(label(id))}</strong><small>${esc(ITEMS[id]?.description || ITEMS[id]?.kind)} · ${esc(ITEMS[id]?.unit || 'piece')}</small></div>
-        <label class="al-qty">Qty<input aria-label="${esc(label(id))} quantity" data-act="quantity" data-change="quantity" data-item="${id}" type="number" min="1" max="48" step="1" value="${qty}"></label>
-        <button data-act="buy" data-item="${id}" ${!present?'disabled':''}>Buy · ${price*qty} c</button></div>`;
-    });
-    let onward='';
-    if(m.id==='supplier' && (s.stock.ethanol||0)>=6 && (s.stock['acetic-acid']||0)>=6 && tools.some(id=>!s.stock[id])) onward=route('glass','shop','Visit Ada for apparatus');
-    if(m.id==='glassblower' && tools.every(id=>s.stock[id])) onward=route('lab','lab','Take your apparatus to the workshop');
-    const sales=Object.entries(m.buys).filter(([id])=>s.stock[id]>0).map(([id,price])=>`<button data-act="sell" data-item="${id}" ${!present?'disabled':''}>Sell 1 ${esc(label(id))} · ${price} c</button>`).join('');
-    return `<section><header class="al-section-title"><div><small>Village trade</small><h2>${esc(m.name)}</h2></div><label class="al-control">Merchant<select data-change="merchant">${Object.values(MERCHANTS).map(v=>option(v.id,v.name,m.id)).join('')}</select></label></header>
-      <div class="al-commerce-spread"><aside class="al-shop-letter">${merchantShelf(m.id)}<small>${esc(nameOfSite(m.site))}</small><p>${esc(m.description)}</p>${present?onward:route(m.site,'shop')}
-      ${m.site==='market'&&!player.haul?`<details><summary>Work for passage money</summary><p>Carry a sealed order from Ione to Mara for 10 coins.</p>${present?'<button data-act="haul" data-stage="collect">Collect parcel</button>':route('market','shop')}</details>`:''}
-      ${player.haul&&m.site==='perfumer'?`<button data-act="haul" data-stage="deliver" ${!present?'disabled':''}>Deliver carried parcel</button>`:''}</aside>
-      <div class="al-catalogue">${rows.length?`<h3>For sale</h3>${rows.join('')}`:`<h3>Labelled batches</h3><p>Submit a sample to a commission for the best price, or offer a characterized batch for ordinary trade.</p>${link('commission','Open commissions')}${s.batches.filter(b=>b.characterized).map(b=>`<div class="al-trade-row"><div><strong>${esc(label(b.target))}</strong><small>${b.amount} mmol · ${b.purity} mol%</small></div><button data-act="sell-batch" data-batch="${esc(b.id)}" ${!present?'disabled':''}>Sell · ${batchMarketPrice(b)} c</button></div>`).join('')}`}${m.id==='supplier'?`<div class="al-assay-invitation"><strong>Unlabelled consignment</strong><button data-page="analysis">Read Ione’s assay order</button></div>`:''}${sales?`<h3>From your stock</h3><div class="al-actions">${sales}</div>`:''}</div></div></section>`;
-  }
-  function orders(s) {
-    const c=COMMISSIONS[model.selectedOrder] || Object.values(COMMISSIONS)[0], done=s.commissions.includes(c.id), merchant=MERCHANTS[c.merchant];
-    const batches=s.batches.filter(b=>b.characterized);
-    const inspection=s.inspection===s.layoutRevision;
-    let action='';
-    if(!done && c.requires && !s.commissions.includes(c.requires)) action=`<button data-act="order" data-order="${c.requires}">First complete ${esc(COMMISSIONS[c.requires].name)}</button>`;
-    else if(!done && !batches.length)action=link('experiment','Design a batch');
-    else if(!done && !inspection)action=at('lab')?'<button class="al-primary" data-act="inspect">Inspect workshop</button>':route('lab','commission','Visit the plot for inspection');
-    else if(!done && !at(merchant.site))action=route(merchant.site,'commission');
-    else if(!done)action=batches.map(b=>`<button class="al-primary" data-act="deliver" data-batch="${esc(b.id)}" data-order="${c.id}">Offer ${esc(label(b.target))} · ${b.amount} mmol · ${b.purity} mol%</button>`).join('');
-    return `<section><header class="al-section-title"><div><small>Guild correspondence</small><h2>Merchant commissions</h2></div></header><div class="al-order-spread">
-    <nav aria-label="Available orders" class="al-order-index">${Object.values(COMMISSIONS).map(v=>`<button data-act="order" data-order="${v.id}" aria-pressed="${c.id===v.id}"><strong>${esc(v.name)}</strong><small>${s.commissions.includes(v.id)?'Delivered':esc(MERCHANTS[v.merchant]?.name)}</small></button>`).join('')}<button data-page="analysis"><strong>The unlabelled consignment</strong><small>Ione, chemical supplier</small></button></nav>
-    <article class="al-order"><small>${done?'Delivered':esc(merchant.name)}</small><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p>
-    <div class="al-order-terms"><strong>${esc(label(c.target))}</strong><span>${c.minimum} mmol minimum · ${c.price} coins</span></div>
-    ${action}</article></div></section>`;
-  }
-  function stock(s,player) {
-    const compound=COMPOUNDS[model.compound]||Object.values(COMPOUNDS)[0];
-    const known=Object.entries(s.stock).filter(([,n])=>n>0);
-    const samples=(getChapter?.()?.items||[]).filter(id=>['orange','lavender','vanilla'].includes(id));
-    return `<section><header class="al-section-title"><div><small>Shared holdings</small><h2>Stockroom</h2></div></header>
-    <div class="al-stock-spread"><div><h3>Materials & equipment</h3>${known.length?known.map(([id,n])=>`<div class="al-stock-row">${COMPOUNDS[id]?`<button class="al-link" data-act="compound" data-id="${id}">${esc(label(id))}</button>`:`<span>${esc(label(id))}</span>`}<strong>${n} ${esc(ITEMS[id]?.unit)}</strong>${at('lab')?`<button data-act="transfer" data-direction="withdraw" data-item="${id}">Carry 1</button>`:''}</div>`).join(''):'<p>Collect a manuscript or purchase materials to stock the laboratory.</p>'}
-    ${Object.values(player.satchel||{}).some(Boolean)?`<h3>Your satchel</h3>${Object.entries(player.satchel).filter(([,n])=>n>0).map(([id,n])=>`<div class="al-stock-row"><span>${esc(label(id))}</span><strong>${n} ${esc(ITEMS[id]?.unit)}</strong>${at('lab')?`<button data-act="transfer" data-direction="deposit" data-item="${id}">Store 1</button>`:''}</div>`).join('')}`:''}
-    ${s.batches.length?`<h3>Sealed batches</h3>${s.batches.map(b=>`<div class="al-stock-row"><span>${b.characterized?esc(label(b.target)):'Unidentified sample'} · ${b.amount} mmol</span>${b.characterized?`<button data-page="commission">Orders</button><button data-act="discard" data-batch="${esc(b.id)}">Send to waste</button>`:`<button data-act="observe">Examine</button>`}</div>`).join('')}`:''}
-    ${player.journal?.length?`<details><summary>Recorded observations</summary>${player.journal.map(j=>`<p>${esc(readable(j.process))} · ${esc(label(j.target))} · ${j.amount} mmol · ${j.purity} mol%</p>`).join('')}</details>`:''}
-    ${Object.values(s.waste||{}).some(Boolean)?`<details><summary>Waste ledger</summary>${Object.entries(s.waste).filter(([,n])=>n>0).map(([id,n])=>`<p>${esc(label(id))} · ${n} mmol</p>`).join('')}</details>`:''}
-    ${s.documents.length?`<h3>Manuscript shelf</h3>${s.documents.map(id=>`<button class="al-doc-link" data-act="node" data-node="${esc(MANUSCRIPTS[id]?.nodes[0])}">${esc(MANUSCRIPTS[id]?.name)}</button>`).join('')}`:''}
-    ${samples.length&&player.knowledge['functional-groups']?`<h3>Field specimens</h3>${samples.map(id=>`<label class="al-control">${esc(readable(id))}<select data-change="identify" data-sample="${id}"><option value="">Identify a group</option>${['alkenes','alcohols','aldehydes','ethers','phenols'].map(k=>option(k,readable(k),'')).join('')}</select></label>`).join('')}`:''}</div>
-    <article class="al-compound"><label class="al-control">Compound reference<select data-change="compound">${Object.values(COMPOUNDS).map(c=>option(c.id,c.name,compound.id)).join('')}</select></label>
-      ${molecule(compound)}<h3>${esc(compound.name)}</h3><p class="al-formula">${esc(compound.formula)} · ${esc(compound.classification)}</p><p>${esc(compound.property)}</p>
-      <details><summary>Handling & storage</summary><p>${esc([].concat(compound.hazards||[]).join('. '))} ${esc(compound.storage)}</p></details>
-      <details><summary>Structure & source records</summary><p>${esc(compound.structure)}<br>SMILES <code>${esc(compound.smiles)}</code></p>${compound.groups?.length?`<p>${esc(compound.groups.join(' · '))}</p>`:''}
-      <div class="al-reference-links">${(compound.sources||[]).map(url=>{const domain=new URL(url).hostname;return `<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${domain.includes('nist.gov')?'NIST Chemistry WebBook':domain.includes('cdc.gov')?'NIOSH Pocket Guide':domain.includes('pubchem')?'PubChem':esc(domain)}</a>`;}).join('')}</div></details></article></div></section>`;
-  }
+  function expedition(s) { return fieldExpedition(s,site,at,route); }
+  function shop(s,player) { return villageShop(s,player,merchant,model,at,route,link); }
   function render(force=false) {
     if(!dialog.open)return;
     const state=getState();
@@ -162,8 +156,12 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     revision=state.revision; lastContext=here;
     const player=playerRecord(state,actor());
     dialog.querySelector('.al-account').textContent=state.coins+' coins';
+    updateIndexNotes(state);
     dialog.dataset.page=page;
-    for(const b of dialog.querySelectorAll('.al-navigation button')) b.setAttribute('aria-current',b.dataset.page===page?'page':'false');
+    for(const b of navigation.querySelectorAll('[data-page]')) {
+      if(b.dataset.page===page)b.setAttribute('aria-current','page');
+      else b.removeAttribute('aria-current');
+    }
     if(page==='lab' && labView){labView.update();return;}
     unmountAssembly?.();unmountAssembly=null;
     labView?.dispose();labView=null;
@@ -177,12 +175,18 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       case 'codex': body.innerHTML=drawCodex(model,state,player); break;
       case 'expedition': body.innerHTML=expedition(state);break;
       case 'shop': body.innerHTML=shop(state,player);break;
-      case 'commission': body.innerHTML=orders(state);break;
-      case 'stock': body.innerHTML=stock(state,player);break;
+      case 'commission': body.innerHTML=drawOrders(model.selectedOrder,state,at,route,link);break;
+      case 'stock': body.innerHTML=drawStock(model,state,player,getChapter?.(),at,route);break;
       case 'analysis':body.innerHTML=drawAnalysis({state,actorId:actor(),at,route,model,chapter:getChapter?.()});break;
       case 'experiment': body.innerHTML=drawBench(model,state,actor(),at('lab'),route);break;
       case 'lab': {
-        if(!at('lab')) {body.innerHTML=`<div class="al-location"><small>The workshop plot</small><h2>Your laboratory</h2><p>Visit the plot to place walls and equipment, inspect the workshop or work at a bench.</p>${route('lab','lab')}</div>`;break;}
+        if(!at('lab')) {
+          const plot=ALCHEMY_SITES.lab;
+          body.innerHTML=`<section class="al-plot-page"><header class="al-section-title"><div><small>The workshop plot</small><h2>Your laboratory</h2></div></header>
+            <div class="al-plot-spread"><svg class="al-plot-map" viewBox="${chartBox}" role="img" aria-label="The workshop gate on the west side of the village">${baseChart()}<g transform="${shift(plot.x,plot.z)}"><circle r="8" fill="var(--ui-teal)" stroke="var(--ui-cream)" stroke-width="2"/><circle r="2.3" fill="var(--ui-cream)"/></g></svg>
+            <div class="al-location"><h3>Walk to the workshop gate</h3><p>The gate is west of the perfumery. Enter to build, move equipment or work at the bench.</p>${route('lab','lab')}</div></div></section>`;
+          break;
+        }
         body.innerHTML='<div class="al-lab-host"></div>';
         labView=createLabLayoutView({host:body.firstElementChild,getState,dispatch:perform,actorId:actor(),onExperiment:station=>{
           model.plan.station=station || 'field-bench'; changePage('experiment');
@@ -190,6 +194,10 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
         break;
       }
     }
+    for(const action of body.querySelectorAll('button.al-primary')){
+      action.classList.add('game-button',craftActions.has(action.dataset.act)?'game-button--craft':'game-button--primary');
+    }
+    setHeading();
     body.scrollTop=scroll;
     if(page==='analysis'){
       for(const el of body.querySelectorAll('[data-assay], input[name=assay-identity]')){
@@ -225,6 +233,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     }
   }
   function changePage(next,context={}) {
+    showContents(false);
     if(!Object.hasOwn(journals,next))next='journal';
     if(context.site && Object.hasOwn(ALCHEMY_SITES,context.site)) {
       site=context.site;
@@ -241,6 +250,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   }
   function close(notify=false) {
     if(!dialog.open)return;
+    showContents(false);
     unmountAssembly?.();unmountAssembly=null;labView?.dispose();labView=null;dialog.close();say('');
     priorFocus?.focus?.({preventScroll:true});priorFocus=null;
     if(notify)onClose?.();
@@ -280,10 +290,16 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     if(!b||b.disabled||!dialog.contains(b)||b.closest('.al-lab-host, .al-practice'))return;
     const d=b.dataset;
     if(d.page) {
+      if(d.page==='stock') model.stockLeaf=d.stockLeaf || 'shelves';
       if(b.hasAttribute('data-reset-design'))model.benchStep=0;
-      changePage(d.page);return;
+      const fromContents=navigation.contains(b);
+      changePage(d.page);
+      if(fromContents)title.focus({preventScroll:true});
+      return;
     }
     switch(d.act) {
+      case 'open-reference':model.stockLeaf='reference';changePage('stock');title.focus({preventScroll:true});break;
+      case 'contents':showContents(navigation.hidden,true);break;
       case 'close':close(true);break;
       case 'travel': {
         const target=d.target||page,ctx={site:d.site};
@@ -304,7 +320,8 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       case 'transfer':await perform({type:'transfer',direction:d.direction,item:d.item,quantity:1});break;
       case 'discard':await perform({type:'discard',batch:d.batch});break;
       case 'sell-batch':await perform({type:'sell-batch',batch:d.batch});break;
-      case 'compound':model.compound=d.id;render(true);break;
+      case 'stock-leaf':model.stockLeaf=d.leaf;render(true);body.scrollTop=0;break;
+      case 'compound':model.compound=d.id;model.stockLeaf='reference';render(true);body.scrollTop=0;break;
       case 'observe':model.benchStep=2;changePage('experiment');break;
       case 'bench-step':model.benchStep=Number(d.step);render(true);break;
       case 'assemble':if(!model.plan.parts.includes(d.part))model.plan.parts.push(d.part);render(true);break;
@@ -365,7 +382,11 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   }
   dialog.addEventListener('click',click);
   dialog.addEventListener('change',change);
-  dialog.addEventListener('cancel',e=>{e.preventDefault();close(true);});
+  dialog.addEventListener('cancel',e=>{
+    e.preventDefault();
+    if(navigation.hidden)close(true);
+    else showContents(false,true);
+  });
   return {open,close:()=>close(false),get isOpen(){return dialog.open;},update:()=>render(),
     dispose(){close(false);clearTimeout(lastMessageTimer);dialog.remove();}};
 }

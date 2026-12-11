@@ -2,9 +2,23 @@ import {COMPOUNDS, PROCESSES} from '../shared/alchemy-content.js';
 import {assessExperiment} from '../shared/alchemy-science.js';
 import {ITEMS, scienceContext} from '../shared/alchemy.js';
 import {apparatusPlate, esc, molecule, readable} from './alchemy-plates.js';
+import './alchemy-worktable.css';
 
 const pretty = (id) => ITEMS[id]?.name || COMPOUNDS[id]?.name || readable(id);
 const tools = ['stand','flask','condenser','separating-funnel','receiver'];
+const rigPlates=import.meta.glob('./art/worktable/*.webp',{query:'?url',import:'default',eager:true});
+function worktablePlate(parts,process,sample) {
+  const states=process==='separation'
+    ? [['surface',[]],['stand',['stand']],['funnel',['stand','separating-funnel']],['split',['stand','separating-funnel','receiver']]]
+    : [['surface',[]],['stand',['stand']],['flask',['stand','flask']],['reflux',['stand','flask','condenser']]];
+  const state=states.find(([,required])=>required.length===parts.length&&required.every(id=>parts.includes(id)));
+  // A plate is recorded for each supported assembly stage. Unusual arrangements
+  // still show the exact pieces on the existing annotated diagram.
+  if(!state)return apparatusPlate(parts,sample);
+  const key=state[0]+(sample&&state===states.at(-1)?'-sample':'');
+  const src=rigPlates['./art/worktable/'+key+'.webp'];
+  return `<img class="al-rig-print" src="${src}" alt="${parts.length?esc(parts.map(pretty).join(', ')+' on the workshop bench'):'The empty workshop bench'}" draggable="false">`;
+}
 export function makePlan(station='field-bench') {
   return {process:'esterification', station, inputs:[{id:'',amount:6},{id:'',amount:6}], parts:[], mode:'',batch:null};
 }
@@ -44,26 +58,31 @@ export function drawBench(model, state, actorId, atLab, route) {
   const charge = p.batch?scienceContext(state,actorId,p.station,p.batch).inventory:state.stock;
   const modes=[...new Set(Object.values(PROCESSES).map(v=>v.mode))];
   const batches=state.batches.filter(b=>!b.characterized);
+  const compactReference=matchMedia('(max-width: 760px), (max-height: 510px)').matches;
   const visibleStep=model.benchStep;
-  return `<section class="al-bench"><header class="al-section-title"><div><small>Laboratory notebook</small><h2>Experiment bench</h2></div>
+  const activeTools=proc.kind==='separation'?['stand','separating-funnel','receiver']:['stand','flask','condenser'];
+  const nextPart=activeTools.find(id=>!p.parts.includes(id));
+  const needsRoom=result.issues.some(issue=>issue.code.startsWith('facility-')||['egress','ignition'].includes(issue.code));
+  return `<section class="al-bench" data-bench-step="${visibleStep}"><header class="al-section-title"><div><small>Your laboratory</small><h2>Experiment bench</h2></div>
       <div class="al-bench-tabs">${['Design','Assemble','Observe'].map((v,i)=>`<button data-act="bench-step" data-step="${i}" aria-pressed="${visibleStep===i}">${v}</button>`).join('')}</div></header>
     ${visibleStep===0?`<div class="al-bench-spread"><div class="al-experiment-paper">
       <label class="al-control">Investigation<select data-change="process">${Object.values(PROCESSES).map(v=>`<option value="${v.id}"${v.id===proc.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
-      <h3>${esc(proc.goal || proc.name)}</h3>${diagram}
-      ${sameMolecules?`<p class="al-caption">${p.batch&&(charge.ethanol||charge['acetic-acid'])?'This model sets the remaining acid and alcohol aside and estimates two receivers for ester and water. In a real mixture those other compounds can change whether layers form.':'The molecules keep their structures as they partition between two fractions.'}</p>`:''}</div>
+      <details class="al-equation-fold"${compactReference?'':' open'}><summary>Reference structures</summary>${diagram}
+      ${sameMolecules?`<p class="al-caption">${p.batch&&(charge.ethanol||charge['acetic-acid'])?'This model sets the remaining acid and alcohol aside and estimates two receivers for ester and water. In a real mixture those other compounds can change whether layers form.':'The molecules keep their structures as they partition between two fractions.'}</p>`:''}</details></div>
       <div class="al-method"><small>Starting materials</small>${retained.length?`<label class="al-control">Charge source<select data-change="batch-feed"><option value="">Individual stock materials</option>${retained.map(b=>`<option value="${esc(b.id)}"${p.batch===b.id?' selected':''}>Whole ${esc(b.id)} · ${esc(pretty(b.target))}</option>`).join('')}</select></label>`:''}${p.inputs.map((r,i)=>`<div class="al-charge"><label class="al-control">Stock ${i+1}<select data-change="input" data-slot="${i}" ${p.batch?'disabled':''}><option value="">Choose material</option>${allCompounds.map(c=>`<option value="${c.id}"${r.id===c.id?' selected':''}>${esc(c.name)} · ${charge[c.id]||0} mmol</option>`).join('')}</select></label>
       <label class="al-control">mmol<input data-change="charge" data-slot="${i}" type="number" min="${p.batch?1:3}" max="48" step="1" value="${r.amount}" ${p.batch?'disabled':''}></label></div>`).join('')}
       <label class="al-control">Process setting<select data-change="mode"><option value="">Choose a setting</option>${modes.map(m=>`<option value="${m}"${m===p.mode?' selected':''}>${esc(readable(m))}</option>`).join('')}</select></label>
       <button class="al-primary" data-act="bench-step" data-step="1">Assemble apparatus</button></div></div>`:''}
-    ${visibleStep===1?`<div class="al-bench-spread"><div class="al-rig-stage"><div class="al-assembly-stage">${apparatusPlate(p.parts)}</div>
-      <div><strong>${p.parts.length?esc(p.parts.map(pretty).join(' · ')):'Bare work surface'}</strong>
+    ${visibleStep===1?`<div class="al-bench-spread al-work-surface"><div class="al-rig-stage"><div class="al-assembly-stage">${worktablePlate(p.parts,p.process,false)}</div>
+      <div class="al-rig-caption"><strong>${p.parts.length?esc(p.parts.map(pretty).join(' · ')):'Bare work surface'}</strong>
       ${p.parts.length?'<button class="al-link" data-act="unmount">Remove last piece</button>':''}</div></div>
-      <div class="al-method"><h3>Build the apparatus</h3><p>Mount the support first. Fit the vessel and its working attachment.</p>
-      <div class="al-tool-shelf">${tools.map(t=>`<button data-act="assemble" data-part="${t}" ${p.parts.includes(t)||!state.stock[t]?'disabled':''}>${esc(pretty(t))}<small>${p.parts.includes(t)?'Mounted':state.stock[t]?'Fit piece':'At glass cart'}</small></button>`).join('')}</div>
-      ${reasons.length?`<div class="al-bench-check"><small>Bench check</small><p>${esc(reasons[0])}</p>${reasons.length>1?`<details><summary>Other checks (${reasons.length-1})</summary><ul>${reasons.slice(1).map(msg=>`<li>${esc(msg)}</li>`).join('')}</ul></details>`:''}</div>`:'<p class="al-ok">✓ Bench ready for this virtual run.</p>'}
-      <div class="al-actions">${atLab?`<button class="al-primary" data-act="run" ${reasons.length?'disabled':''}>Run experiment</button>`:route('lab','experiment')}
-      <button data-page="lab">Adjust laboratory</button></div></div></div>`:''}
-    ${visibleStep===2?`<div class="al-bench-spread"><div class="al-rig-stage"><div class="al-assembly-stage">${apparatusPlate(p.parts,batches.length>0)}</div><strong>${batches.length?'Sample at the bench':'Observation bench'}</strong></div>
+      <div class="al-method al-bench-directions"><h3>${nextPart?'Fit the glassware':reasons.length?'Check the setup':'Ready to run'}</h3>
+      ${nextPart?`<p class="al-fit-guidance">${state.stock[nextPart]?'Fit the '+esc(pretty(nextPart).toLowerCase())+' from the tray.':'Ada sells the '+esc(pretty(nextPart).toLowerCase())+' at the glass cart.'}</p>`:''}
+      <div class="al-tool-shelf" aria-label="Glassware tray">${tools.map(t=>`<button data-act="assemble" data-part="${t}" ${p.parts.includes(t)||!state.stock[t]?'disabled':''}>${esc(pretty(t))}<small>${p.parts.includes(t)?'Mounted':state.stock[t]?'Fit piece':'At glass cart'}</small></button>`).join('')}</div>
+      ${reasons.length?`<div class="al-bench-check"><p>${esc(reasons[0])}</p>${reasons.length>1?`<details><summary>Other checks (${reasons.length-1})</summary><ul>${reasons.slice(1).map(msg=>`<li>${esc(msg)}</li>`).join('')}</ul></details>`:''}</div>`:''}
+      <div class="al-actions">${atLab?`<button class="${reasons.length?'al-run-pending':'al-primary'}" data-act="run" ${reasons.length?'disabled':''}>Run experiment</button>`:route('lab','experiment')}
+      <button class="${needsRoom?'al-primary':''}" data-page="lab">Adjust laboratory</button></div></div></div>`:''}
+    ${visibleStep===2?`<div class="al-bench-spread al-work-surface"><div class="al-rig-stage"><div class="al-assembly-stage">${worktablePlate(p.parts,p.process,batches.length>0 || retained.length>0)}</div><strong>${batches.length?'Sample at the bench':'Observation bench'}</strong></div>
       <div class="al-method">${batches.length?batches.map(batch=>`<article><small>Uncharacterized batch · ${esc(batch.id)}</small><h3>Identify the product</h3><p>${esc(batch.observation)}</p>
       <small>Reference structure from the assay</small><div class="al-analysis-sample">${molecule(COMPOUNDS[batch.target],'Assay reference structure: '+COMPOUNDS[batch.target].structure)}</div>
       ${atLab?`<div class="al-evidence">${batch.evidence.map(id=>`<button data-act="characterize" data-batch="${esc(batch.id)}" data-evidence="${id}">${esc(pretty(id))}</button>`).join('')}</div>`:route('lab','experiment')}</article>`).join(''):`<h3>${retained.length?'Characterization recorded':'No sample on the bench'}</h3>${retained.length?measuredBatch(retained.at(-1)):''}<p>${retained.length?'Deliver the labeled batch to a waiting customer, or use its entire mixture in a second investigation.':'Design a run and assemble the apparatus to collect a sample.'}</p><button class="al-primary" data-page="${state.batches.some(b=>b.characterized)?'commission':'experiment'}" data-reset-design> ${state.batches.some(b=>b.characterized)?'Open commissions':'Design an experiment'}</button>`}</div></div>`:''}

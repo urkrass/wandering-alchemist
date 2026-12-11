@@ -34,7 +34,7 @@ function glassMaterial(tint, bodyOpacity) {
   });
 }
 
-function makeStudio() {
+export function makeStudio() {
   const canvas=document.createElement('canvas'), options={antialias:true,alpha:true,powerPreference:'low-power'};
   const context=canvas.getContext('webgl2',options);
   if(!context)return null;
@@ -53,7 +53,7 @@ function makeStudio() {
   const wet=track(glassMaterial(0xc4e0d9,.56)), frost=matte(0xb0c3ac,.48);
   const iron=matte(0x415752,.48,.34),edge=matte(0x79847a,.35,.49),brass=matte(0xcfac70,.35,.50);
   const dark=matte(0x474c40),cork=matte(0x987147),clay=matte(0xb17e54),linen=matte(0xe2cfaa);
-  const timber=matte(0xa47950),green=matte(0x627265),stone=matte(0xdbd6bd);
+  const timber=matte(0xa47950),green=matte(0x627265),stone=matte(0xb8c8b8);
   function mesh(group,geo,mat,x=0,y=0,z=0){
     geometries.add(geo);const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=!mat.transparent;o.receiveShadow=!mat.transparent;group.add(o);return o;
   }
@@ -200,27 +200,30 @@ function makeStudio() {
   function backdrop(){
     const g=new T.Group();scene.add(g);scene.background=new T.Color(0xc7c8b2);
     box(g,0,-.10,0,17,.18,6.1,track(new T.MeshStandardMaterial({roughness:.8,map:wood()})));
-    box(g,0,2.4,-2.09,15,5,.22,stone);
-    // A deep window reveal has an actual view past the glass, not a flat decal.
-    const frame=matte(0x72877d),glasslight=matte(0xaeb8a2),wx=-2.93;
-    const card=document.createElement('canvas');card.width=256;card.height=192;
-    const c=card.getContext('2d');
-    const sky=c.createLinearGradient(0,0,0,192);sky.addColorStop(0,'#8ab4c1');sky.addColorStop(.62,'#e1d7bc');sky.addColorStop(1,'#d2c6a9');
-    c.fillStyle=sky;c.fillRect(0,0,256,192);
-    for(const [base,paint,shift] of [[105,'#b3c0b2',1],[120,'#96aa9c',3],[151,'#77917c',6]]){
-      c.fillStyle=paint;c.beginPath();c.moveTo(0,192);
-      for(let i=0;i<=256;i+=4)c.lineTo(i,base+Math.sin(i*.018+shift)*12+Math.sin(i*.061+shift)*3);
-      c.lineTo(256,192);c.fill();
+    // Keep the village visible through an open reveal, as at Mara’s blending bench.
+    // The houses and cypresses keep their parallax when the player turns the rig.
+    const frame=matte(0x657b6b),glasslight=matte(0xaeb8a2),wx=-2.93;
+    const left=wx-1.34,right=wx+1.34;
+    box(g,(left-9)/2,3,-2.09,left+9,8,.30,stone);
+    box(g,(right+9)/2,3,-2.09,9-right,8,.30,stone);
+    box(g,wx,.46,-2.09,2.68,1.76,.30,stone);
+    box(g,wx,5.64,-2.09,2.68,3.5,.30,stone);
+    const plaster=document.createElement('canvas');plaster.width=plaster.height=144;
+    const c=plaster.getContext('2d'),random=rng(189);
+    c.fillStyle='#ffffff';c.fillRect(0,0,144,144);
+    for(let i=0;i<2100;i++){c.fillStyle=i%2?'#586b5d08':'#b0ad820c';c.fillRect(random()*144,random()*144,1+random()*2,1+random()*1.5);}
+    const grain=new T.CanvasTexture(plaster);grain.colorSpace=T.SRGBColorSpace;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(3,2);textures.add(grain);stone.map=grain;
+    const sky=track(new T.MeshBasicMaterial({color:0xdbe9df})),hill=matte(0x93ac97),cypress=matte(0x718d77),terracotta=matte(0xb47b58),facade=matte(0xe2cda8);
+    box(g,-4.3,2,-8.7,13,9,.1,sky);
+    round(g,-5,1.10,-7.9,5.3,.85,.66,hill);
+    for(const [x,y,w,h] of [[-5.8,1.5,1.30,1.16],[-4.45,1.42,1.15,1.37],[-3.21,1.30,.9,1.06]]){
+      box(g,x,y,-6.25,w,h,.85,facade);
+      const roof=mesh(g,new T.ConeGeometry(1,.53,4),terracotta,x,y+h*.5+.20,-6.25);
+      roof.rotation.y=Math.PI/4;roof.scale.set(w*.83,1,.79);
+      box(g,x+w*.23,y+h*.5+.28,-6.25,.11,.48,.12,facade);
+      for(const offset of [-.24,.24])box(g,x+w*offset,y+.08,-5.81,.105,.21,.032,frame);
     }
-    for(const [x,y,w,h] of [[23,146,38,34],[63,136,27,21],[128,154,44,32],[186,130,29,28]]){
-      c.fillStyle='#cfbf98';c.fillRect(x,y,w,h);c.fillStyle='#a27658';c.beginPath();c.moveTo(x-4,y+2);c.lineTo(x+6,y-10);c.lineTo(x+w-3,y-12);c.lineTo(x+w+4,y);c.fill();
-      c.fillStyle='#77897b';c.fillRect(x+w*.2,y+6,4,6);c.fillRect(x+w*.68,y+6,4,6);
-    }
-    for(const [x,y,h] of [[16,172,48],[94,170,54],[102,172,42],[153,159,37],[217,163,59],[228,165,49]]){
-      c.fillStyle='#657d70';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-7,y-7,x,y-h);c.quadraticCurveTo(x+6,y-9,x,y);c.fill();
-    }
-    const view=new T.CanvasTexture(card);view.colorSpace=T.SRGBColorSpace;textures.add(view);
-    mesh(g,new T.PlaneGeometry(2.72,2.49),track(new T.MeshBasicMaterial({map:view,toneMapped:false})),wx,2.61,-1.927);
+    for(const [x,y,h] of [[-5.25,2.0,.86],[-5.47,1.81,.67],[-3.48,1.69,.75]])round(g,x,y,-5.61,.14,h,.13,cypress);
     for(const x of [wx-1.34,wx,wx+1.34]) {
       box(g,x,2.61,-1.82,.073,2.59,.14,frame);
       box(g,x+.034,2.61,-1.74,.018,2.48,.024,glasslight);
@@ -230,10 +233,10 @@ function makeStudio() {
     // Low painted wainscot and the slender cabinet jamb leave a quiet field behind the apparatus.
     box(g,0,.48,-1.91,14,1.03,.1,green);box(g,0,1.021,-1.84,14,.069,.11,frame);
     for(let i=-5;i<=5;i++)box(g,i*.79,.49,-1.84,.036,.99,.045,frame);
-    box(g,2.86,1.83,-1.875,1.81,.69,.18,green);
-    box(g,2.86,2.187,-1.817,1.88,.044,.23,timber);
-    for(const x of [2.275,2.86,3.445])for(const y of [1.675,1.992]){
-      box(g,x,y,-1.759,.555,.29,.092,frame);
+    box(g,2.98,1.09,-1.885,2.04,2.18,.20,green);
+    box(g,2.98,2.19,-1.817,2.10,.064,.26,timber);
+    for(const x of [2.32,2.98,3.64])for(const y of [.35,.87,1.39,1.91]){
+      box(g,x,y,-1.759,.622,.46,.092,frame);
       box(g,x,y+.021,-1.706,.155,.051,.016,brass);
       box(g,x,y+.023,-1.694,.113,.029,.008,linen);
       round(g,x,y-.047,-1.689,.027,.026,.027,timber);
@@ -396,7 +399,7 @@ function makeStudio() {
     for(const x of geometries)x.dispose();for(const x of materials)x.dispose();for(const x of textures)x.dispose();
     renderer.dispose();renderer.forceContextLoss();
   }
-  return {canvas:renderer.domElement,setup,tick,draw,miniature,dispose,angle:.14,pitch:.14};
+  return {canvas:renderer.domElement,scene,renderer,setup,tick,draw,miniature,dispose,angle:.14,pitch:.14};
 }
 
 export function mountAssembly(stage,{parts=[],stock={},process='esterification',running=false,sample=false,onFit}={}) {

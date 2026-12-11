@@ -1,6 +1,9 @@
 import { ASSAY_RECORD, assayEquipment, freshAssay } from '../shared/alchemy-assay.js';
 import { COMPOUNDS } from '../shared/alchemy-content.js';
 import { esc, molecule } from './alchemy-plates.js';
+import ferryView from './art/loading-ferry.webp';
+import emptyCarrier from './art/worktable/tare.webp';
+import sealedCarrier from './art/worktable/weighed.webp';
 import './alchemy-analysis.css';
 
 const title={
@@ -21,34 +24,12 @@ const desc={
 const controls=(op,text)=>`<button class="al-primary" data-act="assay" data-op="${op}">${esc(text)}</button>`;
 const station=(items,name)=>`<label class="al-control">${esc(name)}<select data-assay="fixture">${items.map(v=>`<option value="${esc(v.id)}">Column ${v.x+1} · Row ${v.y+1}</option>`).join('')}</select></label>`;
 
-function vial(x,y,empty=false){
-  return `<g transform="translate(${x},${y})">
-    <path d="M-10 -53h20v12c0 5 9 8 9 15V1c0 4-3 6-8 6h-22c-5 0-8-2-8-6v-27c0-7 9-10 9-15z" fill="#ede8ce" stroke="#45655d" stroke-width="2"/>
-    ${empty?'':'<path d="M-17 -17q10-3 18 0t16 0V1q0 4-6 4h-22q-6 0-6-4z" fill="#c0cdbc"/>'}
-    <path d="M-11 -58h22v7h-22z" fill="#9b704c" stroke="#5c5548"/>
-    <path d="M-15 -12h30v11h-30z" fill="#f8eac9"/><text x="0" y="-4" text-anchor="middle" font-size="8" fill="#3a554c">${empty?'TARE':'F-17'}</text>
-  </g>`;
-}
 function plate(stage){
-  const empty=['quarantined','tared'].includes(stage);
-  if(['quarantined','tared','weighed','identified'].includes(stage))return `<svg viewBox="0 0 480 220" role="img" aria-label="Brass instrument balance with ${empty?'the matched empty carrier':'the sealed analytical bottle'}">
-    <ellipse cx="229" cy="205" rx="169" ry="7" fill="#764c34" opacity=".12"/>
-    <g stroke="#4a6259" stroke-linejoin="round"><path d="m141 187 123-4 26 10-5 8-153 2-9-6z" fill="#597065"/>
-    <path d="m200 177 1-125 11-9 7 139" fill="#b29259"/><path d="M199 47q7-21 17-4l-2 12-8 8-9-6z" fill="#b79357"/>
-    <path d="m72 65 132-17 137 15-2 7-134-11-133 14z" fill="#d1b16c"/>
-    <path d="m75 70-38 92m38-92 38 92m226-94-38 94m38-94 38 94" fill="none" stroke-width="1.7"/>
-    <path d="M34 161h82q-4 13-41 13t-41-13zm265 0h81q-4 13-40 13t-41-13z" fill="#bc965b"/>
-    <path d="m194 180 23-1 12 8-43 1z" fill="#b29155"/></g>
-    ${vial(76,153,empty)}<g fill="#97754b" stroke="#615d42"><path d="M320 157v-22h11v-3h10v3h9v22z"/><path d="M350 157v-15h7v-4h5v4h5v15z"/></g>
-    <path d="m204 55 1 44 5-45" fill="#405f55"/><path d="M193 100q14 5 27-1" fill="none" stroke="#998965"/><path d="M205 101v4" stroke="#826d4d"/></svg>`;
-  return `<svg viewBox="0 0 480 220" role="img" aria-label="Neri’s sealed wooden transit case tagged F-17">
-    <ellipse cx="242" cy="196" rx="151" ry="9" fill="#70533f" opacity=".15"/>
-    <g stroke="#675643" stroke-width="2" stroke-linejoin="round"><path d="m104 91 166-36 101 34-165 41z" fill="#c19c66"/>
-    <path d="m104 91 102 39v65l-103-42z" fill="#a9855b"/><path d="m206 130 165-41-2 68-163 38z" fill="#b59362"/>
-    <path d="m102 100 104 38 164-41m-164 73 164-37m-250-15 70 26" fill="none" opacity=".6"/>
-    <path d="m134 83 103 38v68l12-4v-67L146 80zm85-17 101 35v66l13-3v-66L229 64z" fill="#587065"/>
-    <path d="m234 137 17-4v17l-8 9-9-6z" fill="#bc9457"/></g>
-    <g transform="translate(254 107) rotate(-12)"><path d="m0 0 22 4 38 0 1 27-51-2-10-14z" fill="#f3e6c4" stroke="#ab9673"/><circle cx="7" cy="11" r="2" fill="#645841"/><text x="33" y="19" font-size="15" text-anchor="middle" fill="#4c665d">F-17</text></g></svg>`;
+  const atBalance=['quarantined','tared','weighed','identified'].includes(stage);
+  const showEmpty=stage==='quarantined';
+  const src=atBalance?(showEmpty?emptyCarrier:sealedCarrier):ferryView;
+  const caption=atBalance?(showEmpty?'Matched empty carrier':'Sealed consignment'):'Neri’s ferry landing';
+  return `<figure class="al-assay-plate"><img src="${src}" alt="${atBalance?caption+' on the workshop balance':'The ferry dock where the transit case came ashore'}" draggable="false"><figcaption>${caption}</figcaption></figure>`;
 }
 // A schematic trace, intentionally sparse. Axis runs from high to low wavenumber, with
 // absorption downwards for transmittance. No borrowed spectrum is displayed as measured data.
@@ -83,7 +64,7 @@ export function drawAnalysis({state,actorId,at,route,chapter}){
       <fieldset><legend>Assign the manifest entry</legend>${candidates()}</fieldset>${controls('assign','Sign assay')}`;
   }else panel=stage==='identified'?controls('release','Release identified bottle'):controls('deliver','Deliver bottle & signed report');
   return `<section class="al-assay"><header class="al-section-title"><div><small>Ione’s analytical commission · Lot F-17</small><h2>The unlabelled consignment</h2></div></header>
-    <div class="al-assay-spread"><div class="al-assay-visual">${plate(stage)}
+    <div class="al-assay-spread"><div class="al-assay-visual" data-results="${sealed}">${plate(stage)}
     ${sealed?strip():''}${['tared','weighed','identified','released','delivered'].includes(stage)?`<dl><div><dt>Tare</dt><dd>18.620 g</dd></div><div><dt>Gross</dt><dd>${sealed?'19.501 g':'—'}</dd></div><div><dt>Manifest</dt><dd>10.0 mmol</dd></div></dl>`:''}</div>
     <div class="al-assay-action"><h3>${title[stage]}</h3><p>${desc[stage]}</p>${panel}</div></div></section>`;
 }

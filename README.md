@@ -22,7 +22,7 @@ Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring 
 
 ## The alchemical workshop
 
-Choose **Open the alchemical journal** on the title screen, or press **C** in the village. The journal starts with Elise’s missing ester leaf. Its next-step button leads your traveller to the satchel, and the flask button in the HUD reopens the journal at any time. The same journey works in the offline edition.
+Choose the journal at the lower right of the title screen. In the village, open **Folio → Alchemical journal** or press **C**. The first entry leads your traveller to the satchel containing Elise’s missing ester leaf. The same journey works in the offline edition.
 
 A manuscript goes on the workshop shelf. Each reader studies its prerequisites and can annotate molecular drawings, compare evidence or use the technique at a bench to demonstrate personal mastery. Trade with Ione and Ada, extend a floor, fit out your room and inspect the apparatus before producing a batch for Mara. A later order can take a whole characterized batch as its feed. Building, equipment, materials and compensation use one workshop ledger.
 

@@ -5,7 +5,7 @@
   inset: 0;
   background: rgb(24 45 46 / 15%);
 }
-.wa-chapter {
+.wa-chapter, .alchemy-desk[open], .al-practice-panel[open] {
   --wa-primary: var(--ui-teal);
   --wa-on-primary: var(--ui-cream);
   --wa-selected: var(--ui-teal-soft);
@@ -384,7 +384,7 @@
   .wa-workbench .wa-receiver { min-height: 305px; }
 }
 @media (max-width: 580px) {
-  .wa-chapter { --wa-gutter: 14px; width: auto; height: min(640px, var(--wa-height)); border-radius: 20px; }
+  .wa-chapter, .alchemy-desk[open], .al-practice-panel[open] { --wa-gutter: 14px; width: auto; height: min(640px, var(--wa-height)); border-radius: 20px; }
   .wa-chapter .wa-exit { top: 11px; right: 8px; }
   .wa-leaf-head { padding-top: 13px; }
   .wa-copy { padding-block: 10px; }
@@ -402,7 +402,7 @@
   .wa-action-buttons > .wa-action:only-child { width: 100%; }
 }
 @media (max-width: 580px), (max-width: 1100px) and (max-height: 620px) {
-  .wa-chapter { --wa-top: max(10px, env(safe-area-inset-top)); --wa-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .wa-chapter, .alchemy-desk[open], .al-practice-panel[open] { --wa-top: max(10px, env(safe-area-inset-top)); --wa-bottom: max(10px, env(safe-area-inset-bottom)); }
   #play:has(.wa-chapter:not([hidden])) .hud-tools { visibility: hidden; }
 }
 @media (max-width: 480px) {

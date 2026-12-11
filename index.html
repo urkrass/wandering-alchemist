@@ -50,12 +50,11 @@
     <div class="cover-copy">
       <p class="chapter-meta"><span>Chapter 1</span><span><i data-icon="people"></i> 1–4 players</span></p>
       <h1 id="chapter-title"><span>The Last</span> <span>Perfumer</span></h1>
-      <p class="cover-intro">Follow Elise’s notes through the village. Recreate her perfume with Mara, then take commissions in a workshop of your own.</p>
+      <p class="cover-intro">Help Mara recreate her sister’s perfume. Gather orange peel, lavender and vanilla, then meet her at the blending bench.</p>
       <div class="cover-actions">
         <button id="solo" type="button" class="game-button game-button--primary">Begin the chapter <i data-icon="next"></i></button>
         <button id="coop" type="button" class="game-button game-button--secondary">Play with friends <i data-icon="people"></i></button>
       </div>
-      <button type="button" class="cover-journal" id="title-alchemy">Open the alchemical journal <i data-icon="next"></i></button>
       <p id="boot-status" role="status"></p>
     </div>
   </section>
@@ -64,10 +63,13 @@
       <span class="traveller-portrait"><img id="equipped-portrait" alt="" width="48" height="48"></span>
       <span class="wardrobe-entry"><strong>Choose your traveller</strong><span id="equipped-name">Wayfarer</span></span><i data-icon="chevron"></i>
     </button>
-    <button id="preview-toggle" type="button" class="cover-tool" aria-label="Pause village preview" aria-pressed="false" hidden>
-      <svg class="preview-pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg>
-      <svg class="preview-resume" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg>
-    </button>
+    <div class="cover-footer-tools">
+      <button type="button" id="title-alchemy" class="cover-tool" aria-label="Open the alchemical journal" title="Open the alchemical journal"><i data-icon="book"></i><span><span class="journal-qualifier">Alchemical </span>journal</span></button>
+      <button id="preview-toggle" type="button" class="cover-tool" aria-label="Pause village preview" aria-pressed="false" hidden>
+        <svg class="preview-pause" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg>
+        <svg class="preview-resume" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 10 7-10 7z"/></svg>
+      </button>
+    </div>
   </footer>
 </main>
 <section id="play" hidden aria-label="The Last Perfumer game">
@@ -81,7 +83,6 @@
     <div class="hud-tools">
       <button id="map-btn" title="Village map (M)" aria-label="Village map"><i data-icon="map"></i><span>Map</span></button>
       <button id="journal-btn" title="Field folio (J)" aria-label="Field folio"><i data-icon="book"></i><span>Folio</span></button>
-      <button id="alchemy-btn" title="Alchemical journal (C)" aria-label="Alchemical journal" aria-keyshortcuts="C" hidden><i data-icon="imprint"></i><span>Alchemy</span></button>
       <button id="inventory-btn" title="Inventory (I)" aria-label="Inventory" aria-keyshortcuts="I" hidden><i data-icon="pack"></i><span>Pack</span></button>
       <button id="settings-btn" title="Sound and session" aria-label="Sound and session"><i data-icon="settings"></i></button>
     </div>

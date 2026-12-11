@@ -123,7 +123,7 @@ export function createLabScene({host,appearance,onProject,onArrive,onFrame}) {
   }
   function updateCamera(){
     if(!lab)return;
-    const center=new T.Vector3((lab.width-1)*CELL*.5,.32,(lab.height-1)*CELL*.5);
+    const center=new T.Vector3((lab.width-1)*CELL*.5,.90,(lab.height-1)*CELL*.5);
     const aspect=width/height,co=Math.abs(Math.cos(angle)),si=Math.abs(Math.sin(angle));
     // Fit all four corners at this angle. Reserve a small margin for eaves.
     const boardWidth=lab.width*CELL*co+lab.height*CELL*si;

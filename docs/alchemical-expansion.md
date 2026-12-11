@@ -2,7 +2,7 @@
 
 [Playthrough, screenshots and measured performance](alchemy-qa.md) · [First commission film](media/alchemy-commission.mp4) · [Shared building film](media/alchemy-coop.mp4)
 
-Mara buys a characterized sample from the village laboratory. Her order ties the new field notebook, supply shops, study, construction and quantitative chemistry into one playable expedition. Open the alchemical journal from the title, press C in the village or select a lettered stop on the map. Village travel uses the same character, terrain and time as First Ferry. Near a counter, E opens that particular merchant or station.
+Mara buys a characterized sample from the village laboratory. Her order ties the new field notebook, supply shops, study, construction and quantitative chemistry into one playable expedition. Open the journal at the lower right of the title screen. In the village, choose **Folio → Alchemical journal**, press **C** or select a lettered stop on the map. Village travel uses the same character, terrain and time as First Ferry. Near a counter, E opens that particular merchant or station.
 
 ## From a blank journal to a commission
 

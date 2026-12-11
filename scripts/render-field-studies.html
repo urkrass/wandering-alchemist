@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Village journal studies</title>
+<style>html,body{margin:0}canvas{display:block;width:680px;height:510px}</style>
+<canvas aria-label="Field study"></canvas>
+<script type="module">
+// Journal close-ups use the same cast, counters, ground, roofs and sunlight as the RPG.
+// Render capture(name) under Vite to update the corresponding still.
+import * as THREE from 'three';
+import {createWorld} from '../game/world.js';
+import {newActor} from '../game/presentation.js';
+import {Atelier} from '../game/art/atelier.js';
+import {guildFurnishings} from '../game/art/alchemy-furniture.js';
+import {guildCast} from '../game/guild-cast.js';
+import {villageFurnishings, ALCHEMY_SITES} from '../shared/alchemy-sites.js';
+import {prizeCache, sparringBell} from '../game/art/sparring-objects.js';
+import {yard} from '../shared/combat.js';
+
+const canvas = document.querySelector('canvas');
+const world = createWorld(canvas,{bake:true});
+await world.ready;
+const {scene,renderer} = world;
+renderer.setPixelRatio(1);
+renderer.setSize(840,630,false);
+const matte = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,side:THREE.DoubleSide});
+const metal = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.25,side:THREE.DoubleSide});
+const furniture = new Atelier({matte,metal});
+for (const site of villageFurnishings) furniture.frameAt(site.x,0,site.propZ,0,()=>guildFurnishings[site.id](furniture));
+furniture.bake(scene);
+const cache = prizeCache();
+cache.position.set(yard.cache.x,0,yard.cache.z);
+cache.rotation.y=.31;
+scene.add(cache);
+cache.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+const bell=sparringBell().root;
+bell.position.set(yard.bell.x,0,yard.bell.z);scene.add(bell);
+for (const [i,spec] of guildCast.entries()) {
+  const site=ALCHEMY_SITES[spec.site],actor=await newActor('traveller',7+i,spec.appearance);
+  actor.root.position.set(site.x+(spec.x||0),0,site.propZ-.65);
+  actor.root.rotation.y=spec.facing;
+  scene.add(actor.root);
+  actor.update(.45,'idle',0);
+}
+const sun=scene.children.find(o=>o.isDirectionalLight&&o.castShadow);
+scene.traverse(o=>{if(o.isLight)o.layers.enableAll()});
+const fill = new THREE.DirectionalLight(0xffe4ba,.76);
+scene.add(fill,fill.target);fill.layers.enableAll();
+world.update(.3,0,{x:0,z:0},{});
+const shots = {
+  market: {target:[4.13,1.16,5.45],eye:[.80,1.33,3.55],height:1.83},
+  glass: {target:[12.68,1.15,3.50],eye:[1.52,1.92,2.60],height:1.82},
+  library: {target:[-1.67,1.13,-14.93],eye:[.90,.92,3.17],height:1.93},
+  garden: {target:[6.29,.38,-13.50],eye:[.91,1.13,2.20],height:1.22},
+  ferry: {target:[-5.50,.34,-9.75],eye:[.82,.97,2],height:1.20},
+  cache: {target:[yard.cache.x,.44,yard.cache.z],eye:[.36,1.21,2.50],height:1.12}
+};
+window.capture=(name,options={})=>{
+  const shot={...shots[name],...options}, center=new THREE.Vector3(...shot.target),height=shot.height;
+  const half=height/2,cam=new THREE.OrthographicCamera(-half*4/3,half*4/3,half,-half,.02,95);
+  cam.layers.enableAll();cam.position.copy(center).add(new THREE.Vector3(...shot.eye));cam.lookAt(center);
+  fill.target.position.copy(center);fill.position.copy(cam.position);
+  sun.target.position.copy(center);sun.position.copy(center).add(new THREE.Vector3(-13,19,15));
+  Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:52});
+  sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;
+  renderer.render(scene,cam);
+  return canvas.toDataURL('image/webp',.90);
+};
+document.body.dataset.ready='yes';
+</script>

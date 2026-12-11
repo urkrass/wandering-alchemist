@@ -1,6 +1,7 @@
 import { NODES } from '../shared/alchemy-content.js'
 import { EXERCISES, evaluatePractice } from '../shared/alchemy-practice.js'
 import { esc, molecule } from './alchemy-plates.js'
+import { icon } from './quest-plates.js'
 import './alchemy-practice.css'
 
 const drafts = new WeakMap()
@@ -25,13 +26,13 @@ export function drawPractice(nodeId, status) {
   if (!Object.hasOwn(EXERCISES,nodeId) || !['studied','mastered'].includes(status)) return ''
   const task=EXERCISES[nodeId], name=NODES[nodeId].name
   return `<section class="al-practice" data-exercise="${esc(nodeId)}">
-    <button type="button" class="al-practice-open">${status==='mastered'?'Revisit the field plate':'Annotate a field plate'}</button>
+    <button type="button" class="al-practice-open game-button game-button--primary">${status==='mastered'?'Revisit the field plate':'Annotate a field plate'}</button>
     <dialog class="al-practice-panel" aria-label="${esc(name + ' field plate')}"><div class="al-practice-inner">
-      <header><div><small>Field exercise</small><h3>${esc(name)}</h3></div><button class="al-practice-close" aria-label="Return to the Codex" type="button">×</button></header>
+      <header><div><small>Field exercise</small><h3>${esc(name)}</h3></div><button class="al-practice-close game-button game-button--quiet game-button--icon" aria-label="Return to the Codex" type="button">${icon('close')}</button></header>
       <p class="al-practice-prompt">${esc(task.prompt)}</p>
       <div class="al-practice-gallery" data-count="${task.plates.length}">${task.plates.map(p=>plateMarkup(p,task.plates.length)).join('')}</div>
       <footer><p class="al-practice-message" aria-live="polite"></p>
-      <button type="button" class="al-practice-submit">${status==='mastered'?'Check annotation':'Record observation'}</button></footer>
+      <button type="button" class="al-practice-submit game-button game-button--craft">${status==='mastered'?'Check annotation':'Record observation'}</button></footer>
     </div></dialog></section>`
 }
 
