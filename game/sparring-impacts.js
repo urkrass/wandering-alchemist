@@ -20,7 +20,7 @@ function markerPicture(count){
   return canvas;
 }
 
-export function createHitEffects(world,parent){
+export function createHitEffects(world,parent,particles){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const right=new T.Vector3(),up=new T.Vector3(),front=new T.Vector3(),anchor=new T.Vector3();
   const points=Array.from({length:4},()=>new T.Vector3());
@@ -36,6 +36,7 @@ export function createHitEffects(world,parent){
   mesh.renderOrder=7;mesh.frustumCulled=false;mesh.visible=false;layer.add(mesh);
   const paints=[],markers=[];
   const pictures=new Map(),markedTargets=new Set();
+  const contacts=particles?new Map():null;
   let vertices=0,visibleMarkers=0;
 
   function pictureFor(count){
@@ -116,9 +117,10 @@ export function createHitEffects(world,parent){
       triangle(a,b,c,color,opacity);triangle(a,c,d,color,opacity);
     }
   }
-  function staff(t,travel,finisher,turn){
+  function staff(t,travel,finisher,turn,burst){
     const fade=(1-t)**1.6,reach=finisher?1.23:1;
     sweep(.17*turn*travel,.04,-.08*turn,.87*reach*(1+.26*travel),.12*turn,.046,ivory,fade*.84);
+    if(burst)return;
     for(let i=0;i<7;i++){
       const angle=(i%2?Math.PI:0)+.38+(i-3)*.37;
       const gap=(.12+(i%3)*.11+travel*(.23+(i%4)*.15))*reach;
@@ -126,11 +128,12 @@ export function createHitEffects(world,parent){
       splinter(x,y,turn>0?angle:Math.PI-angle,(.10+(i%3)*.075)*reach,.034,i%3===0?ivory:i%3===1?straw:wood,fade);
     }
   }
-  function blade(t,travel,step,turn){
+  function blade(t,travel,step,turn,burst){
     const fade=(1-t)**1.8,angle=(step===0?-.79:step===1?.85:.15)*turn;
     const span=(step===2?1.49:1.20)*(1+.20*travel);
     sweep(.09*turn*travel,.045,angle,span,.14*turn,.068,mint,fade*.96);
     sweep(.09*turn*travel,.071,angle,span*.90,.13*turn,.026,cream,fade*.94);
+    if(burst)return;
     sweep(-.068*turn,-.155,angle,span*.68,.087*turn,.025,copper,fade*.92);
     for(let i=0;i<5;i++){
       const a=angle+Math.PI*.54+i*.69,gap=.23+travel*(.29+(i%3)*.15);
@@ -158,8 +161,24 @@ export function createHitEffects(world,parent){
     }
   }
 
+  function playContact(event,ground,age){
+    if(!contacts)return false;
+    const {at,weapon,step,fighter,target,x,z,facing,kind}=event;
+    const key=fighter+':'+at+':'+target;
+    if(!contacts.has(key)){
+      const heavy=weapon==='maul';
+      const advance=heavy?.21:.63;
+      const height=heavy?.16:.79;
+      const scale=kind==='splash'?.63:step===3?1.15:1;
+      const played=age<=225&&particles.play(weapon,x+front.x*advance,ground+height,z+front.z*advance,{facing,scale});
+      contacts.set(key,{at,played});
+    }
+    return contacts.get(key).played;
+  }
+
   return {update(state,now,fighter){
     vertices=0;
+    if(contacts?.size)for(const [key,{at}] of contacts)if(now-at>=520)contacts.delete(key);
     for(let i=(state.impacts?.length??0)-1,visible=0;i>=0&&visible<impactCount;i--){
       const event=state.impacts[i],splash=event.kind==='splash';
       const age=now-event.at,duration=lifetime[splash?'splash':event.weapon];
@@ -173,10 +192,11 @@ export function createHitEffects(world,parent){
       const t=age/duration,travel=reduce.matches?.23:1-(1-t)**2;
       const ground=world.groundAt(event.x,event.z);
       const turn=(Math.sin(event.facing)*right.x+Math.cos(event.facing)*right.z>=0?1:-1);
-      if(event.weapon==='maul'){maul(event,ground,t,travel,splash);continue;}
+      const burst=playContact(event,ground,age);
+      if(event.weapon==='maul'){if(!burst)maul(event,ground,t,travel,splash);continue;}
       at(event.x,ground+.79,event.z,.63);
-      if(event.weapon==='staff')staff(t,travel,event.step===2,event.step===1?-turn:turn);
-      else blade(t,travel,event.step,turn);
+      if(event.weapon==='staff')staff(t,travel,event.step===2,event.step===1?-turn:turn,burst);
+      else blade(t,travel,event.step,turn,burst);
     }
     mesh.visible=!world.compatibility&&vertices>0;
     if(mesh.visible){

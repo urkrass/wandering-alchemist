@@ -3,6 +3,7 @@ import {yard,attackSpec,sentries} from '../shared/combat.js';
 import {sparringBell,prizeCache,trainingSentry,releaseModel} from './art/sparring-objects.js';
 import {characterFrame} from './wardrobe-raster.js';
 import {createHitEffects} from './sparring-impacts.js';
+import {createYardParticles} from './yard-particles.js';
 
 const tau=Math.PI*2,clay=0xaf5637,glint=0xffd198;
 const impactLife=330;
@@ -128,7 +129,9 @@ export function assembleSparringYard(world){
   const actors=new Map(),trails=new Map(),impacts=new Map();
   let time=0,phase='idle',ringTime=-Infinity;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const hitEffects=createHitEffects(world,marks);
+  const particles=createYardParticles(world);
+  const hitEffects=createHitEffects(world,marks,particles);
+  let preload=true;
 
   function addEnemy(enemy){
     const model=trainingSentry(enemy.kind),spec=sentries[enemy.kind];
@@ -239,10 +242,12 @@ export function assembleSparringYard(world){
   if(world.compatibility)world.setSparringLayer(drawStatic);
 
   function update(state,id,player,roomPlayers,now,seconds){
-    time=now;group.visible=Math.hypot(player.x-yard.x,player.z-yard.z)<19;
+    const distance=Math.hypot(player.x-yard.x,player.z-yard.z);
+    time=now;group.visible=distance<19;
     if(state.phase==='fighting'&&phase!=='fighting')ringTime=now;
     phase=state.phase;
     if(!group.visible)return;
+    if(preload&&distance<5.5){preload=false;particles?.prepare();}
     hitEffects.update(state,now,id);
     if(!reduce.matches){const elapsed=(now-ringTime)*.001;bellCup.rotation.z=elapsed<1.35?.34*Math.sin(elapsed*24)*(1-elapsed/1.35):0;}
     cache.visible=Boolean(state.fighters[id]?.pack.reward);
@@ -301,11 +306,15 @@ export function assembleSparringYard(world){
       ring.removeFromParent();disposeWashes(ring);impacts.delete(key);
     }
   }
-  return {update,dispose(){
+  return {update,drawParticles:dt=>particles?.draw(dt),collectPrize(){
+    const {x,z}=yard.cache;
+    particles?.play('reward',x,world.groundAt(x,z)+.65,z,{maxAge:1000});
+  },dispose(){
     if(world.compatibility)world.setSparringLayer(null);
     for(const [key,view] of actors)removeEnemy(key,view);
     for(const key of trails.keys())removeTrail(key);
     hitEffects.dispose();
+    particles?.dispose();
     disposeWashes(marks);releaseModel(models);if(stones)disposeWashes(stones);group.removeFromParent();
   }};
 }

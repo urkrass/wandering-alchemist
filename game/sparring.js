@@ -79,7 +79,7 @@ export function createSparring({world,player,play,hud,status,session,restore,clo
       if(result.notice)notify(result.notice);
       if(type==='salve')effect('glass');
       if(type==='ring'){effect('latch');notify('Strike again as the blow lands to link up to four hits. Dodge out of the clay mark.');}
-      if(type==='loot')effect('discovery');
+      if(type==='loot'){effect('discovery');view.collectPrize();}
     }
     refreshPack();
   }
@@ -157,7 +157,7 @@ export function createSparring({world,player,play,hud,status,session,restore,clo
     return playerInBout(state,actorId)&&strike&&clock()<strike.hitAt+145?strike.facing:null;
   }
   return {
-    perform,opportunity,tick,pose,facingFor,showPack,updateSnapshot,
+    perform,opportunity,tick,pose,facingFor,showPack,updateSnapshot,drawParticles:view.drawParticles,
     get engaged(){return engaged();},
     get hideMap(){return engaged()||rewardNearby();},
     get dash(){return dash&&clock()<dash.until?dash:null;},

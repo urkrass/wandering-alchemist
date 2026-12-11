@@ -543,7 +543,14 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter,Boolean(desk?.isOpen&&Math.hypot(player.x+13,player.z-7.4)<2.35));hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){guildLandmarks?.update?.(dt,player);world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
+    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){
+      guildLandmarks?.update?.(dt,player);
+      world.update(dt,elapsed,player,chapter);
+      updateInteractionPrompt();
+      world.render();
+      combat?.drawParticles(dt);
+      pocket.frame(player,world.camera,dt);
+    }
   }
   let lastPacket='';
   world.update(0,0,player,chapter);
