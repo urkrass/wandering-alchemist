@@ -172,6 +172,7 @@ def run(browser, url, mode, weapon, args):
             prize.click()
             page.wait_for_function('window.alchemistParticleStats?.reward > 0')
             page.wait_for_timeout(1300)
+            page.wait_for_function('window.alchemistParticleStats?.active === 0')
             result = summarize(page.evaluate('particleProbe.end()'))
             assert result['after']['reward'] - result['before']['reward'] == 1, result
             assert result['after']['draws'] > result['before']['draws'], result

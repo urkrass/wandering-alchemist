@@ -307,8 +307,12 @@ export function assembleSparringYard(world){
     }
   }
   return {update,drawParticles:dt=>particles?.draw(dt),collectPrize(){
+    if(!particles)return;
     const {x,z}=yard.cache;
-    particles?.play('reward',x,world.groundAt(x,z)+.65,z,{maxAge:1000});
+    const camera=world.camera.matrixWorld.elements,depth=.78;
+    // Pull the burst forward in depth so a traveller at the latch does not cover it.
+    particles.play('reward',x+camera[8]*depth,world.groundAt(x,z)+.86+camera[9]*depth,
+      z+camera[10]*depth,{scale:1.28,maxAge:1000});
   },dispose(){
     if(world.compatibility)world.setSparringLayer(null);
     for(const [key,view] of actors)removeEnemy(key,view);
