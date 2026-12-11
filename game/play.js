@@ -74,8 +74,6 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   let desk=null,deskLoad=null,arrival=null,openTicket=0;
   const workshopSound=guildSound(sound);
   const guildLandmarks=hasAlchemy?attachAlchemyLandmarks(world):null;
-  const deskButton=$('#alchemy-btn');
-  deskButton.hidden=!hasAlchemy;
   const status=!session||snapshot?.combat?.version===1?mountCharacterStatus(hud):null;
   function refreshPortrait(){
     if(!status)return;
@@ -208,7 +206,6 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(!dead){deskLoad=null;closeAlchemy();toast('The alchemical journal could not open. Please try again.');console.error(error);}
     }
   }
-  deskButton.addEventListener('click',()=>openAlchemy(),wiring);
   async function openBench(){
     if(benchLoading||dead)return;
     benchLoading=true;
@@ -227,7 +224,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   }
   const pocket=createPocketMap({hud,onFullMap:onMap});
   const folio=createChapter({
-    onTrack:pocket.track,onWalk:visitQuestSite,
+    onTrack:pocket.track,onWalk:visitQuestSite,onAlchemy:hasAlchemy?openAlchemy:null,
     mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id),enable3d:!world.compatibility
   });
@@ -399,14 +396,16 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(hasAlchemy)session.send('sync',{});
   }
   function keydown(e){
-    if(desk?.isOpen){
-      if(e.code==='Escape'&&!e.defaultPrevented){e.preventDefault();closeAlchemy();}
-      return;
-    }
+    // The native dialog handles Escape on its topmost leaf (exercise, contents, journal).
+    if(desk?.isOpen)return;
     if(isModal())return;
     if(physical?.isOpen){if(e.code==='Escape'){e.preventDefault();physical.hide();canvas.focus();}return;}
     if(e.altKey||e.metaKey||e.ctrlKey)return;
-    if(folio.isOpen){if(e.code==='Escape'||(e.code==='KeyJ'&&!e.repeat)){e.preventDefault();folio.close();canvas.focus();}return;}
+    if(folio.isOpen){
+      if(e.code==='KeyC'&&!e.repeat&&hasAlchemy){e.preventDefault();openAlchemy();}
+      else if(e.code==='Escape'||(e.code==='KeyJ'&&!e.repeat)){e.preventDefault();folio.close();canvas.focus();}
+      return;
+    }
     if(disconnected)return;
     if(controlKeys.has(e.code)){e.preventDefault();keys.add(e.code);route=[];approach=null;return;}
     if(e.repeat)return;
@@ -563,7 +562,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
       delete play.dataset.touchGuide;
-      deskButton.hidden=true;workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
+      workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
       combat?.dispose();status?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };

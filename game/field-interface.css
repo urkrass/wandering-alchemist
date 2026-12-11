@@ -146,10 +146,6 @@
   .hud-tools button,#objective-action,#interact :is(kbd,.interaction-touch){transition:none}
 }
 
-@media(max-width:700px){
-  .hud-tools:has(#alchemy-btn:not([hidden])){display:grid;grid-template-columns:repeat(3,44px)}
-  .hud-tools:has(#alchemy-btn:not([hidden])) #alchemy-btn{grid-column:3;grid-row:1}
-}
 #play[data-alchemy-open] #hud{visibility:hidden}
 #play[data-alchemy-open] #hud button{pointer-events:none}
 .al-guild-voice{

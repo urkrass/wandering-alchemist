@@ -72,7 +72,7 @@ const say=(who,id)=>`<blockquote class="wa-speech"><b>${who}</b><span>“${voice
 const pin=str=>`<p class="wa-pencilled">${str}</p>`;
 const line=str=>`<p class="wa-instruction">${str}</p>`;
 const ticket=(text,kind='')=>`<div class="wa-ticket ${kind}">${icon(kind==='wa-success'?'check':'info')}<span>${text}</span></div>`;
-export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null,onGuide=()=>{},enable3d=true}) {
+export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=null,onTrack=null,onWalk=null,onAlchemy=null,onGuide=()=>{},enable3d=true}) {
   const frame=document.createElement('section');
   frame.className='wa-chapter';
   frame.setAttribute('role','dialog');
@@ -226,6 +226,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       content=`<div class="wa-map-opening">${villageDetail(focus)}<div><h3>The village route</h3>${line(next?.task||objective(c))}</div></div>`;
       if(next&&(!next.wait||near()?.id!==next.id))buttons=walk(next.id);
     }
+    if(onAlchemy)buttons=btn('Alchemical journal','alchemy','id="alchemy-btn" aria-keyshortcuts="C"')+buttons;
     return frontMatter('Elise’s notes','The field folio','<nav class="wa-chapter-tabs" aria-label="Folio pages">'+controls+'</nav>'+content,buttons,tab||'map');
   }
   function seal(c,id,target,label,title,packLabel) {
@@ -617,6 +618,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
       draw();
       return;
     }
+    if(kind==='alchemy'){onAlchemy?.();return;}
     if(kind==='glassware'){onBench?.();return;}
     if(kind==='witness') {selected=value;onEffect('paper');}
     if(kind==='review-witnesses') {reviewing=!reviewing;onEffect('paper');}

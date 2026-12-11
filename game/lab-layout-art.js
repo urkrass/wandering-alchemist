@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {Atelier, mix, rng} from './art/atelier.js';
 import {pot} from './art/props.js';
+import {tree} from './art/foliage.js';
 import {LAB_ENTRY} from '../shared/lab-layout.js';
 
 export const CELL = 1.65;
@@ -12,6 +13,7 @@ const tint=[0xa47a51,0xb3875d,0xbc9167,0xaa8059,0xae8156];
 const stain=[0x4e7166,0x5d7b6b,0x729080];
 export function labMaterials() {
   return {
+    shade:new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.14,depthWrite:false}),
     matte:new T.MeshStandardMaterial({vertexColors:true,roughness:.90,side:T.DoubleSide}),
     metal:new T.MeshStandardMaterial({vertexColors:true,metalness:.30,roughness:.34,side:T.DoubleSide}),
     glass:new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.43,roughness:.16,metalness:.08,depthWrite:false,side:T.FrontSide})
@@ -169,10 +171,55 @@ function wall(b,edge,isFront,roof,closed){
     for(let i=0;i<5;i++)b.box((i-2)*d/5,h+.075,-.036,d/5-.01,.083,.32,mix(colors[roof],0xc2b597,(i%3)*.09),.12);
   }
 }
+// Soft painted contact on the garden and the floor also survives the low-power renderer.
+function contact(b,x,y,z,rx,rz,angle=0){
+  const c=Math.cos(angle),s=Math.sin(angle),color=0x37564d;
+  const points=Array.from({length:18},(_,i)=>{
+    const t=-Math.PI*2*i/18,dx=rx*Math.cos(t),dz=rz*Math.sin(t);
+    return [x+c*dx-s*dz,y,z+s*dx+c*dz];
+  });
+  b.face(points,color,'shade');
+}
+// The workshop stands on the garden terrace. Keep the approach and border planting
+// outside the selectable grid so the same parcel reads in plan and cutaway.
+function gardenApproach(b,w,d) {
+  const end=d-CELL*.5,gate=LAB_ENTRY.x*CELL;
+  const paving=[0xc4bea8,0xd5cfb7,0xcac5ad,0xdcd4bc];
+  const course=1.12, count=Math.ceil((w+44)/course);
+  for(let row=0;row<3;row++){
+    const z=end+1.00+row*.48;
+    for(let i=0;i<count;i++){
+      const x=-22+(i+(row%2)*.45)*course;
+      const bend=Math.max(0,x-w)*.16+Math.max(0,-x-1)*.19;
+      b.box(x,-.072,z+bend,course-.016,.052,.48,paving[(i*3+row)%4],0,x>w?-.16:x< -1?.18:0);
+    }
+  }
+  // The short steps meet the original workshop threshold.
+  for(let i=0;i<2;i++)b.box(gate,-.026-i*.018,end+.37+i*.23,1.18,.09,.27,paving[i+1]);
+  const r=rng(8311);
+  // First Ferry's cypress silhouettes mark the path beyond the property.
+  // Colored leaf groups reuse the opaque batch. The trees sit clear of every grid cell.
+  contact(b,-3.63,-.108,end+.24,1.4,.43,.24);
+  contact(b,w+4.04,-.108,d*.23+.1,1.48,.44,.23);
+  contact(b,w+1.47,-.108,-3.24,1.55,.81,.27);
+  tree(b,-4.2,end+.11,.88,'cypress',29);
+  tree(b,w+3.5,d*.23,.85,'cypress',703);
+  tree(b,w+.9,-3.5,.74,'olive',3305);
+  for(const [x,z,n] of [[-2.2,d*.65,6],[-2.5,d*.18,3],[w+.9,d*.17,5],[w+1.3,end-.73,4]]){
+    for(let i=0;i<n;i++){
+      const a=r()*Math.PI*2,radius=.9*r(),tall=.18+r()*.3;
+      b.spindle(x+Math.cos(a)*radius,-.10+tall*.45,z+Math.sin(a)*radius,.28+r()*.24,tall,.33+r()*.3,[0x689875,0x628f72,0x80a67c][i%3],1);
+    }
+    if(n>4)herb(b,x+.25,-.08,z+.36,.84,n);
+  }
+}
 function terrain(b,lab) {
   const w=lab.width*CELL,d=lab.height*CELL,r=rng(31419);
-  b.box((w-CELL)/2,-.28,(d-CELL)/2,w+.46,.49,d+.46,0xada78b);
-  b.box((w-CELL)/2,-.051,(d-CELL)/2,w+.42,.15,d+.42,0xa9b991);
+  const cx=(w-CELL)*.5,cz=(d-CELL)*.5;
+  b.box(cx,-.165,cz,90,.1,90,0x98b398);
+  gardenApproach(b,w,d);
+  b.box(cx,-.13,cz,w+.46,.18,d+.46,0xb0a991);
+  b.box(cx,-.042,cz,w+.42,.13,d+.42,0xa7b99a);
   for(let i=0;i<55;i++){
     const x=r()*w-CELL*.5,z=r()*d-CELL*.5;
     if(lab.floors.some(t=>Math.abs(t.x*CELL-x)<CELL*.54&&Math.abs(t.y*CELL-z)<CELL*.54))continue;
@@ -180,8 +227,8 @@ function terrain(b,lab) {
     for(let j=0;j<3;j++)b.spindle(x+j*.05,h*.63,z+r()*.05,.032,h,.019,0x839b70,0);
   }
   // Sandstone courses soften the exposed edges of the small parcel.
-  for(let i=0;i<lab.width*2;i++)b.box(-CELL*.24+i*CELL/2,-.23,d-CELL/2+.22,CELL*.48,.21,.10,[0xa6a28e,0xb1a996,0x9b9984][i%3]);
-  for(let i=0;i<lab.height*2;i++)b.box(w-CELL/2+.22,-.24,-CELL*.24+i*CELL/2,.10,.20,CELL*.48,i%2?0xa39e8a:0xb3ac97);
+  for(let i=0;i<lab.width*2;i++)b.box(-CELL*.24+i*CELL/2,-.056,d-CELL/2+.22,CELL*.48,.135,.10,[0xa6a28e,0xb1a996,0x9b9984][i%3]);
+  for(let i=0;i<lab.height*2;i++)b.box(w-CELL/2+.22,-.056,-CELL*.24+i*CELL/2,.10,.135,CELL*.48,i%2?0xa39e8a:0xb3ac97);
 }
 function coverWorkshop(b,lab) {
   const roofColor={slate:0x617889,clay:0xae6d54,copper:0x6d927f}[lab.roof];
@@ -221,7 +268,7 @@ function coverWorkshop(b,lab) {
   }
 }
 export function bakeLab(scene, materials, lab, angle, closed=false) {
-  const b=new Atelier(materials);
+  const b=new Atelier({...materials,crown:materials.matte,leaf:materials.matte});
   terrain(b,lab);
   for(const p of lab.floors){
     const x=p.x*CELL,z=p.y*CELL;
@@ -242,6 +289,9 @@ export function bakeLab(scene, materials, lab, angle, closed=false) {
     const rotation=e.rotation*Math.PI/2,dx=Math.sin(rotation),dz=-Math.cos(rotation);
     const near=dx*Math.sin(angle)+dz*Math.cos(angle)>.28;
     b.frameAt((e.x+dx*.5)*CELL,.12,(e.y+dz*.5)*CELL,-rotation,()=>wall(b,e,near,lab.roof,closed));
+  }
+  for(const p of lab.objects){
+    contact(b,p.x*CELL+.11,.143,p.y*CELL+.04,.65,.43,.16);
   }
   for(const p of lab.objects)b.frameAt(p.x*CELL,.13,p.y*CELL,p.rotation*Math.PI/2,()=>fixture(b,p.kind));
   const entryX=LAB_ENTRY.x*CELL,entryZ=(LAB_ENTRY.y+.63)*CELL;

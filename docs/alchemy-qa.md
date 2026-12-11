@@ -1,5 +1,9 @@
 # Playing through the alchemical expansion
 
+[Current desktop folio](media/folio-restored-desktop.webp) · [Current touch folio](media/folio-restored-mobile.webp)
+
+The walkthrough and measurements below were recorded for the initial workshop release on 10 December 2026. Its recordings show the original expansion interface.
+
 A fresh solo traveller visited Elise’s satchel, read seven Codex entries and annotated the bonded carbon in a skeletal structure. An incorrect mark kept the exercise open. The correct mark awarded personal mastery. The traveller bought two measured charges from Ione and three pieces from Ada, then reached the workshop through the village.
 
 The bench blocked the assembled apparatus until the player extended the stone floor and installed an extraction hood beside the work table. The traveller walked through the room, ran the six-plus-six-millimole investigation, identified the ester from its structure, passed the inspection and delivered the batch to Mara. The ledger showed **97 coins and 470 XP**. Reloading, exporting a journal, rejecting an invalid import and restoring the valid copy retained the order. Both 1152 × 720 desktop Chromium and the 390 × 740 touch standalone completed the journey without an uncaught JavaScript exception. The offline run generated zero HTTP requests.

@@ -36,18 +36,34 @@ function ledger(a,x,y,z,w,rotation,cover=pine){
   });
 }
 function specimenBag(a){
-  a.box(0,.10,0,.74,.17,.47,honey,0,.13);
-  a.spindle(0,.29,0,.31,.20,.18,leather,1,.27);
-  a.box(0,.33,.14,.43,.16,.037,0x9d6248,.22);
-  a.box(.07,.31,.167,.064,.087,.015,brass,.22);
-  for(const side of [-1,1])a.beam([side*.15,.39,0],[side*.08,.55,0],.031,.05,walnut);
-  a.beam([-.08,.55,0],[.08,.55,0],.03,.048,walnut);
-  for(let i=0;i<5;i++){
-    const x=-.23+i*.064,tip=.65+Math.sin(i*3)*.065;
-    a.beam([.03,.28,-.03],[x,tip,-.07],.016,.021,pine);
-    a.spindle(x,tip,-.07,.037,.078,.034,0x8c7c9e,1,i);
+  // The notebook is tucked beneath the satchel; leave its fore-edge and ribbon visible.
+  a.frameAt(-.035,0,.01,-.16,()=>{
+    a.box(0,.035,0,.72,.060,.47,pine);
+    a.box(0,.081,0,.69,.055,.445,paper);
+    a.box(0,.12,0,.72,.027,.47,pine);
+    a.box(-.20,.1,.217,.037,.025,.09,leather,-.22);
+  });
+  a.box(.01,.29,-.02,.50,.31,.23,leather);
+  a.box(.01,.45,-.01,.52,.065,.25,0x976145,0,0,.03);
+  a.box(.01,.352,.11,.46,.15,.030,0xb87952,.07);
+  for(const x of [-.152,.16]){
+    a.box(x,.30,.134,.047,.21,.020,walnut);
+    a.box(x,.31,.152,.064,.055,.013,brass);
+    a.box(x,.309,.161,.039,.026,.007,walnut);
+    a.box(x,.307,.166,.009,.033,.004,brass);
   }
-  ledger(a,.20,.185,.16,.25,.32);
+  a.beam([-.083,.473,-.011],[-.065,.568,-.011],.033,.039,walnut);
+  a.beam([-.065,.568,-.011],[.066,.568,-.011],.030,.039,walnut);
+  a.beam([.066,.568,-.011],[.09,.473,-.011],.033,.039,walnut);
+  for(let i=0;i<5;i++){
+    const x=-.30+i*.034,tip=.70+Math.sin(i*3)*.058;
+    a.beam([-.08,.45,-.047],[x,tip,-.053],.012,.014,pine);
+    for(let flower=0;flower<4;flower++){
+      const side=(flower%2?1:-1)*.013;
+      a.spindle(x+side,tip-.047+flower*.021,-.053,.022,.025,.021,flower%2?0x8c7c9e:0xa896b0,1,'matte',i);
+    }
+  }
+  ledger(a,.24,.125,.15,.34,.32);
 }
 function reagentStall(a){
   table(a,1.66,.75,.82,pine);
