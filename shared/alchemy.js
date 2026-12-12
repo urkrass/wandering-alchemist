@@ -1,5 +1,5 @@
 import {fieldTools,toolFor,checkStroke} from './gathering.js';
-import {specimens,regrowthMs,sampleId,productId} from './field-samples.js';
+import {specimens,regrowthMs,ruinChance,sampleId,productId} from './field-samples.js';
 // Transactions run identically in a solo save and a private RPG room. Locations,
 // chapter evidence, actor identity and permissions always come from the caller's authority.
 import { COMPOUNDS, NODES, PROCESSES } from './alchemy-content.js';
@@ -113,11 +113,11 @@ export function applyAlchemyAction(state,action,ctx){
   const s=structuredClone(state);
   if(!has(s.players,ctx.id)&&Object.keys(s.players).length>=128)return no('This ledger has reached its traveller limit.');
   const p=s.players[ctx.id]??=newPlayer();
-  const ok=message=>{
+  const ok=(message,outcome)=>{
     if(!count(s.coins)||!amounts(s.stock,ITEMS)||!amounts(s.waste,COMPOUNDS)||!amounts(p.satchel,ITEMS))return no('The workshop has reached its storage or purse limit.');
     if(Object.values(p.satchel).filter(q=>q>0).length>satchelSlots(p.xp))return no('Your satchel is full. Deposit materials at the workshop first.');
     s.revision++;
-    return {ok:true,state:s,message};
+    return {ok:true,state:s,message,...(outcome?{outcome}:{})};
   };
   switch(action.type){
     case 'grant': {
@@ -161,14 +161,19 @@ export function applyAlchemyAction(state,action,ctx){
       if(!has(specimens,id))return no('Select a field sample.');
       if(!at('lab'))return go('lab');
       const sample=specimens[id],raw=sampleId(id);
+      if(!count(action.choice,sample.choices.length-1))return no('Choose a refinement method.');
       if(!s.stock[raw])return no('Gather '+sample.name.toLowerCase()+' first.');
       if(sample.reagent&&!(s.stock[sample.reagent]>=sample.quantity))return no('Visit Ione for '+ITEMS[sample.reagent].name.toLowerCase()+'.');
-      if(action.choice!==sample.answer)return no('Try again. '+sample.clue);
+      // Only the authority rolls, once per accepted mistake. A saved portion still
+      // advances the ledger so a stale action cannot roll a second time.
+      const wrong=action.choice!==sample.answer;
+      if(wrong&&(ctx.random??Math.random)()>=ruinChance)return ok('Batch saved. All materials recovered.','saved');
       s.stock[raw]--;
       if(sample.reagent)s.stock[sample.reagent]-=sample.quantity;
+      if(wrong)return ok('Batch ruined. The materials for this attempt were lost.','ruined');
       enterStock(s.stock,{[productId(id)]:1});
       payXp(p,'prepare:'+id,20);
-      return ok(sample.product+' added to the stockroom.');
+      return ok(sample.product+' added to the stockroom.','success');
     }
     case 'discover': {
       if(!has(ACQUISITION,action.source))return no('Choose a marked manuscript source.');

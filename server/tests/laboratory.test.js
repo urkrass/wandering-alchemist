@@ -195,9 +195,29 @@ test('gather in both regions and prepare a partner’s sample from the shared st
   assert.equal((await act(guest,collect)).ok,false);
   await gather(host,'violet','snips');
   await until(()=>guest.lab.stock['sample-violet']===1);
+  await walk(host,'market');
+  assert.equal((await act(host,{type:'buy',merchant:'supplier',item:'water',quantity:1})).ok,true);
   await walk(host,'lab');
-  assert.equal((await act(host,{type:'prepare',source:'iron',choice:1})).ok,true);
+  const made=await act(host,{type:'prepare',source:'iron',choice:1});
+  assert.equal(made.ok,true);
+  assert.equal(made.outcome,'success');
   await until(()=>guest.lab.stock['extract-iron']===1);
   assert.equal(guest.lab.stock['sample-iron'],0);
   assert.equal(guest.lab.stock['sample-violet'],1);
+
+  const before=host.lab;
+  const mistake={type:'prepare',source:'violet',choice:0,revision:before.revision,
+    outcome:'success',random:1};
+  const request=serial++,attempt=await act(host,mistake,request);
+  assert.equal(attempt.ok,true);
+  assert.ok(['ruined','saved'].includes(attempt.outcome));
+  assert.match(attempt.message,new RegExp('Batch '+attempt.outcome));
+  await until(()=>guest.lab.revision===before.revision+1);
+  const left=attempt.outcome==='saved'?1:0;
+  assert.deepEqual(guest.lab.stock,{...before.stock,'sample-violet':left,water:left});
+  assert.deepEqual(guest.lab.players,before.players);
+  assert.deepEqual(await act(host,mistake,request),attempt,'retry returns the original receipt');
+  assert.equal((await act(host,mistake)).ok,false,'a fresh request on the old revision cannot roll again');
+  assert.equal(host.lab.revision,before.revision+1);
+  assert.deepEqual(host.lab,guest.lab);
 });

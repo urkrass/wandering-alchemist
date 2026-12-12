@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialAlchemy,restoreAlchemy,applyAlchemyAction,ALCHEMY_SITES} from './alchemy.js';
-import {specimens,sampleId,productId,regrowthMs} from './field-samples.js';
+import {specimens,sampleId,productId,regrowthMs,ruinChance} from './field-samples.js';
 
 import {fieldTools,toolFor} from './gathering.js';
 
@@ -41,11 +41,9 @@ test('all six sites supply material for a shared workshop and a sale',()=>{
       assert.ok(bought.ok,bought.reason);
       state=bought.state;
     }
-    const wrong=act(state,'lab',{...process,choice:(entry.answer+1)%3},'partner');
-    assert.equal(wrong.ok,false);
-    assert.equal(wrong.state,state);
     const made=act(state,'lab',process,'partner');
     assert.ok(made.ok,made.reason);
+    assert.equal(made.outcome,'success');
     state=restoreAlchemy(made.state);
     assert.equal(state.stock[raw],0);
     if(entry.reagent)assert.equal(state.stock[entry.reagent],0);
@@ -57,6 +55,65 @@ test('all six sites supply material for a shared workshop and a sale',()=>{
   }
   assert.equal(state.players.traveller.xp,30);
   assert.equal(state.players.partner.xp,120);
+});
+
+test('only mistakes risk one portion and its listed reagents, with a fresh revision even on recovery',()=>{
+  assert.equal(ruinChance,.5);
+  for(const [source,entry] of Object.entries(specimens)){
+    const state=equip(initialAlchemy(),toolFor[source]);
+    const raw=sampleId(source),product=productId(source);
+    state.stock={[raw]:3,[product]:2,water:6,'acetic-acid':4};
+    const original=structuredClone(state);
+    for(const [choice] of entry.choices.entries()){
+      const action={type:'prepare',source,choice,revision:state.revision,outcome:'success',random:1};
+      const ctx={...ALCHEMY_SITES.lab,id:'traveller',hostId:'keeper'};
+      if(choice===entry.answer){
+        const success=applyAlchemyAction(state,action,{...ctx,random:()=>assert.fail('correct methods never roll')});
+        assert.equal(success.outcome,'success');
+        assert.equal(success.state.stock[product],3);
+        continue;
+      }
+      assert.ok(entry.mistakes[choice].length>0);
+      for(const [roll,outcome] of [[ruinChance-.001,'ruined'],[ruinChance,'saved']]){
+        let draws=0;
+        const random=()=>{draws++;return roll;};
+        const result=applyAlchemyAction(state,action,{...ctx,random});
+        assert.equal(result.ok,true);
+        assert.equal(result.outcome,outcome);
+        const expected=structuredClone(original);
+        expected.revision++;
+        if(outcome==='ruined'){
+          expected.stock[raw]--;
+          if(entry.reagent)expected.stock[entry.reagent]-=entry.quantity;
+        }
+        assert.deepEqual(result.state,expected);
+        assert.deepEqual(restoreAlchemy(result.state),expected);
+        assert.equal(applyAlchemyAction(result.state,action,{...ctx,random}).ok,false);
+        assert.equal(draws,1);
+        assert.deepEqual(state,original);
+      }
+    }
+  }
+});
+
+test('invalid, missing, stale and remote attempts cannot waste stock or trigger a roll',()=>{
+  const state=initialAlchemy(),action={type:'prepare',source:'chalk',choice:0};
+  const ctx={...ALCHEMY_SITES.lab,id:'traveller',hostId:'keeper',random:()=>assert.fail('invalid attempt rolled')};
+  function reject(fields={},position={}){
+    const result=applyAlchemyAction(state,{...action,...fields},{...ctx,...position});
+    assert.equal(result.ok,false);
+    assert.equal(result.state,state);
+    assert.equal(result.outcome,undefined);
+  }
+  reject();
+  state.stock={'sample-chalk':1,'acetic-acid':1};
+  reject();
+  state.stock['acetic-acid']=2;
+  for(const choice of [undefined,null,false,-1,3,.5,'0',NaN,[],{}])reject({choice});
+  reject({source:'constructor'});
+  reject({revision:1});
+  reject({},{x:0,z:0});
+  assert.deepEqual(state.stock,{'sample-chalk':1,'acetic-acid':2});
 });
 
 test('collection cooldown survives saves and is per traveller, with no repeated XP',()=>{

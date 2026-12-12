@@ -6,7 +6,7 @@
 
 ![The Last Perfumer chapter selection](docs/media/title.webp)
 
-[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [Inventory preview](docs/media/inventory.png) · [Explore the village plan](docs/media/village-plan.webp)
+[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [Inventory preview](docs/media/inventory.png) · [Refinement preview](docs/media/field-refinement.png) · [Explore the village plan](docs/media/village-plan.webp)
 
 [Watch the gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
@@ -30,7 +30,9 @@ Press **I** or choose **Pack** to open the inventory. Select a tool to equip or 
 
 The grid lists your tools, chapter ingredients, personal satchel, workshop supplies and books. Select a sample to inspect its chemistry. Samples go straight into the shared stockroom. The satchel and stockroom keep separate counts for the same item.
 
-Press **G** or open **Alchemical journal → Contents → Field samples**. Select a specimen and follow its directions to Ione or the workshop. Try magnetite first. It needs no purchased reagent. Choose the separation method at the workshop, read the observation and take the concentrate to Ione to sell. Incorrect choices keep the materials intact.
+Press **G** or open **Alchemical journal → Contents → Field samples**. Pick a specimen from the shelf. Try magnetite first. It needs no extra reagent. At the workshop, choose a method and press **Refine**. Drag the 3D scene to look around. You can replay the process for free and take the product to Ione to sell.
+
+The correct method always works. A wrong method has a **50% chance of ruining the batch**, costing one portion and the listed reagents. Otherwise you catch the mistake in time and keep the materials. Neither mistake awards a product or experience. In co-op, the materials come from shared stock.
 
 | Source | Workshop preparation | Extra stock |
 | --- | --- | --- |

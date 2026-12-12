@@ -1,4 +1,4 @@
-import {drawSamples} from './field-samples.js';
+import {mountSamples} from './field-samples.js';
 import {specimens,sampleId} from '../shared/field-samples.js';
 import {ACQUISITION, ALCHEMY_SITES, MANUSCRIPTS, MERCHANTS, playerRecord, rankFor} from '../shared/alchemy.js';
 import {NODES} from '../shared/alchemy-content.js';
@@ -61,6 +61,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   function showContents(open, moveFocus=false) {
     navigation.hidden=!open;
     body.inert=open;
+    samples?.pause(open);
     contentsButton.setAttribute('aria-expanded',String(open));
     title.textContent=open?'Contents':heading;
     locationLabel.textContent=open?'Alchemical journal':location;
@@ -86,7 +87,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     showContents(!navigation.hidden);
   }
 
-  let unmountAssembly=null;
+  let unmountAssembly=null,samples=null;
   let page='journal', site='garden', merchant='supplier', labView=null, revision=-1, lastContext='', busy=false, priorFocus=null, lastMessageTimer;
   const model={node:null,zoom:1,plan:makePlan(),benchStep:0,compound:'ethanol',quantity:{},selectedOrder:'ferry-essence'};
   const actor=()=>typeof actorId==='function'?actorId():actorId;
@@ -164,6 +165,8 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       if(b.dataset.page===page)b.setAttribute('aria-current','page');
       else b.removeAttribute('aria-current');
     }
+    if(samples&&page==='gather'){samples.update();return;}
+    samples?.dispose();samples=null;
     if(page==='lab' && labView){labView.update();return;}
     unmountAssembly?.();unmountAssembly=null;
     labView?.dispose();labView=null;
@@ -175,7 +178,11 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     switch(page) {
       case 'journal': body.innerHTML=journal(state,player);break;
       case 'codex': body.innerHTML=drawCodex(model,state,player); break;
-      case 'gather': body.innerHTML=drawSamples(model,state,player,at,route);break;
+      case 'gather':
+        samples=mountSamples(body,{model,getState,at,route,perform,sound,setTitle(name,where){
+          heading=name;location=where;showContents(!navigation.hidden);
+        }});
+        body.scrollTop=0;return;
       case 'expedition': body.innerHTML=expedition(state);break;
       case 'shop': body.innerHTML=shop(state,player);break;
       case 'commission': body.innerHTML=drawOrders(model.selectedOrder,state,at,route,link);break;
@@ -258,6 +265,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   function close(notify=false) {
     if(!dialog.open)return;
     showContents(false);
+    samples?.dispose();samples=null;
     unmountAssembly?.();unmountAssembly=null;labView?.dispose();labView=null;dialog.close();say('');
     priorFocus?.focus?.({preventScroll:true});priorFocus=null;
     if(notify)onClose?.();
@@ -272,6 +280,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     try {
       const result=await dispatch(action);
       if(result?.ok===false) {say(result.reason || result.message || 'The action could not be completed.');return result;}
+      if(action.type==='prepare'){say('');render(true);return result;}
       say(result?.message || 'Recorded in the journal.');
       if(action.type==='run'){
         model.benchStep=2;model.runStartedAt=Date.now();
@@ -317,7 +326,6 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       case 'node':model.node=d.node; changePage('codex');break;
       case 'study':await perform({type:'study',node:d.node});break;
       case 'gather':gather(model.sample);break;
-      case 'prepare':await perform({type:'prepare',source:model.sample,choice:Number(d.choice)});break;
       case 'discover':await perform({type:'discover',source:d.source});break;
       case 'zoom-in':case 'zoom-out':model.zoom=Math.min(1.6,Math.max(.65,model.zoom+(d.act==='zoom-in'?.15:-.15)));render(true);break;
       case 'choose-merchant':changePage('shop',{merchant:d.merchant});break;
@@ -381,7 +389,6 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
         break;
       }
       case 'input':model.plan.inputs[Number(d.slot)].id=input.value;break;
-      case 'sample':model.sample=input.value;say('');break;
       case 'charge':model.plan.inputs[Number(d.slot)].amount=Math.min(48,Math.max(1,Math.floor(Number(input.value)||1)));break;
       case 'mode':model.plan.mode=input.value;break;
       case 'compound':model.compound=input.value;break;

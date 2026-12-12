@@ -173,9 +173,10 @@ export class ClassroomRoom extends Room {
     if (!isRecord(msg) || typeof msg.type !== 'string') return;
     const requestId = Number.isSafeInteger(msg.requestId) && msg.requestId >= 0 ? msg.requestId : null;
     const recent = this.recentRequests.get(id) || new Map();
-    const answer = (ok, reason, notice, quiet) => {
+    const answer = (ok, reason, notice, quiet, outcome) => {
       if (!['chapter', 'combat', 'alchemy'].includes(msg.type)) return;
       const receipt = {type:msg.type+'-result',ok,reason,requestId,revision:this.data.revision,...(notice?{notice}:{}),...(quiet?{quiet}:{} )};
+      if (outcome) Object.assign(receipt, {outcome,message:notice});
       if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
       if (ok&&!quiet) client.send('state',this.snapshot(msg.type === 'alchemy'));
       client.send('event',receipt);
@@ -201,7 +202,7 @@ export class ClassroomRoom extends Room {
     if (!this.actionBudget.take(id)) return reject('Give the instrument a moment before trying again.');
     const {type, key, value} = msg;
     const d = this.data;
-    let notice;
+    let notice, outcome;
     if (type === 'close' || type === 'reset') {
       if (id !== d.host) return reject('Only the room host can do that.');
       if (type === 'close') return this.closeRoom('The host closed the room.');
@@ -281,6 +282,7 @@ export class ClassroomRoom extends Room {
           this.labDirty = true;
           this.checkpoints.touched = true;
           notice = result.message;
+          outcome = result.outcome;
           break;
         }
         case 'combat': {
@@ -296,7 +298,7 @@ export class ClassroomRoom extends Room {
     const event = {type,actor:id,revision:d.revision};
     if (type === 'claim' || type === 'toggle' || type === 'set') event.key = key;
     if (type === 'toggle' || type === 'set') event.value = d.values[key];
-    answer(true,undefined,notice);
+    answer(true,undefined,notice,undefined,outcome);
     this.broadcast('event', event);
   }
   resetCombat(){
