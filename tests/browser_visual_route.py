@@ -54,9 +54,12 @@ def changed_pixels(first, second, region=None):
 
 
 def controls(page, kind):
-    selectors = (['.kit-note', '.kit-avatar', '[data-use]', '.kit-grid [data-entry]']
-                 if kind == 'inventory' else
-                 ['.refine-cost', '.refine-risk', '.refine-stage', '[data-choice]', '[data-refine]'])
+    selectors = {
+        'inventory': ['.kit-note', '.kit-avatar', '[data-use]', '.kit-grid [data-entry]'],
+        'refinement': ['.refine-cost', '.refine-risk', '.refine-stage', '[data-choice]', '[data-refine]'],
+        'order': ['.al-contents', '.al-close', '.commission-scene', '.commission-terms',
+                  '.commission-actions button', '.commission-index summary'],
+    }[kind]
     return page.evaluate("""selectors => {
         const issues = [], pixels = {};
         for (const s of selectors) {
@@ -66,12 +69,22 @@ def controls(page, kind):
                 const r = e.getBoundingClientRect();
                 if (r.left < -.5 || r.top < -.5 || r.right > innerWidth+.5 || r.bottom > innerHeight+.5)
                     issues.push(s + ' off screen');
-                if (e.matches('button')) {
+                if (e.matches('button,summary')) {
                     pixels[s] = Math.min(pixels[s] ?? Infinity, r.width, r.height);
                     if (!e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)))
                         issues.push(s + ' covered');
                 }
             }
+        }
+        const order = document.querySelector('.commission-leaf');
+        if (order) {
+            const main = order.closest('.al-main'), title = document.querySelector('#al-folio-title');
+            if (main.scrollWidth > main.clientWidth || main.scrollHeight > main.clientHeight + 1)
+                issues.push('order requires scrolling');
+            if (title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1)
+                issues.push('first order title wrapped');
+            if (document.querySelector('.al-account').offsetWidth)
+                issues.push('purse competes with order pay');
         }
         const copy = document.querySelector('.refine-copy');
         if (copy && copy.scrollHeight > copy.clientHeight + 1) issues.push('scrolling question');
@@ -153,6 +166,21 @@ def capture(browser, url, save, args, shots, issues):
                     snap(f'{kind}-{w}x{h}', kind)
                 page.keyboard.press('Escape')
                 page.locator(ready).wait_for(state='hidden')
+            page.locator('#journal-btn').tap()
+            page.locator('#alchemy-btn').tap()
+            desk = page.locator('.alchemy-desk[open]')
+            desk.locator('.al-contents').tap()
+            desk.locator('.al-navigation [data-page="commission"]').tap()
+            desk.locator('.commission-scene').evaluate('img => img.decode()')
+            for w, h in SIZES + [(360, 645)]:
+                page.set_viewport_size({'width': w, 'height': h})
+                page.clock.run_for(96)
+                snap(f'order-{w}x{h}', 'order')
+            desk.locator('.commission-index summary').tap()
+            desk.locator('nav [data-order="clear-fraction"]').tap()
+            desk.locator('.commission-actions [data-order="ferry-essence"]').tap()
+            desk.locator('.commission-actions [data-page="experiment"]').tap()
+            desk.locator('.al-bench').wait_for()
         page.close()
         print('Captured', name, flush=True)
 

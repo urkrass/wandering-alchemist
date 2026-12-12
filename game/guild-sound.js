@@ -21,7 +21,7 @@ export function guildSound(sound){
     caption.setAttribute('aria-label','Spoken dialogue');
     const who=document.createElement('b');who.textContent=take.speaker;
     const words=document.createElement('span');words.textContent=take.text;
-    caption.append(who,words);dialog.append(caption);
+    caption.append(who,words);dialog.querySelector('.al-shell').append(caption);
     sound.voice(id);
     timeout=setTimeout(()=>{caption?.remove();caption=null;},Math.max(3200,take.seconds*1000+280));
   }

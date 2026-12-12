@@ -11,7 +11,7 @@ import {mountAssembly} from './alchemy-assembly.js';
 import {drawAnalysis,readAssayAction} from './alchemy-analysis.js';
 import {bindPractice} from './alchemy-practice.js';
 import {esc, readable} from './alchemy-plates.js';
-import {icon as folioIcon} from './quest-plates.js';
+import {coin, icon as folioIcon} from './quest-plates.js';
 import {baseChart, chartBox, shift} from './village-map.js';
 import './alchemy-ui.css';
 import {drawOrders, drawStock} from './alchemy-ledger.js';
@@ -36,16 +36,16 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
   dialog.setAttribute('aria-labelledby','al-folio-title');
   dialog.innerHTML=`<div class="al-shell">
     <header class="al-mast">
-      <div class="al-page-heading"><div class="wa-location">${folioIcon('location')}<span></span></div><h2 id="al-folio-title" tabindex="-1">Alchemical journal</h2></div>
+      <div class="al-page-heading"><div class="wa-location"><span></span></div><h2 id="al-folio-title" tabindex="-1">Alchemical journal</h2></div>
       <div class="al-folio-tools">
-        <span class="al-account"></span>
-        <button class="game-button game-button--quiet al-contents" data-act="contents" aria-controls="al-contents" aria-expanded="false">${folioIcon('book')}<span>Contents</span></button>
+        <span class="al-account" title="Workshop purse">${coin}<span></span></span>
+        <button class="game-button game-button--quiet al-contents" data-act="contents" aria-label="Contents" title="Contents" aria-controls="al-contents" aria-expanded="false">${folioIcon('book')}<span>Contents</span></button>
         <button class="game-button game-button--quiet game-button--icon al-close" data-act="close" aria-label="Return to village">${folioIcon('close')}</button>
       </div>
     </header>
     <main class="al-main"></main>
     <nav id="al-contents" class="al-navigation" aria-label="Journal sections" hidden>
-      ${contentsGroups.map(group=>`<section><img class="al-index-picture" src="${group.art}" loading="lazy" decoding="async" alt=""><h3>${group.title}</h3><ul>${group.pages.map(id=>`<li><button data-page="${id}">${journals[id]}${folioIcon('right')}</button></li>`).join('')}</ul></section>`).join('')}
+      ${contentsGroups.map(group=>`<section><img class="al-index-picture" src="${group.art}" loading="lazy" decoding="async" alt=""><h3>${group.title}</h3><ul>${group.pages.map(id=>`<li><button data-page="${id}">${journals[id]}${folioIcon('book')}</button></li>`).join('')}</ul></section>`).join('')}
       <div class="al-index-files"></div>
     </nav>
     <div class="al-feedback" role="status" aria-live="polite" hidden></div>
@@ -63,6 +63,12 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     body.inert=open;
     samples?.pause(open);
     contentsButton.setAttribute('aria-expanded',String(open));
+    contentsButton.setAttribute('aria-label',open?'Return to '+heading:'Contents');
+    contentsButton.title=contentsButton.getAttribute('aria-label');
+    if(contentsButton.dataset.view!==(open?'index':'page')) {
+      contentsButton.dataset.view=open?'index':'page';
+      contentsButton.innerHTML=open?`${folioIcon('left')}<span>Back</span>`:`${folioIcon('book')}<span>Contents</span>`;
+    }
     title.textContent=open?'Contents':heading;
     locationLabel.textContent=open?'Alchemical journal':location;
     if(moveFocus) {
@@ -144,9 +150,10 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     return `<section class="al-journal">
       <header class="al-section-title"><div><small>Mara’s perfumery</small><h2>The essence commission</h2></div></header>
       <div class="al-journal-spread"><figure class="al-commission-scene"><img src="${hasBatch?perfumeArt:perfumeryArt}" alt="${hasBatch?'The First Ferry flacon beside its ingredients':'Mara and the traveller outside the village perfumery'}"></figure>
-      <div class="al-journal-leaf">${!s.documents.includes('fragrance')?`<blockquote class="al-mara-quote"><b>Mara</b><p>“I kept the formula. She kept the margins.”</p></blockquote>`:''}<h3>${esc(next.title)}</h3><p>${esc(next.text)}</p>
-</div></div>
-      <footer class="al-journal-foot"><div class="al-standing"><strong>${esc(rankFor(player.xp))}</strong><span>${player.xp} XP · Reputation ${player.reputation||0}</span></div>${next.button}</footer></section>`;
+      <div class="al-journal-leaf">${!s.documents.includes('fragrance')?`<blockquote class="al-mara-quote">“I kept the formula. She kept the margins.”</blockquote>`:''}<h3>${esc(next.title)}</h3><p>${esc(next.text)}</p>
+      ${next.button}
+      <div class="al-standing">${esc(rankFor(player.xp))} · ${player.xp} XP · Reputation ${player.reputation||0}</div>
+      </div></div></section>`;
   }
   function expedition(s) { return fieldExpedition(s,site,at,route); }
   function shop(s,player) { return villageShop(s,player,merchant,model,at,route,link); }
@@ -158,7 +165,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     if(!force && state.revision===revision && lastContext===here)return;
     revision=state.revision; lastContext=here;
     const player=playerRecord(state,actor());
-    dialog.querySelector('.al-account').textContent=state.coins+' coins';
+    dialog.querySelector('.al-account span').textContent=state.coins+' coins';
     updateIndexNotes(state);
     dialog.dataset.page=page;
     for(const b of navigation.querySelectorAll('[data-page]')) {
@@ -185,7 +192,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
         body.scrollTop=0;return;
       case 'expedition': body.innerHTML=expedition(state);break;
       case 'shop': body.innerHTML=shop(state,player);break;
-      case 'commission': body.innerHTML=drawOrders(model.selectedOrder,state,at,route,link);break;
+      case 'commission': body.innerHTML=drawOrders(model.selectedOrder,state,at,route,model.offerBatch);break;
       case 'stock': body.innerHTML=drawStock(model,state,player,getChapter?.(),at,route);break;
       case 'analysis':body.innerHTML=drawAnalysis({state,actorId:actor(),at,route,model,chapter:getChapter?.()});break;
       case 'experiment': body.innerHTML=drawBench(model,state,actor(),at('lab'),route);break;
@@ -194,7 +201,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
           const plot=ALCHEMY_SITES.lab;
           body.innerHTML=`<section class="al-plot-page"><header class="al-section-title"><div><small>The workshop plot</small><h2>Your laboratory</h2></div></header>
             <div class="al-plot-spread"><svg class="al-plot-map" viewBox="${chartBox}" role="img" aria-label="The workshop gate on the west side of the village">${baseChart()}<g transform="${shift(plot.x,plot.z)}"><circle r="8" fill="var(--ui-teal)" stroke="var(--ui-cream)" stroke-width="2"/><circle r="2.3" fill="var(--ui-cream)"/></g></svg>
-            <div class="al-location"><h3>Walk to the workshop gate</h3><p>The gate is west of the perfumery. Enter to build, move equipment or work at the bench.</p>${route('lab','lab')}</div></div></section>`;
+            <div class="al-location"><p>Your workshop is west of the perfumery. Head inside to build, move equipment or work at the bench.</p>${route('lab','lab','Walk to the workshop')}</div></div></section>`;
           break;
         }
         body.innerHTML='<div class="al-lab-host"></div>';
@@ -208,7 +215,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       action.classList.add('game-button',craftActions.has(action.dataset.act)?'game-button--craft':'game-button--primary');
     }
     setHeading();
-    body.scrollTop=scroll;
+    body.scrollTop=page==='codex' && oldNode!==model.node ? 0 : scroll;
     if(page==='analysis'){
       for(const el of body.querySelectorAll('[data-assay], input[name=assay-identity]')){
         const value=oldAssayValues[el.dataset.assay||el.name];
@@ -259,7 +266,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     if(context.node && NODES[context.node])model.node=context.node;
     if(context.station)model.plan.station=context.station;
     if(context.step!=null)model.benchStep=context.step;
-    if(next!==page){labView?.dispose();labView=null;body.replaceChildren();body.scrollTop=0;}
+    if(next!==page){say('');labView?.dispose();labView=null;body.replaceChildren();body.scrollTop=0;}
     page=next; render(true);
   }
   function close(notify=false) {
@@ -331,8 +338,8 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       case 'choose-merchant':changePage('shop',{merchant:d.merchant});break;
       case 'buy':case 'sell':await perform({type:d.act,merchant,item:d.item,quantity:d.act==='sell'?1:(model.quantity[d.item]||(['ethanol','acetic-acid'].includes(d.item)?6:1))});break;
       case 'haul':await perform({type:'haul',stage:d.stage});break;
-      case 'order':model.selectedOrder=d.order;render(true);break;
-      case 'deliver':await perform({type:'deliver',commission:d.order,batch:d.batch});break;
+      case 'order':model.selectedOrder=d.order;render(true);body.scrollTop=0;title.focus({preventScroll:true});break;
+      case 'deliver':await perform({type:'deliver',commission:d.order,batch:d.batch || body.querySelector('.commission-batch select')?.value});break;
       case 'assay':await perform(readAssayAction(b,dialog));break;
       case 'inspect':await perform({type:'inspect',station:model.plan.station});break;
       case 'transfer':await perform({type:'transfer',direction:d.direction,item:d.item,quantity:1});break;
@@ -372,6 +379,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
         const own=Object.values(NODES).filter(n=>n.branch===input.value), shown=revealedNodes(getState());
         model.node=(own.find(n=>shown.has(n.id))||own[0]).id;break;
       }
+      case 'offer-batch':model.offerBatch=input.value;return;
       case 'site':site=input.value;break;
       case 'merchant':merchant=input.value;break;
       case 'quantity':model.quantity[d.item]=Math.min(48,Math.max(1,Math.floor(Number(input.value)||1)));break;

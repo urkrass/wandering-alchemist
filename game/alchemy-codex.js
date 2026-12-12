@@ -4,6 +4,7 @@ import {REFERENCE_PLATES} from '../shared/alchemy-practice.js';
 import {icon} from './quest-plates.js';
 import {drawPractice} from './alchemy-practice.js';
 import {esc, molecule} from './alchemy-plates.js';
+import './alchemy-codex.css';
 
 export function revealedNodes(state) {
   return new Set(state.documents.flatMap(id => MANUSCRIPTS[id]?.nodes || []));
@@ -55,21 +56,21 @@ export function drawCodex(model, state, player) {
   const next=doc?.nodes.map(id=>NODES[id]).find(n=>n&&n.id!==selected.id&&!player.knowledge[n.id]&&n.prerequisites.every(id=>player.knowledge[id]));
   // Lay out a manuscript contents tree. Positions in a branch follow its actual
   // prerequisites, including non-adjacent parents; cross-branch links live on the leaf.
-  const slots=new Map(),rowHeight=36;
+  const slots=new Map(),rowHeight=44;
   for(const [index,n] of own.entries()) {
     const local=n.prerequisites.map(k=>slots.get(k)).filter(Boolean);
     const depth=local.length ? 1+Math.max(...local.map(p=>p.depth)) : 0;
-    slots.set(n.id,{x:12+depth*12,y:4+index*rowHeight,depth});
+    slots.set(n.id,{x:4+depth*13,y:4+index*rowHeight,depth});
   }
-  const width=202,height=own.length*rowHeight+8;
+  const width=222,height=own.length*rowHeight+8;
   const lines=own.flatMap(n=>n.prerequisites.filter(k=>slots.has(k)).map(k=>{
     const parent=slots.get(k),child=slots.get(n.id);
-    return `<path d="M${parent.x+5} ${parent.y+20}V${child.y+12}q0 6 6 6h${Math.max(0,child.x-parent.x-6)}"/>`;
+    return `<path d="M${parent.x+6} ${parent.y+22}V${child.y+16}q0 6 6 6h${Math.max(0,child.x-parent.x-6)}"/>`;
   })).join('');
   const contents=own.map(n=>{
     const slot=slots.get(n.id),status=stateOf(n.id);
     return `<button class="al-node" data-act="node" data-node="${n.id}" data-level="${status}" aria-pressed="${n.id===selected.id}"
-      aria-label="${esc(n.name)}, ${status}" style="left:${slot.x}px;top:${slot.y}px;width:${width-slot.x-6}px"><i aria-hidden="true">${status==='mastered'?'✓':''}</i><span>${esc(n.name)}</span></button>`;
+      aria-label="${esc(n.name)}, ${status}" style="left:${slot.x}px;top:${slot.y}px;width:${width-slot.x-6}px;height:${rowHeight}px"><i aria-hidden="true">${status==='mastered'?'✓':''}</i><span>${esc(n.name)}</span></button>`;
   }).join('');
   const studied=['studied','mastered'].includes(note);
   let primary='';
@@ -77,14 +78,7 @@ export function drawCodex(model, state, player) {
   else if(!studied) primary=unmet.length ? `<button class="al-primary" data-act="node" data-node="${unmet[0]}">Read ${esc(NODES[unmet[0]].name)}</button>` : `<button class="al-primary" data-act="study" data-node="${selected.id}">Study this entry</button>`;
   return `<div class="al-codex">
     <header class="al-section-title"><div><small>${esc(doc?.name || 'The Alchemical Codex')}</small><h2>${esc(selected.name)}</h2></div></header>
-    <div class="al-codex-pages"><aside class="al-codex-index">
-      <label class="al-place-select"><span>Branch</span><select data-change="branch">${branches.map(b=>`<option value="${esc(b)}"${b===branch?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
-      <div class="al-graph-viewport" aria-label="Knowledge tree" tabindex="0"><div style="width:${width*model.zoom}px;height:${height*model.zoom}px">
-        <div class="al-graph-sheet" style="width:${width}px;height:${height}px;transform:scale(${model.zoom})"><svg width="${width}" height="${height}" aria-hidden="true">${lines}</svg>${contents}</div>
-      </div></div>
-      <div class="al-codex-index-foot"><span>${Object.keys(player.knowledge).length} / ${all.length} studied</span>
-      <div class="al-scale-control"><button data-act="zoom-out" aria-label="Zoom out of the knowledge tree">−</button><button data-act="zoom-in" aria-label="Zoom in on the knowledge tree">+</button></div></div>
-    </aside>
+    <div class="al-codex-pages">
     <article class="al-codex-leaf">
       ${known?figureFor(selected):`<img class="al-codex-source" src="${originArt[doc.id]}" alt="Source of ${esc(doc.name)}">`}
       <p>${known?esc(selected.explanation):`Find ${esc(doc.name)} to read this entry.`}</p>
@@ -95,7 +89,15 @@ export function drawCodex(model, state, player) {
         ${examples[selected.id]?`<p class="al-leaf-formula">${esc(selected.diagram)}</p>`:''}
         ${selected.prerequisites.map(id=>`<button data-act="node" data-node="${id}">${esc(NODES[id].name)}</button>`).join('')}
       </details>`:''}
-    </article></div></div>`;
+    </article>
+    <aside class="al-codex-index" aria-label="Knowledge tree">
+      <label class="al-place-select"><select aria-label="Branch" data-change="branch">${branches.map(b=>`<option value="${esc(b)}"${b===branch?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
+      <div class="al-graph-viewport" aria-label="Knowledge tree" tabindex="0"><div style="width:${width*model.zoom}px;height:${height*model.zoom}px">
+        <div class="al-graph-sheet" style="width:${width}px;height:${height}px;transform:scale(${model.zoom})"><svg width="${width}" height="${height}" aria-hidden="true">${lines}</svg>${contents}</div>
+      </div></div>
+      <div class="al-codex-index-foot"><span>${Object.keys(player.knowledge).length} / ${all.length} studied</span>
+      <div class="al-scale-control"><button data-act="zoom-out" aria-label="Zoom out of the knowledge tree">−</button><button data-act="zoom-in" aria-label="Zoom in on the knowledge tree">+</button></div></div>
+    </aside></div></div>`;
 }
 
 export function bindGraphPan(el) {

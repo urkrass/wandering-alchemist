@@ -3,7 +3,7 @@ import {specimens} from '../shared/field-samples.js';
 import {ITEMS,MANUSCRIPTS} from '../shared/alchemy-trade.js';
 import {COMPOUNDS} from '../shared/alchemy-content.js';
 import {toolPicture} from './field-tools.js';
-import {icon,plate,specimens as questItems} from './quest-plates.js';
+import {coin,icon,plate,specimens as questItems} from './quest-plates.js';
 import {getWardrobeItem,choices} from './wardrobe-items.js';
 import {readOutfit} from './wardrobe-state.js';
 import {mountPackAvatar} from './pack-avatar.js';
@@ -81,10 +81,7 @@ export function mountFieldInventory(parent,game,{close,notify,walkToYard,require
       </div>
       <div class="kit-heading"><h3>Items</h3>
         <span class="kit-coins" title="Workshop purse">
-          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.7" r="10" fill="#9c6025"/>
-          <circle cx="12" cy="11" r="9" fill="#e9b562" stroke="#bd8035"/>
-          <circle cx="12" cy="11" r="7" fill="#d4943e" stroke="#ffdf91"/>
-          <path d="M12 5 13.7 9.4 17 11 13.7 12.5 12 17 10.3 12.5 7 11 10.3 9.4Z" fill="#ffdf91"/></svg>
+          ${coin}
           <b></b>
         </span>
         <span class="kit-pages" hidden>
