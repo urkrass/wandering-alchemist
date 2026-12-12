@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialAlchemy,applyAlchemyAction} from '../shared/alchemy.js';
 import {ALCHEMY_SITES} from '../shared/alchemy-sites.js';
-import {initialChapter} from '../shared/chapter.js';
+import {initialChapter,spawn} from '../shared/chapter.js';
+import {canWalk,gatePosts} from '../shared/terrain.js';
+import {pathTo} from '../game/navigation.js';
 import {clearJourney,exportLabBook,importLabBook,latestRecovery,savedJourney,saveJourney,soloAlchemyCopy} from '../game/persistence.js';
 
 test('legacy First Ferry saves retain chapter progress and move clear of newly erected stalls',()=>{
@@ -29,6 +31,42 @@ test('legacy First Ferry saves retain chapter progress and move clear of newly e
     assert.equal(savedJourney(),null);
     clearJourney();
     assert.equal(savedJourney(),null);
+  }finally{delete globalThis.localStorage;}
+});
+
+test('old street positions move to accessible ground without losing the chapter, pack or stock',()=>{
+  const store=new Map(),key='first-ferry:solo:v1';
+  globalThis.localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)??null};
+  try{
+    const chapter={...initialChapter(),started:true,items:['orange']};
+    const pack={weapons:['staff','blade','maul'],weapon:'maul',salves:2,reward:true};
+    const alchemy=initialAlchemy();
+    alchemy.coins=37;
+    alchemy.stock['sample-iron']=2;
+    const put=(x,z)=>store.set(key,JSON.stringify({version:2,chapter,player:{x,z,facing:1.25},pack,alchemy}));
+    // Northmill, west cottage, lookout, cypress and the new entry arch.
+    for(const [x,z] of [[-16,-18],[-18,-2],[15,-16],[5.5,-14.55],gatePosts[0]]){
+      assert.equal(canWalk(x,z),false);
+      put(x,z);
+      const restored=savedJourney(),p=restored.player;
+      assert.ok(canWalk(p.x,p.z));
+      assert.ok(pathTo(p.x,p.z,spawn.x,spawn.z).length);
+      assert.equal(p.facing,1.25);
+      assert.deepEqual(restored.chapter,chapter);
+      assert.deepEqual(restored.pack,pack);
+      assert.deepEqual(restored.alchemy,alchemy);
+      assert.equal(latestRecovery(),null);
+      assert.ok(saveJourney(restored.chapter,p,restored.pack,restored.alchemy));
+      assert.deepEqual(savedJourney(),restored);
+    }
+    put(0,8.7);
+    assert.deepEqual(savedJourney().player,{x:0,z:8.7,facing:1.25});
+    // The old and current layouts both exclude these positions.
+    for(const [x,z] of [[-18.2,-2],[1.1,-1.57],[-16,-16.45],[99,99]]){
+      put(x,z);
+      assert.equal(savedJourney(),null);
+      assert.equal(latestRecovery(),store.get(key));
+    }
   }finally{delete globalThis.localStorage;}
 });
 

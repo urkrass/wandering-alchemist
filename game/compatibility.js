@@ -98,10 +98,10 @@ export function createCompatibilityWorld(canvas){
     return {x:(point.x+1)*.5*w,y:(1-point.y)*.5*h};
   }
   function drawActor(entry,plate,rect,pxPerMetre){
-    const a=entry.obj,{role,slot=0}=a.userData;
-    let atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
+    const a=entry.obj,{role,slot=0,sheet}=a.userData;
+    let atlas=sheet?.image||images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
     if(!atlas&&!a.userData.appearance)return;
-    const pose=a.userData.weaponPose??a.userData.fieldTool,actorSpan=pose?3.25:span,actorCenter=pose?1.15:1.05;
+    const pose=a.userData.weaponPose??a.userData.fieldTool,actorSpan=sheet?.span??(pose?3.25:span),actorCenter=sheet?.center??(pose?1.15:1.05);
     const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=actorSpan*pxPerMetre;
     const left=foot.x-size*.5,top=foot.y-(actorSpan*.5+actorCenter*up.y)*pxPerMetre;
     if(left>w||left+size<0||top>h||top+size<0)return;
@@ -117,7 +117,9 @@ export function createCompatibilityWorld(canvas){
       Math.floor((elapsed-phase.start)/periods[motion]*8)%8;
     const angle=(Math.round(a.rotation.y*4/Math.PI)%8+8)%8;
     let sx=tile*angle,sy=tile*(motion*8+frame),sourceSize=tile;
-    if(a.userData.appearance){
+    if(sheet){
+      ({sx,sy}=a.userData.frame);sourceSize=sheet.tile;
+    }else if(a.userData.appearance){
       sourceSize=a.userData.fieldTool&&camera.zoom>1.4?190:104;sx=0;sy=0;
       const azimuth=Math.atan2(offset.x,offset.z)-a.rotation.y;
       const headingBucket=Math.round(azimuth*8/Math.PI);

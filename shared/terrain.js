@@ -8,23 +8,23 @@ export const HOUSES = [
   {id:'baker',x:0.9,z:-7.6,w:4.45,d:3.9,h:3.55,r:.07,palette:'ochre'},
   {id:'arcade',x:-10,z:11.1,w:4.1,d:3.9,h:3.2,r:-.38,palette:'ochre'},
   {id:'lodging',x:12.8,z:12.6,w:5.0,d:4.1,h:3.75,r:-.58,palette:'rose'},
-  {id:'lookout',x:14.6,z:-13.7,w:4.3,d:4.0,h:4.4,r:-.27,palette:'ivory'},
-  {id:'northmill',x:-15.3,z:-15.7,w:4.3,d:3.6,h:3.75,r:.26,palette:'rose'},
-  {id:'cottage',x:-19.2,z:2.35,w:4.8,d:4.7,h:3.3,r:.29,palette:'ivory'},
-  {id:'inn',x:4.3,z:20.3,w:4.9,d:4.3,h:3.3,r:-.34,palette:'lichen'},
-  {id:'stable',x:21.2,z:4.1,w:5.1,d:4.4,h:3.15,r:-.13,palette:'ochre'},
+  {id:'lookout',x:15.4,z:-15,w:4.3,d:4.0,h:4.4,r:-.27,palette:'ivory'},
+  {id:'northmill',x:-16,z:-16.45,w:4.3,d:3.6,h:3.75,r:.26,palette:'rose'},
+  {id:'cottage',x:-19.9,z:-1.9,w:4.8,d:4.7,h:3.3,r:.29,palette:'ivory'},
+  {id:'inn',x:5.98,z:20.4,w:4.9,d:4.3,h:3.3,r:-.34,palette:'lichen'},
+  {id:'stable',x:21.3,z:2.2,w:5.1,d:4.4,h:3.15,r:-.13,palette:'ochre'},
   {id:'southmill',x:-5.6,z:22.45,w:4.7,d:4.2,h:4,r:.1,palette:'rose'},
-  {id:'woodland',x:3.2,z:-20,w:3.8,d:3.6,h:3,r:.08,palette:'lichen'}
+  {id:'woodland',x:4.3,z:-20,w:3.8,d:3.6,h:3,r:.08,palette:'lichen'}
 ];
 export const RIVER = [[-40,-10],[-27,-7],[-22,-7.8],[-18,-8.8],[-14,-9.9],[-11,-10.4],[-8.7,-11.0],[-7.35,-13.4],[-7.46,-16.2],[-6.57,-19.9],[-4.3,-23.5],[-3,-30],[2,-39]];
 export const TREES = [
-  [-4.65,-13.75,1.45,'cedar'],[-2.6,3.15,1.07,'plane'],[4.95,10.9,.87,'plane'],
-  [-14,5.7,1.04,'plane'],[11.58,-6.6,.95,'olive'],[6.3,-10.65,.83,'cypress'],
-  [4.9,-12,.63,'cypress'],[14.8,-6.2,.94,'cypress'],[13.2,-3.5,.8,'olive'],
-  [-5.7,-6.65,.84,'willow'],[-13.7,-6.0,.8,'willow'],[-15.5,12.8,.95,'olive'],
-  [-16.4,9.8,.99,'cypress'],[-14,18.6,.87,'plane'],[3.6,14.55,.8,'olive'],
-  [8.4,17.22,1.13,'cypress'],[17.1,8.2,1.05,'olive'],[16,2.6,1.1,'cypress'],
-  [6.8,-16,1.08,'olive'],[-2.1,-17.4,.8,'cypress'],[-13.8,-18.9,.86,'cypress']
+  [-4.65,-13.75,1.45,'cedar'],[-2.41,3.45,1.07,'plane'],[5.35,12.57,.87,'plane'],
+  [-14,5.7,1.04,'plane'],[11.33,-6.68,.95,'olive'],[6.3,-10.65,.83,'cypress'],
+  [5.5,-14.55,.63,'cypress'],[14.8,-6.2,.94,'cypress'],[12,-3.45,.8,'olive'],
+  [-5.7,-7.10,.84,'willow'],[-13.17,-5.12,.8,'willow'],[-15.5,12.8,.95,'olive'],
+  [-16.4,10.68,.99,'cypress'],[-14,18.6,.87,'plane'],[3.6,14.55,.8,'olive'],
+  [8.4,17.22,1.13,'cypress'],[17.1,8.2,1.05,'olive'],[16.48,2.6,1.1,'cypress'],
+  [6.8,-16,1.08,'olive'],[-2.1,-17.74,.8,'cypress'],[-13.8,-18.9,.86,'cypress']
 ];
 export function riverAt(x,z){
   let result=Infinity;
@@ -59,17 +59,29 @@ function insideRiverWalkClearance(x,z){
   return false;
 }
 // Half-width and half-depth include the actor's clearance. Dock planks and both bridges are traversable.
+export const gatePosts=[[-1.8,13.1],[2.1,12.62],[7.15,8.2]];
+export const streetLamps=[[-4.45,5.1],[4.26,-3.63]];
+export const shopBoards=[[-5.45,.44,.25],[9.85,4.47,-.18]];
+const newStreetFixtures=[
+  ...[...gatePosts,...streetLamps].map(([x,z])=>[x,z,.30,.30,0]),
+  ...shopBoards.map(([x,z,r])=>[x,z-.10,.44,.37,r])
+];
 const FIXTURES=[
   [7.05,4.36,1.62,.59,-.22],[-8.44,1.06,1.08,.49,.07],[-10.84,1.43,.81,.46,.07],
   [9.15,-9.12,2.12,1.04,-.19],[-3.82,-13,.86,.20,.28],
   [2.50,-2.16,.79,.29,-1.12],[-4.94,1.26,.79,.29,.33],[10.98,-5.26,.79,.29,-1.25],
   [-7.68,8.7,.54,.65,-.80]
 ];
-// Cache the static transforms for route searches across both regions.
-const fixtures=FIXTURES.map(([x,z,w,d,r])=>({x,z,w,d,cs:Math.cos(r),sn:Math.sin(r)}));
-const buildings=HOUSES.map(h=>({...h,cs:Math.cos(h.r),sn:Math.sin(h.r)}));
-const trunks=TREES.map(([x,z,scale])=>({x,z,r2:(.29*scale+.19)**2}));
-export function canWalk(x,z){
+// Cache static transforms for route searches. Old saves can check their own
+// village layout against the very same river, boundaries and collision rules.
+export function walkabilityFor(houses,trees,extraFixtures=[]){
+  const fixtures=[...FIXTURES,...extraFixtures].map(([x,z,w,d,r])=>({x,z,w,d,cs:Math.cos(r),sn:Math.sin(r)}));
+  const buildings=houses.map(h=>({...h,cs:Math.cos(h.r),sn:Math.sin(h.r)}));
+  const trunks=trees.map(([x,z,scale])=>({x,z,r2:(.29*scale+.19)**2}));
+  return (x,z)=>walkable(x,z,fixtures,buildings,trunks);
+}
+export const canWalk=walkabilityFor(HOUSES,TREES,newStreetFixtures);
+function walkable(x,z,fixtures,buildings,trunks){
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const village=Math.abs(x)<=18&&Math.abs(z)<=18;
   const mine=x>=-26&&x<=-10&&z>=-26&&z<=-10;

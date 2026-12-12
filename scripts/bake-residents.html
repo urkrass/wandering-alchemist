@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>Village market rounds</title>
+<script type="module">
+import * as T from 'three';
+import {newActor} from '../game/presentation.js';
+import {villagers} from '../game/village-routines.js';
+import {villagerWork} from '../game/villager-work.js';
+import {center,span,tile,clips,cell} from '../game/village-sprites.js';
+
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(16*tile,16*tile,false);
+renderer.setClearColor(0,0);
+renderer.toneMapping=T.NeutralToneMapping;
+renderer.toneMappingExposure=.98;
+renderer.autoClear=false;
+const scene=new T.Scene();
+const sun=new T.DirectionalLight(0xfff4e8,2.4),rim=new T.DirectionalLight(0xd0e9ff,.38);
+sun.position.set(-15,25,12);
+rim.position.set(12,14,-18);
+scene.add(sun,rim,new T.HemisphereLight(0xd9edff,0xb3bdb6,1.57));
+const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,100);
+camera.position.set(10.8,22.8+center,15.9);
+camera.lookAt(0,center,0);
+camera.updateMatrixWorld();
+
+// Sweep and presentation use the long arm arc. Center the smaller head nod
+// on an extremum at the seam. Speech instead completes one full hand beat.
+function sampleTime(action,slot,u){
+  const origin=slot*1.74;
+  if(action==='work')return Math.PI*(40.5/4.1+2*(u-.5)/2.3)-origin;
+  return Math.PI*(24.5/2.3+2*(u-.5)/4.1)-origin;
+}
+window.jobs=villagers.map(p=>p.job);
+window.capture=async index=>{
+  const {job,appearance}=villagers[index],slot=index+11;
+  const a=await newActor('traveller',slot,appearance),w=villagerWork(a,job);
+  scene.add(a.root);
+  renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
+  for(const [action,clip] of Object.entries(clips)){
+    const motion=action==='walk'?'walk':'idle';
+    const t=sampleTime(action,slot,.5/clip.count);
+    // Settle the action and mixer before exposing any frame.
+    w.restore();a.update(.3,motion,0,0);w.pose(action,t-1);
+    w.restore();a.update(.3,motion,0,0);w.pose(action,t);
+    for(let k=0;k<clip.count;k++){
+      w.restore();
+      a.root.rotation.y=0;
+      a.update((32/30)/clip.count,motion,0,k/clip.count);
+      w.pose(action,sampleTime(action,slot,(k+.5)/clip.count));
+      for(let face=0;face<8;face++){
+        a.root.rotation.y=face*Math.PI/4;
+        const {sx,sy}=cell(clip.row+k,face),bottom=15*tile-sy;
+        renderer.setScissor(sx,bottom,tile,tile);
+        renderer.setViewport(sx,bottom,tile,tile);
+        renderer.render(scene,camera);
+      }
+    }
+  }
+  scene.remove(a.root);w.dispose();a.dispose();
+  return renderer.domElement.toDataURL('image/webp',.92);
+};
+document.body.dataset.ready='yes';
+</script>

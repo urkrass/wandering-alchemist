@@ -4,6 +4,7 @@ import {createToolView} from './field-tools.js';
 import {mountGathering} from './gathering.js';
 import {regrowthMs,specimens} from '../shared/field-samples.js';
 import * as THREE from 'three';
+import {villageLife} from './village-life.js';
 import {createWorld} from './world.js';
 import {createPocketMap} from './pocket-map.js';
 import {createTouchJoystick} from './touch-joystick.js';
@@ -86,6 +87,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   let desk=null,deskLoad=null,arrival=null,openTicket=0;
   const workshopSound=guildSound(sound);
   const guildLandmarks=hasAlchemy?attachAlchemyLandmarks(world):null;
+  const residents=villageLife(world,hud);
   const status=!session||snapshot?.combat?.version===1?mountCharacterStatus(hud):null;
   function refreshPortrait(){
     if(!status)return;
@@ -604,7 +606,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter,Boolean(desk?.isOpen&&Math.hypot(player.x+13,player.z-7.4)<2.35));hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){guildLandmarks?.update?.(dt,player);world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
+    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){
+      guildLandmarks?.update?.(dt,player);
+      world.update(dt,elapsed,player,chapter);
+      residents.update(dt,session?(Date.now()+clockOffset)/1000:elapsed,player,
+        controlsBlocked()||combat?.engaged||!$('#caption').hidden,reduceInteractionMotion.matches);
+      updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);
+    }
   }
   let lastPacket='';
   world.update(0,0,player,chapter);
@@ -626,7 +634,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
       delete play.dataset.touchGuide;
-      workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
+      residents.dispose();workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
       rhythm.dispose();toolView.dispose();for(const r of remotes.values())r.tools.dispose();
       inventoryListeners.clear();
       combat?.dispose();status?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';

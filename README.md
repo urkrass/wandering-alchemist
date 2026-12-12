@@ -12,6 +12,10 @@
 
 ## Play
 
+[See the market on a village morning](docs/media/village.webp)
+
+Enter through the pennants and pause by the orange barrow. Piet and Alba meet on the lane to trade news before returning to their rounds. Near the fountain, listen for Remy and Bruno. Pearl waters the flower beds and catches up with Luc by the order desk. These conversations change from one visit to the next as the villagers make their rounds. You can keep walking while they talk.
+
 The title opens over a live village preview. The chapter actions, wardrobe and settings fit in one viewport. Use the pause control to hold the scene still.
 
 Open **Choose your traveller** to turn the character and try on clothes and equipment, then **Begin the chapter** for solo play. The live 3D opening introduces Elise’s perfume and points you to Mara. Use **Skip opening** or Escape to enter the village immediately. Walk with WASD or arrow keys, hold Shift to run, or click or tap the ground. A touchscreen tap shows the joystick in the lower-left corner. Use **Settings → Controls → Joystick side** to move it to the right. Keyboard or mouse input hides the joystick. Nearby characters and objects glow when you can interact. Tap the **E** chip beside them or press **E**. **M** opens an aerial map of the village with walkable destinations, **J** opens the field folio and **Escape** closes a page. The Pocket map sits at the lower right and can be folded away. A faint chevron turns around the traveller as you walk and points along the route around obstacles. With reduced motion enabled, the chevron changes direction in fixed steps and the opening uses fixed camera views of the live scene. The solo journey saves in this browser.

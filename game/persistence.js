@@ -1,9 +1,10 @@
 import {initialChapter,spawn,ingredientIds} from '../shared/chapter.js';
 import {forestBlocked} from '../shared/forest-footprint.js';
-import {canWalk} from '../shared/terrain.js';
+import {canWalk,HOUSES,TREES,walkabilityFor} from '../shared/terrain.js';
 import {villageFurnitureAt} from '../shared/alchemy-sites.js';
 import {normalizePack} from '../shared/combat.js';
 import {initialAlchemy, remapAlchemyActor, restoreAlchemy} from '../shared/alchemy.js';
+import {pathTo} from './navigation.js';
 
 // Keep the original key: a v1 First Ferry save receives a fresh laboratory
 // the first time it is opened. The chapter, pack and position keep their schema.
@@ -13,6 +14,28 @@ let lastValidRaw=null;
 let unsavedRecovery=null;
 const soloBookFormat='wandering-alchemist/solo-laboratory';
 export const labBookLimit=192*1024;
+
+// Only relocate positions that were legal before the streets were rebuilt.
+// The houses retained their rotations and the trees retained their slot and size.
+function relocatedPlayer(x,z) {
+  const houses={
+    lookout:{x:14.6,z:-13.7},northmill:{x:-15.3,z:-15.7},cottage:{x:-19.2,z:2.35},
+    inn:{x:4.3,z:20.3},stable:{x:21.2,z:4.1},woodland:{x:3.2,z:-20}
+  };
+  const trunks={
+    1:[-2.6,3.15],2:[4.95,10.9],4:[11.58,-6.6],6:[4.9,-12],8:[13.2,-3.5],9:[-5.7,-6.65],
+    10:[-13.7,-6],12:[-16.4,9.8],17:[16,2.6],19:[-2.1,-17.4]
+  };
+  const previous=walkabilityFor(
+    HOUSES.map(h=>({...h,...houses[h.id]})),
+    TREES.map((t,i)=>trunks[i]?[...trunks[i],t[2]]:t)
+  );
+  if(!previous(x,z))return null;
+  // Approach the blocked target from the entrance. This avoids stranding the
+  // traveller in isolated pockets between a moved wall and the map boundary.
+  const near=pathTo(spawn.x,spawn.z,x,z).at(-1);
+  return near&&canWalk(near.x,near.z)?near:spawn;
+}
 
 function decodeJourney(raw) {
   try {
@@ -25,7 +48,11 @@ function decodeJourney(raw) {
       // The southeast grove adds trunks inside the former village boundary.
       if(furnishing)({x,z}=canWalk(furnishing.x,furnishing.z)?furnishing:spawn);
       else if(x<=18&&z<=18&&forestBlocked(x,z))({x,z}=spawn);
-      else return null;
+      else {
+        const clear=relocatedPlayer(x,z);
+        if(!clear)return null;
+        ({x,z}=clear);
+      }
     }
     const fresh=initialChapter();
     for(const k of Object.keys(fresh)) {
