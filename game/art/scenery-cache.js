@@ -52,10 +52,10 @@ export function sceneryCache(renderer,scene,camera,heroCenter){
       right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);camera.getWorldDirection(forward);
       vars.image.value=plate.image;vars.depth.value=plate.depth;
       vars.slide.value.set(d.dot(right)/(2*plate.halfWidth),d.dot(up)/(2*plate.halfHeight));
-      vars.scale.value.set(camera.right/plate.halfWidth,camera.top/plate.halfHeight);
+      vars.scale.value.set(camera.right/(plate.halfWidth*camera.zoom),camera.top/(plate.halfHeight*camera.zoom));
       vars.depthOffset.value=-d.dot(forward)/(camera.far-camera.near);
       vars.hero.value.copy(heroCenter.value).project(camera).multiplyScalar(.5).addScalar(.5);
-      vars.focusExtent.value.set(.68/(camera.right*2),1.0/(camera.top*2));
+      vars.focusExtent.value.set(.68*camera.zoom/(camera.right*2),camera.zoom/(camera.top*2));
       renderer.render(plain,ortho);
       const bg=scene.background;scene.background=null;renderer.autoClear=false;
       renderer.render(scene,camera);renderer.autoClear=true;scene.background=bg;

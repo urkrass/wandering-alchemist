@@ -15,7 +15,7 @@ export function drawSamples(model,state,player,at,route) {
   const options=Object.entries(specimens).map(([key,v])=>
     `<option value="${key}" ${key===id?'selected':''}>${esc(v.name)} · ${stock[sampleId(key)]||0}</option>`).join('');
   let work;
-  if(!raw)work=at(id)?'<p>Each traveller can gather here once every 45 seconds.</p><button data-act="gather" class="al-primary">Gather sample</button>':route(id,'gather','Visit '+field.site);
+  if(!raw)work=at(id)?'<p>Equip the matching field tool and alternate keys on the beat. Each site recovers in 45 seconds.</p><button data-act="gather" class="al-primary">Return to the field</button>':route(id,'gather','Visit '+field.site);
   else if(missing)work=at('market')?'<button class="al-primary" data-act="choose-merchant" data-merchant="supplier">Buy supplies from Ione</button>':route('market','shop','Visit Ione for supplies');
   else if(!at('lab'))work=route('lab','gather','Take to the workshop');
   else work=`<fieldset><legend>${esc(field.question)}</legend>

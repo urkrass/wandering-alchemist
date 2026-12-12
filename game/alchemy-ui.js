@@ -30,7 +30,7 @@ const journals = {journal:'Field journal',codex:'Codex',expedition:'Fieldwork',g
 const nameOfSite = key => ALCHEMY_SITES[key]?.name || readable(key);
 
 export function createAlchemyUI({host, getState, actorId, dispatch, close:onClose, exportSave, importSave,
-    sound, travel, getPosition, getChapter, getMembers, isHost, isShared}) {
+    sound, travel, getPosition, getChapter, getMembers, isHost, isShared, gather}) {
   const dialog=document.createElement('dialog');
   dialog.className='alchemy-desk';
   dialog.setAttribute('aria-labelledby','al-folio-title');
@@ -316,7 +316,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       }
       case 'node':model.node=d.node; changePage('codex');break;
       case 'study':await perform({type:'study',node:d.node});break;
-      case 'gather':await perform({type:'gather',source:model.sample});break;
+      case 'gather':gather(model.sample);break;
       case 'prepare':await perform({type:'prepare',source:model.sample,choice:Number(d.choice)});break;
       case 'discover':await perform({type:'discover',source:d.source});break;
       case 'zoom-in':case 'zoom-out':model.zoom=Math.min(1.6,Math.max(.65,model.zoom+(d.act==='zoom-in'?.15:-.15)));render(true);break;

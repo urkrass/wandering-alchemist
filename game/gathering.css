@@ -1,0 +1,37 @@
+.gather-rhythm {
+  position:absolute;bottom:calc(var(--hud-foot) + 12px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  width:min(360px,calc(100% - 30px));box-sizing:border-box;
+  background:var(--ui-glaze);border-radius:23px;box-shadow:var(--ui-float-shadow);
+  color:var(--ui-ink);pointer-events:auto;user-select:none;
+}
+.gather-rhythm[hidden],#hud[data-gathering] :is(#interact,#caption,.quest-compass,.touch-joystick){display:none}
+.gather-rhythm [data-stroke] {
+  width:62px;height:62px;flex:none;position:relative;
+  display:grid;place-items:center;border-radius:50%;border:0;touch-action:manipulation;
+  color:var(--ui-muted);background:var(--ui-control-fill);
+  font:700 24px/1 var(--ui-font);cursor:pointer;
+}
+.gather-rhythm [data-next]{background:var(--ui-paper);color:var(--ui-teal-dark)}
+.gather-rhythm [data-next]::before{
+  content:"";position:absolute;inset:-1px;border-radius:50%;
+  background:conic-gradient(var(--ui-teal) var(--beat),transparent 0);
+  mask:radial-gradient(closest-side, transparent 85%, black 87%);
+}
+.gather-rhythm[data-ready] [data-next]{background:var(--ui-teal-dark);color:var(--ui-cream)}
+.gather-rhythm[data-ready] [data-next]::before{background:var(--ui-brass,#d4ab61)}
+.gather-rhythm [data-abort]{
+  position:absolute;right:0;top:-43px;width:38px;height:38px;border-radius:50%;border:0;
+  font:500 24px var(--ui-font);background:var(--ui-glaze);color:var(--ui-ink);cursor:pointer;
+}
+.gather-score{flex:1;min-width:0;text-align:center;font:600 14px/1.25 var(--ui-font)}
+.gather-score span{color:var(--ui-teal-dark);font-size:13px}
+.gather-count{display:flex;gap:4px;margin:8px 0}
+.gather-count i{flex:1;height:7px;background:var(--ui-line);border-radius:6px}
+.gather-count [data-filled]{background:var(--ui-teal)}
+@media(max-width:840px),(max-height:490px){
+  #hud[data-gathering] :is(.character-status,.pocket-plan,#party){display:none}
+  .gather-rhythm{bottom:var(--hud-foot);gap:8px;padding:9px}
+  .gather-rhythm [data-stroke]{width:54px;height:54px}
+}
+@media(prefers-reduced-motion:reduce){.gather-rhythm [data-next]::before{background:var(--ui-teal)}}

@@ -22,7 +22,11 @@ Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring 
 
 ## Gathering and field chemistry
 
-Open **M → Gather** to visit Northmill Mine in the northwest or Hazelwood and its meadow in the southeast. A selected route gathers on arrival. If you walk there yourself, look for wooden stakes tied with red cloth and use **E** or tap the prompt. Any traveller can gather at each site every 45 seconds. Samples go straight into the shared stockroom.
+Open **M → Gather** to visit Northmill Mine in the northwest or Hazelwood and its meadow in the southeast. The route stops by a wooden stake tied with red cloth. Use **I → Field kit** to equip a free starter instrument. You can also use **E** at a site to open the kit with the required instrument highlighted. Click its picture to equip it.
+
+Press **E** again to gather. Alternate **N / H** with the geologist’s pick at the mine or **X / C** with botanical snips at the forest and meadow. Tap the two on-screen keys on a touchscreen. Follow the filled ring for six strokes. A missed beat gives you another chance, and Escape cancels. Each site recovers after 45 seconds per traveller.
+
+Open **Inventory** to see the equipped instrument, personal satchel, chapter ingredients and workshop supplies. Select a sample picture to inspect its chemistry. Samples go straight into the shared stockroom.
 
 Press **G** or open **Alchemical journal → Contents → Field samples**. Select a specimen and follow its directions to Ione or the workshop. Try magnetite first. It needs no purchased reagent. Choose the separation method at the workshop, read the observation and take the concentrate to Ione to sell. Incorrect choices keep the materials intact.
 

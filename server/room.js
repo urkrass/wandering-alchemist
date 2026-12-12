@@ -23,6 +23,7 @@ export class ClassroomRoom extends Room {
     this.patchRate = null;
     this.code = code;
     this.motion = new Map();
+    this.strokes = new Map();
     this.budget = new Budget(48, 1000);
     this.actionBudget = new Budget(10, 1000);
     this.lastScore = new Map();
@@ -105,6 +106,7 @@ export class ClassroomRoom extends Room {
     const id = client.sessionId;
     const actor = this.data.players[id];
     if (!actor) return;
+    this.strokes.delete(id);
     actor.connected = false;
     actor.animation = 'idle';
     if (this.alchemy) this.labDirty = true;
@@ -162,6 +164,7 @@ export class ClassroomRoom extends Room {
       movement.allowance = Math.max(0, movement.allowance - distance);
     }
     if (dx === 0 && dz === 0 && actor.facing === msg.facing && actor.animation === msg.animation) return;
+    if(dx||dz)this.strokes.delete(id);
     Object.assign(actor, {x:msg.x, z:msg.z, facing:msg.facing, animation:msg.animation});
     this.changed();
   }
@@ -174,7 +177,7 @@ export class ClassroomRoom extends Room {
       if (!['chapter', 'combat', 'alchemy'].includes(msg.type)) return;
       const receipt = {type:msg.type+'-result',ok,reason,requestId,revision:this.data.revision,...(notice?{notice}:{}),...(quiet?{quiet}:{} )};
       if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
-      if (ok) client.send('state',this.snapshot(msg.type === 'alchemy'));
+      if (ok&&!quiet) client.send('state',this.snapshot(msg.type === 'alchemy'));
       client.send('event',receipt);
     };
     const reject = message => {
@@ -260,16 +263,20 @@ export class ClassroomRoom extends Room {
           if (requestId === null || !isRecord(msg.action) || !isKey(msg.action.type)) {
             return answer(false, 'Choose a laboratory action and try again.');
           }
-          if (!Number.isSafeInteger(msg.action.revision) || msg.action.revision !== this.alchemy.revision) {
+          // Gathering only adds one fixed item. An unrelated change to a partner's
+          // shelf must not interrupt a timed sequence already in flight.
+          const stroke=msg.action.type==='gather'&&this.strokes.has(id)&&msg.action.step>0;
+          if (!Number.isSafeInteger(msg.action.revision) || (!stroke&&msg.action.revision !== this.alchemy.revision)) {
             client.send('state', this.snapshot(true));
             return answer(false, 'The workshop changed. Check the current journal and try again.');
           }
           const actor = d.players[id];
           const result = applyAlchemyAction(this.alchemy, msg.action, {
             id, hostId:d.host, x:actor.x, z:actor.z, now:Date.now(),
-            chapter:d.quest, pack:d.combat.fighters[id].pack, players:d.players
+            chapter:d.quest, pack:d.combat.fighters[id].pack, players:d.players, strokes:this.strokes, jitter:65
           });
           if (!result.ok) return answer(false, result.reason);
+          if(result.working)return answer(true,undefined,undefined,true);
           this.alchemy = result.state;
           this.labDirty = true;
           this.checkpoints.touched = true;

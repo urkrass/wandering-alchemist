@@ -56,6 +56,14 @@ export function createCompatibilityWorld(canvas){
     ...Object.entries(maps).map(async ([key,spec])=>{plates[key]=await loadPlate(spec);}),
     ...Object.entries(assets).map(async ([path,url])=>{const name=path.split('/').at(-1).slice(0,-5);images[name]=await loadImage(url);})
   ]).then(()=>{
+    // The animated overlays were captured with a 35 m half-height. Align
+    // them with the taller expedition plate before depth testing the river.
+    for(const name of ['scenery-fresh','scenery-open','scenery-festival']){
+      const im=images[name],aligned=document.createElement('canvas');
+      aligned.width=im.width;aligned.height=Math.round(im.height*plates.village.halfHeight/35);
+      aligned.getContext('2d').drawImage(im,0,(aligned.height-im.height)/2);
+      images[name]=aligned;
+    }
     rivers.village=bakeCanvasRiver(plates.village,images['scenery-fresh'],depthAt);
     rivers.workshop=bakeCanvasRiver(plates.workshop,images['scenery-workshop'],depthAt);
   });
@@ -93,7 +101,7 @@ export function createCompatibilityWorld(canvas){
     const a=entry.obj,{role,slot=0}=a.userData;
     let atlas=images[role==='traveller'&&slot%4?'traveller-'+(slot%4):role];
     if(!atlas&&!a.userData.appearance)return;
-    const pose=a.userData.weaponPose,actorSpan=pose?3.25:span,actorCenter=pose?1.15:1.05;
+    const pose=a.userData.weaponPose??a.userData.fieldTool,actorSpan=pose?3.25:span,actorCenter=pose?1.15:1.05;
     const pos=a.position,foot=screen(pos.x,pos.y,pos.z),size=actorSpan*pxPerMetre;
     const left=foot.x-size*.5,top=foot.y-(actorSpan*.5+actorCenter*up.y)*pxPerMetre;
     if(left>w||left+size<0||top>h||top+size<0)return;
@@ -110,7 +118,7 @@ export function createCompatibilityWorld(canvas){
     const angle=(Math.round(a.rotation.y*4/Math.PI)%8+8)%8;
     let sx=tile*angle,sy=tile*(motion*8+frame),sourceSize=tile;
     if(a.userData.appearance){
-      sourceSize=104;sx=0;sy=0;
+      sourceSize=a.userData.fieldTool&&camera.zoom>1.4?190:104;sx=0;sy=0;
       const azimuth=Math.atan2(offset.x,offset.z)-a.rotation.y;
       const headingBucket=Math.round(azimuth*8/Math.PI);
       atlas=characterFrame(a,{size:sourceSize,angle:headingBucket*Math.PI/8,
@@ -211,7 +219,7 @@ export function createCompatibilityWorld(canvas){
   }
   function render(){
     const edition=inside?'workshop':'village',plate=plates[edition];if(!plate)return;
-    const pxPerMetre=h/(2*camera.top),at=screen(plate.x,.28,plate.z);
+    const pxPerMetre=h*camera.zoom/(2*camera.top),at=screen(plate.x,.28,plate.z);
     const rect={x:at.x-plate.halfWidth*pxPerMetre,y:at.y-plate.halfHeight*pxPerMetre,w:2*plate.halfWidth*pxPerMetre,h:2*plate.halfHeight*pxPerMetre};
     ctx.fillStyle='#c5ded9';ctx.fillRect(0,0,w,h);
     ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);

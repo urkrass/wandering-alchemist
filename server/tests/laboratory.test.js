@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {localServer, until, wait, watch} from './harness.js';
+import {fieldTools} from '../../shared/gathering.js';
 import {pathTo} from '../../game/navigation.js';
 import {ALCHEMY_SITES} from '../../shared/alchemy-sites.js';
 
@@ -178,10 +179,21 @@ test('gather in both regions and prepare a partner’s sample from the shared st
   const collect={type:'gather',source:'iron'};
   assert.equal((await act(guest,{...collect,x:-21,z:-21.4})).ok,false);
   await Promise.all([walk(guest,'iron'),walk(host,'violet')]);
-  assert.equal((await act(guest,collect)).ok,true);
+  assert.equal((await act(guest,{...collect,key:'N',step:0})).ok,false);
+  async function gather(player,source,tool){
+    const kit=fieldTools[tool];
+    assert.equal((await act(player,{type:'equip-tool',tool})).ok,true);
+    for(let step=0;step<kit.strokes;step++){
+      if(step)await wait(kit.period);
+      const result=await act(player,{type:'gather',source,key:kit.keys[step%2],step});
+      assert.equal(result.ok,true,result.reason);
+      if(step<kit.strokes-1)assert.equal(player.lab.stock['sample-'+source],undefined);
+    }
+  }
+  await gather(guest,'iron','pick');
   await until(()=>host.lab.stock['sample-iron']===1);
   assert.equal((await act(guest,collect)).ok,false);
-  assert.equal((await act(host,{type:'gather',source:'violet'})).ok,true);
+  await gather(host,'violet','snips');
   await until(()=>guest.lab.stock['sample-violet']===1);
   await walk(host,'lab');
   assert.equal((await act(host,{type:'prepare',source:'iron',choice:1})).ok,true);

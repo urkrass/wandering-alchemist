@@ -1,3 +1,4 @@
+import {fieldTools,toolFor,checkStroke} from './gathering.js';
 import {specimens,regrowthMs,sampleId,productId} from './field-samples.js';
 // Transactions run identically in a solo save and a private RPG room. Locations,
 // chapter evidence, actor identity and permissions always come from the caller's authority.
@@ -31,6 +32,7 @@ export const rankFor=xp=>ranks[rankIndex(xp)][1];
 export const satchelSlots=xp=>4+rankIndex(xp);
 function validPlayer(p){
   return record(p)&&amounts(p.satchel,ITEMS)&&Object.keys(p.satchel).every(id=>ITEMS[id].kind!=='document')&&count(p.xp)
+    &&(p.tool===undefined||p.tool===null||has(fieldTools,p.tool))
     &&(p.harvests===undefined||record(p.harvests)&&Object.entries(p.harvests).every(([id,t])=>has(specimens,id)&&count(t,Number.MAX_SAFE_INTEGER)))&&count(p.reputation)&&record(p.knowledge)&&Object.entries(p.knowledge).every(([id,v])=>has(NODES,id)&&['studied','mastered'].includes(v))
     &&ids(p.awards,s=>typeof s==='string'&&/^[a-z-]+(:[a-z-]+){0,2}$/.test(s),300)&&(p.haul===null||p.haul==='market')
     &&Array.isArray(p.journal)&&p.journal.length<=12&&p.journal.every(e=>record(e)&&has(PROCESSES,e.process)&&has(COMPOUNDS,e.target)&&count(e.amount)&&count(e.purity,100));
@@ -126,13 +128,29 @@ export function applyAlchemyAction(state,action,ctx){
       else if(!s.grants.includes(id))s.grants.push(id);
       return ok(action.allow===false?'Workshop permission withdrawn.':'Workshop permission granted.');
     }
+    case 'equip-tool': {
+      if(action.tool!==null&&!has(fieldTools,action.tool))return no('Choose an instrument from your field kit.');
+      p.tool=action.tool;
+      ctx.strokes?.delete(ctx.id);
+      return ok(p.tool?fieldTools[p.tool].name+' equipped.':'Field tool stowed.');
+    }
     case 'gather': {
       const id=action.source;
       if(!has(specimens,id)||!count(ctx.now,Number.MAX_SAFE_INTEGER))return no('Choose a field site.');
       if(!at(id))return go(id);
+      const required=toolFor[id];
+      if(p.tool!==required)return no('Equip '+fieldTools[required].name+' first.');
+      if(!ctx.strokes)return no('Start gathering at the marked site.');
       const times=p.harvests??={};
       const remaining=(times[id]??-regrowthMs)+regrowthMs-ctx.now;
       if(remaining>0)return no('Return in '+Math.ceil(remaining/1000)+' s for another sample.');
+      const stroke=checkStroke(required,ctx.strokes.get(ctx.id),action,ctx.now,ctx.jitter??0);
+      if(!stroke.ok)return no(stroke.reason);
+      if(!stroke.complete){
+        ctx.strokes.set(ctx.id,stroke.work);
+        return {ok:true,state,working:true};
+      }
+      ctx.strokes.delete(ctx.id);
       times[id]=ctx.now;
       enterStock(s.stock,{[sampleId(id)]:1});
       payXp(p,'gather:'+id,5);
