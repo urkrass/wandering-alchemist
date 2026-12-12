@@ -1,4 +1,5 @@
 import {RIVER,nearBridge} from '../../shared/terrain.js';
+import {onBoards} from '../../shared/ground.js';
 import {rng,mix} from './atelier.js';
 import {tufts} from './foliage.js';
 
@@ -7,6 +8,11 @@ export const riverbankSeed=1468;
 // Keep the existing shoreline composition and RNG sequence. The same traversal
 // supplies the visible stones and their positions to the water-field bake.
 export function dressRiverbank(builder,random,onStone){
+  // Test each finished blade, including its leaning tip. Discard only blades
+  // that cross the boards so nearby reeds and the random sequence stay intact.
+  const reeds={face(points,...args){
+    if(!points.some(([x,,z])=>onBoards(x,z)))builder.face(points,...args);
+  }};
   let along=0;
   for(let i=1;i<RIVER.length;i++){
     const [x,z]=RIVER[i-1],[nextX,nextZ]=RIVER[i];
@@ -22,7 +28,7 @@ export function dressRiverbank(builder,random,onStone){
         builder.spindle(bankX,y,bankZ,rx,ry,rz,color,0,'matte',yaw);
         onStone?.({x:bankX,y,z:bankZ,rx,ry,rz,yaw,along:along+t*length,across});
       }else{
-        for(let j=0;j<3;j++)tufts(builder,bankX+(random()-.5)*.23,bankZ+(random()-.5)*.22,1+random(),random);
+        for(let j=0;j<3;j++)tufts(reeds,bankX+(random()-.5)*.23,bankZ+(random()-.5)*.22,1+random(),random);
       }
     }
     along+=length;

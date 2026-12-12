@@ -1,4 +1,8 @@
+import {northMine} from './art/north-mine.js';
+import {southForest} from './art/south-forest.js';
 import * as T from 'three';
+import {groundAt} from '../shared/ground.js';
+import {inPerfumery} from './art/view-clearance.js';
 import {sceneryCache} from './art/scenery-cache.js';
 import {Atelier,surfaceMaterials} from './art/atelier.js';
 import {house,landmarks} from './art/architecture.js';
@@ -22,7 +26,7 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
   const scene=new T.Scene();scene.background=new T.Color(0xc5ded9);scene.fog=new T.FogExp2(0xd5e6df,.0042);
   const sun=new T.DirectionalLight(0xfff4e8,2.40);sun.position.set(-15,25,12);sun.castShadow=true;
   const sh=sun.shadow;const shadowSize=economical&&!bake?1024:2048;sh.mapSize.set(shadowSize,shadowSize);
-  Object.assign(sh.camera,{left:-28,right:28,top:27,bottom:-27,near:1,far:78});sh.bias=-.00020;sh.normalBias=.022;
+  Object.assign(sh.camera,{left:-39,right:39,top:31,bottom:-31,near:1,far:78});sh.bias=-.00020;sh.normalBias=.022;
   const skylight=new T.HemisphereLight(0xd9edff,0xb3bdb6,1.57);
   const rim=new T.DirectionalLight(0xd0e9ff,.38);rim.position.set(12,14,-18);
   scene.add(sun,sun.target,skylight,rim);
@@ -40,6 +44,10 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
     const props=new Atelier(materials);workshop(props);fountain(props,{staticJets:bake});market(props);garden(props);sluice(props);furnishings(props);interior(props);
     landscapeDressing(props);villageEdges(props);landmarks(props);props.bake(built);
 
+    for(const draw of [northMine,southForest]){
+      const region=new Atelier(materials);
+      draw(region);region.bake(built);
+    }
     for(const [i,t] of [...TREES,...backdrop].entries()){
       const a=new Atelier(materials);tree(a,...t,520+i*997);
       a.bake(built);
@@ -91,7 +99,7 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
     flowers.visible=!!chapter.complete;
     flask.visible=!!chapter.blend?.length;flask.scale.y=.027+(chapter.blend?.length||0)*.035;cork.visible=!!chapter.bottled;
     if(bake||cinematic)materials.heroCenter.value.set(-100,-100,-100);
-    else materials.heroCenter.value.set(focus.x||0,1.0,focus.z||0);
+    else materials.heroCenter.value.set(focus.x||0,1+groundAt(focus.x,focus.z),focus.z||0);
     for(let i=0;i<28;i++){
       const a=time*(.11+i%4*.023)+i*8.34;
       petalVerts[i*3]=Math.sin(a*.79)*(3+i%3)+Math.sin(i*18.37)*11;
@@ -103,8 +111,7 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
       birdVerts.set([X-.16,Y+flap,Z+.06,X,Y,Z,X,Y,Z,X+.15,Y+flap,Z+.086],i*12);
     }
     birds.attributes.position.needsUpdate=true;motes.attributes.position.needsUpdate=true;
-    const shop=HOUSES[0],dx=focus.x-shop.x,dz=focus.z-shop.z,cs=Math.cos(shop.r),sn=Math.sin(shop.r);
-    insideShop=Math.abs(dx*cs-dz*sn)<shop.w*.5+.32&&Math.abs(dx*sn+dz*cs)<shop.d*.5+.42;
+    insideShop=inPerfumery(focus.x,focus.z,insideShop);
     if(roofs.length){
       roofs[0].shell.visible=roofs[0].roof.visible=!insideShop;
       sign.visible=!insideShop;
@@ -119,6 +126,6 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
     const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,1-(clientY-r.top)/r.height*2),camera);
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
-  return {scene,camera,renderer,software:!!software,ready:Promise.all([cached?.ready,land.ready]),resize,update,render(){contacts?.update();if(cached)cached.render(insideShop);else renderer.render(scene,camera);},groundAt:()=>0,screenToGround,
+  return {scene,camera,renderer,software:!!software,ready:Promise.all([cached?.ready,land.ready]),resize,update,render(){contacts?.update();if(cached)cached.render(insideShop);else renderer.render(scene,camera);},groundAt,screenToGround,
     dispose(){contacts?.dispose();cached?.dispose();const meshes=new Set(),mats=new Set(),tex=new Set();scene.traverse(o=>{if(o.geometry)meshes.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){mats.add(m);if(m.map)tex.add(m.map);if(m.alphaMap)tex.add(m.alphaMap);}});meshes.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());renderer.dispose();}};
 }

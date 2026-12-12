@@ -53,8 +53,8 @@ function villageDetail(focus) {
   }).join('');
   const featured=focus.map(id=>clues[id][0]).join(', ');
   const label=`Village map showing the river and cedar northwest, garden northeast, market southeast, and perfumery southwest. Highlighted: ${featured}.`;
-  const inset=32;
-  return inkSvg(baseChart()+marks,`0 ${inset} ${chartWidth} ${chartHeight-2*inset}`,label,'wa-map');
+  const insetX=45,insetY=85;
+  return inkSvg(baseChart()+marks,`${insetX} ${insetY} ${chartWidth-2*insetX} ${chartHeight-2*insetY}`,label,'wa-map');
 }
 function entry(id) {
   const m=ingredients[id];
@@ -171,13 +171,13 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(opened){close();return;}
     const s=near();if(s) openSite(s.id);
   }
-  function fieldCollection(c,withRoute=true) {
-    let body=collection(c,inspected);
-    if(inspected){
-      const s=specimens[inspected];
-      body+=`<div class="wa-field-note"><div><h4>${s.who}</h4><p>${c.items.includes(inspected)?ingredients[inspected].description:s.hint}</p></div>${withRoute&&c.started&&!c.items.includes(inspected)?walk(nextStop(c,inspected)):''}</div>`;
-    }
-    return body;
+  function fieldCollection(c) {
+    const journalPage=opened==='journal';
+    const body=collection(c,inspected,{summary:!journalPage});
+    if(!inspected)return body;
+    const s=specimens[inspected], collected=c.items.includes(inspected);
+    if(journalPage&&collected)return body+entry(inspected);
+    return body+`<div class="wa-field-note"><h4>${s.who}</h4><p>${collected?ingredients[inspected].description:s.hint}</p></div>`;
   }
   function specimenGoal(c) {
     const stops=questStops(c,state?.playerId,party(),serverNow());
@@ -197,7 +197,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     if(c.bottled||c.complete)return frontMatter(label,title,finalBottle(c.complete?'The first ferry':'First Ferry', '', c.complete),c.complete?leave:walk('fountain'),'fountain',c.complete?'First Ferry has crossed the water.':'Bring the finished perfume to the fountain.');
     const total=ingredientIds.length, collected=c.items.length;
     const goal=specimenGoal(c);
-    const count=`<span class="wa-specimen-count" role="img" aria-label="${collected} of ${total} specimens collected">${collected} / ${total}</span>`;
+    const count=`<span class="wa-specimen-count" role="img" aria-label="${collected} of ${total} specimens collected">${collected} of ${total} scents collected</span>`;
     const body=`<section class="wa-specimen-stage" aria-label="Elise’s specimens">
       ${collection(c,inspected,{summary:false,lead:goal?.key})}<div class="wa-specimen-status">${count}</div>
     </section>`;
@@ -205,17 +205,21 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     return frontMatter(label,title,body,buttons,'specimens',specimenPrompt(c,goal));
   }
   function journal(c) {
-    const pages=[['map','Village plan'],['samples','Sample case · '+c.items.length],['leaves','Paper witnesses']];
-    const controls=pages.map(([id,label])=>btn(label,'tab',`data-value="${id}" aria-pressed="${(tab||'map')===id}"`,(tab||'map')===id?'secondary':'quiet')).join('');
+    const pages=[['map','Village plan'],['samples','Samples ('+c.items.length+')'],['leaves','Witnesses']];
+    const controls=pages.map(([id,label])=>btn(label,'tab',`data-value="${id}" aria-pressed="${(tab||'map')===id}"`)).join('');
     let content,buttons='';
     if(tab==='samples') {
       content=fieldCollection(c);
-      if(inspected&&c.items.includes(inspected))content+=entry(inspected);
-      if(!c.items.length && !inspected)content+=pin('Select a specimen to inspect its field note.');
+      if(!inspected)content+=pin('Choose a specimen to read its field notes.');
+      else if(c.started&&!c.items.includes(inspected))buttons=walk(nextStop(c,inspected));
     } else if(tab==='leaves'){
       if(c.cedar)content=say('Elise','elise_cedar');
-      else if(c.started)content=line('Rub the carvings on the old ferry board.')+walk('cedar');
-      else content=line('Talk to Mara to begin.')+walk('perfumer');
+      else {
+        const site=c.started?'cedar':'perfumer';
+        const hint=c.started?'Rub the carvings on the old ferry board.':'Talk to Mara to begin.';
+        content=`<div class="wa-map-opening">${villageDetail([site])}${line(hint)}</div>`;
+        buttons=walk(site);
+      }
       if(c.observed.length) content+=c.observed.map(p=>`<h4 class="wa-period-title">${{fresh:'Early morning',noon:'Noon',dusk:'Dusk'}[p]}</h4>${strips(p)}`).join('');
     } else {
       const next=questStops(c,state?.playerId,party(),serverNow())[0];
@@ -286,7 +290,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   function garden(c){
     if(tab==='rub'||c.seals.includes('lavender')||c.items.includes('lavender'))return seal(c,'lavender','garden','Kitchen garden','The lavender terrace','Wrap the flowering sprig');
     const art=`<div class="wa-lavender-stage"><button type="button" class="wa-rub-flower" aria-label="Rub the illustrated lavender sprig" data-kind="tab" data-value="rub">${plate('lavender')}<span class="wa-lavender-mark" aria-hidden="true"></span></button></div>`;
-    return frontMatter('Kitchen garden','The lavender terrace',art,local('Rub the marked flower head','tab','rub','primary'),'flower','Rub the violet-threaded flower.');
+    return frontMatter('Kitchen garden','The lavender terrace',art,local('Rub the marked flower head','tab','rub','primary'),'flower','Elise tied a violet thread around this sprig.');
   }
   function riverPage(c,site,{winding=false,lidOpen=false,actionable=false,title,hint,instruction,actions}){
     const now=serverNow();
@@ -384,7 +388,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   function board(c) {
     const carving=['rain','paper','spark'].find(mark=>!c.inscriptions.includes(mark));
     const instruction=c.cedar?'Elise’s clues are revealed.':'Rub the three carvings to reveal Elise’s clues.';
-    const progress=`<div class="wa-rubbing-progress"><span role="img" aria-label="${c.inscriptions.length} of 3 carvings revealed">${c.inscriptions.length} / 3</span></div>`;
+    const progress=`<div class="wa-rubbing-progress"><span role="img" aria-label="${c.inscriptions.length} of 3 carvings revealed">${c.inscriptions.length} of 3 carvings revealed</span></div>`;
     const body=`<section class="wa-rubbing-stage" aria-label="Ferry board carvings">${rubbings(c,carving)}${progress}</section>`;
     const commands=carving?action('Take a rubbing','rubbing','cedar',carving):walk(nextStop(c))||local('Return to the village','close','','primary');
     return frontMatter('Old ferry landing','The old ferry board',body,commands,'board',instruction);
@@ -421,7 +425,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
   function bench(c) {
     if(c.items.length<3||!c.cedar){
       const guide=c.items.length<3?'Collect the three scent samples before blending.':'Read Elise’s three carvings at the ferry board before blending.';
-      return frontMatter('Mara’s workshop','The blending bench',fieldCollection(c,false),walk(nextStop(c,inspected)),'workshop-lock',guide);
+      return frontMatter('Mara’s workshop','The blending bench',fieldCollection(c),walk(nextStop(c,inspected)),'workshop-lock',guide);
     }
     const nextReading=Object.keys(periods).find(id=>!c.observed.includes(id));
     const chosen=selected||nextReading||'dusk',n=c.blend.length;
@@ -526,7 +530,7 @@ export function createChapter({mount,send,voice=()=>{},onEffect=()=>{},onBench=n
     const hadFocus=copy.contains(active)||footer.contains(active);
     const control=hadFocus&&active.matches('button')?commandKey(active):'';
     const startingSeal=stageChanged&&page.stage==='seal';
-    if(rendered?.label!==page.label)location.innerHTML=icon(opened==='journal'?'book':'location')+page.label;
+    if(rendered?.label!==page.label)location.textContent=page.label;
     if(rendered?.title!==page.title)heading.textContent=page.title;
     if(bodyChanged)drawBody(page.body);
     if(instruction.textContent!==page.instruction){

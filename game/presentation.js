@@ -31,6 +31,7 @@ export async function newActor(role,slot=0,appearance){
   actions.idle.play();actions.idle.time=(slot||0)*.19;
   Object.assign(root.userData,{role,slot,appearance:outfit,animation:'idle',gaitPhase:0});
   return {root,update(dt,state,distance,phaseOverride,fightAction){
+    root.userData.fieldTool?.restore();
     fight?.restore();
     const next=actions[state]?state:'idle';
     if(next!==current){

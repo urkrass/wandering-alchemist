@@ -6,7 +6,7 @@ const up=new T.Vector3(0,1,0);
 const radians=Math.PI/180;
 
 // Steer a limb in world space, independently of the current idle or gait clip.
-function limbSolver(model,side,parts){
+export function limbSolver(model,side,parts){
   // GLTFLoader removes the dots in the authored joint names.
   const [upper,lower,tip]=parts.map(part=>model.getObjectByName(part+side));
   if(!upper||!lower||!tip)return null;

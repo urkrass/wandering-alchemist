@@ -43,8 +43,8 @@ const install=()=>({canvas:document.createElement('canvas'),records:null,lastKey
 export function characterFrame(root,{size=100,angle=0,pitch=.875,span=2.4,center=.98,key=''}={}){
   let data=frameCache.get(root);
   if(!data){data=install();frameCache.set(root,data);}
-  const weapon=root.userData.weaponPose?.weapon;
-  if(weapon!==data.weapon){data.weapon=weapon;data.records=null;data.lastKey=null;}
+  const equipment=root.userData.weaponPose?.weapon??root.userData.fieldTool?.id;
+  if(equipment!==data.equipment){data.equipment=equipment;data.records=null;data.lastKey=null;}
   if(key&&key===data.lastKey)return data.canvas;
   const canvas=data.canvas,ctx=canvas.getContext('2d');
   if(!data.depth||canvas.width!==size){canvas.width=canvas.height=size;data.depth=new Float32Array(size*size);data.pixels=ctx.createImageData(size,size);}

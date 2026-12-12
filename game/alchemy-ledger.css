@@ -1,63 +1,178 @@
-.commission-leaf,.stockroom-leaf{display:flex;flex-direction:column;gap:14px;min-width:0}
-.commission-spread,.stock-spread,.stock-reference{
-  display:grid;
-  grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);
-  align-items:center;
-  gap:clamp(18px,3vw,36px);
+/* Mara's signed request faces the quantities and the hand-in action. */
+.commission-leaf {
+  display:grid; height:100%; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  grid-template-rows:1fr auto; align-content:start; column-gap:clamp(18px,4.5vw,56px);
 }
-.commission-scene,.stores-picture{display:block;width:100%;min-width:0;border-radius:12px;object-fit:cover}
-.commission-scene{height:clamp(250px,46dvh,344px);object-position:50% 46%}
-.commission-request,.store-manifest,.reference-copy{display:grid;align-content:center;justify-items:start;min-width:0;gap:12px}
-.commission-request h3,.store-manifest h3,.reference-copy h3{font:690 18px/1.23 var(--ui-font);letter-spacing:-.015em}
-.commission-voice b{display:block;font:680 13px/1.45 var(--ui-font);color:var(--ui-teal)}
-.commission-target{margin-top:2px}
-.commission-target p{font-size:13px}
-.commission-terms{margin:0;display:grid;gap:3px;width:100%}
-.commission-terms div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.commission-terms dt{font-size:14px;color:var(--ui-muted)}
-.commission-terms dd{margin:0;color:var(--ui-ink);font:680 15px/1.35 var(--ui-font);font-variant-numeric:tabular-nums}
-.commission-actions,.stock-leaves{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.commission-signed{display:inline-flex;align-items:center;gap:6px;color:var(--ui-teal);font:650 15px/1.4 var(--ui-font)}
-.commission-leaf .wa-icon{width:17px;height:17px;flex:none}
-.commission-index{margin-top:2px;position:relative}
-.commission-index>summary,.store-manifest summary,.reference-copy summary{padding-block:8px}
-.commission-index nav{display:flex;flex-wrap:wrap;gap:4px 12px;padding-top:2px}
-.commission-index nav button{display:inline-flex;align-items:center;gap:6px}
-.stock-leaves{gap:4px;align-self:flex-start}
-.al-main .stock-leaves button{background:transparent;color:var(--ui-muted);font-weight:650;min-height:40px;padding-inline:10px}
-.al-main .stock-leaves button[aria-pressed=true]{background:var(--ui-control-fill);color:var(--ui-ink)}
-.stores-picture{height:clamp(215px,40dvh,312px)}
-.stock-spread.is-stocked{align-items:start;grid-template-columns:minmax(150px,.55fr) minmax(0,1.45fr)}
-.is-stocked .stores-picture{height:clamp(120px,20dvh,185px);object-fit:contain;margin-top:12px}
-.store-manifest{gap:8px}
-.store-manifest ul{width:100%;margin:0;padding:0;list-style:none}
-.store-manifest details,.reference-copy details{width:100%}
-.store-manifest details p{margin:4px 0}
-.stock-entry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:40px}
-.stock-entry b{margin-left:auto;font-size:14px;font-weight:590;color:var(--ui-muted)}
-.al-main .stock-entry button.stock-entry-name{padding:6px 0;background:transparent;color:var(--ui-teal);text-align:start}
-.al-main .stock-entry button.stock-entry-name:hover{text-decoration:underline;text-underline-offset:3px}
-.store-manifest details .al-control{display:inline-grid;margin:5px 8px 3px 0}
-.reference-plate{min-width:0;display:grid;align-content:center;gap:4px;padding:16px;border-radius:12px;background:var(--ui-glaze);text-align:center}
-.reference-plate>.al-structure{height:clamp(148px,31dvh,237px);color:var(--ui-ink)}
-.reference-plate figcaption{color:var(--ui-muted);font-weight:650;font-variant-numeric:tabular-nums}
-.reference-copy{gap:6px}
-.reference-copy .al-control{width:100%;margin-bottom:5px}
-.reference-copy .al-reference-links{margin-block:6px}
-@media(max-width:600px) and (min-height:461px){
-  .commission-leaf,.stockroom-leaf{gap:8px}
-  .commission-spread,.stock-spread,.stock-reference,.stock-spread.is-stocked{grid-template-columns:minmax(0,1fr);gap:12px}
-  .commission-scene,.stock-spread.is-empty .stores-picture{height:clamp(104px,20dvh,152px)}
-  .commission-scene{object-position:center 55%}
-  .commission-request,.store-manifest,.reference-copy{gap:7px}
-  .stock-spread.is-stocked .stores-picture{display:none}
-  .reference-plate{padding:10px;grid-template-columns:1fr auto;align-items:end}
-  .reference-plate>.al-structure{height:clamp(88px,17dvh,136px)}
-  .reference-plate figcaption{font-size:13px}
+.commission-spread { display:contents; }
+.commission-letter {
+  grid-row:1 / 3; display:grid; align-self:center; justify-items:center; align-content:center;
+  gap:14px; min-width:0;
 }
-@media(max-height:460px){
-  .commission-spread,.stock-spread,.stock-reference{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:14px}
-  .commission-scene,.stores-picture{height:165px}
-  .commission-request,.store-manifest,.reference-copy{gap:4px}
-  .commission-terms dt,.commission-terms dd,.commission-voice{font-size:13px}
+.commission-scene {
+  display:block; width:100%; height:clamp(150px,39dvh,268px); object-fit:cover; border-radius:8px;
+}
+.commission-flacon {
+  height:clamp(165px,48dvh,313px); width:auto; max-width:100%; object-fit:contain; border-radius:0;
+  mix-blend-mode:multiply; filter:brightness(1.21) saturate(1.12);
+  mask-image:radial-gradient(ellipse 51% 51% at 50% 52%,#000 49%,transparent 94%);
+}
+.commission-letter:has(.commission-flacon) { gap:1px; }
+.commission-letter figcaption {
+  max-width:35ch; font:italic clamp(16px,1.7vw,19px)/1.37 var(--ui-display);
+  color:var(--ui-muted); text-align:center; text-wrap:balance;
+}
+.commission-request { align-self:end; display:grid; gap:clamp(14px,3.8vh,29px); min-width:0; }
+.commission-target h3 { font:550 clamp(20px,2.4vw,24px)/1.18 var(--ui-font); letter-spacing:-.026em; }
+.commission-target p { font-size:14px; }
+.commission-terms { margin:0; display:grid; gap:6px; }
+.commission-terms div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.commission-terms dt { font-size:15px; color:var(--ui-muted); }
+.commission-terms dd { margin:0; color:var(--ui-ink); font:580 16px/1.35 var(--ui-font); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.commission-pay dd { display:flex; gap:5px; align-items:center; color:var(--ui-brass-ink); }
+.commission-actions { display:grid; gap:8px; }
+.commission-actions .al-primary { min-height:46px; font-size:15px; }
+.commission-signed { display:flex; align-items:center; gap:6px; color:var(--ui-teal); font:570 16px/1.4 var(--ui-font); }
+.commission-batch { display:grid; min-width:0; gap:4px; font-size:14px; }
+.commission-batch select { min-width:0; width:100%; min-height:44px; background:transparent; border:1px solid var(--ui-line); border-radius:6px; color:inherit; }
+.commission-leaf .wa-icon { width:17px; height:17px; flex:none; }
+.commission-index { margin-block:4px clamp(6px,7dvh,56px); }
+.commission-index summary {
+  min-height:44px; display:flex; align-items:center; justify-content:center; gap:4px;
+  color:var(--ui-teal); font:530 14px/1.25 var(--ui-font); cursor:pointer; list-style:none;
+}
+.commission-index summary::-webkit-details-marker { display:none; }
+.commission-index:not([open]) summary span+span,.commission-index[open] summary span:first-child,
+.commission-leaf:has(.commission-index[open]) .commission-spread { display:none; }
+.commission-index[open] { grid-column:1/-1; align-self:start; margin:0; }
+.commission-index[open] summary { justify-content:flex-start; }
+.commission-index[open] summary svg { order:-1; transform:rotate(180deg); }
+.commission-index nav { display:grid; margin:6px auto; max-width:660px; gap:8px; }
+.al-main .commission-index nav button {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto;
+  align-items:center; gap:10px; padding:6px; background:none; text-align:left;
+  font:400 21px/1.15 var(--ui-display); letter-spacing:-.018em;
+}
+.commission-index nav button img { width:100px; aspect-ratio:1.4; object-fit:cover; border-radius:6px; }
+.commission-index small { display:flex; gap:4px; align-items:center; font:450 14px/1.4 var(--ui-font); letter-spacing:normal; }
+.commission-index button>small { color:var(--ui-brass-ink); }
+.commission-index button>.wa-icon { grid-column:-2; }
+@media(max-width:620px) and (min-height:461px) {
+  .commission-leaf { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(135px,1fr) auto auto; }
+  .commission-letter { grid-row:auto; align-self:stretch; grid-template-rows:minmax(90px,1fr) auto; gap:12px; margin-bottom:clamp(12px,3dvh,24px); }
+  .commission-scene { min-height:0; height:100%; width:100%; max-height:232px; }
+  .commission-flacon { width:auto; max-height:270px; justify-self:center; }
+  .commission-letter figcaption { font-size:clamp(15px,4.45vw,18px); line-height:1.32; }
+  .commission-request { gap:clamp(10px,2.1dvh,16px); }
+  .commission-terms { gap:3px; }
+  .commission-terms dt,.commission-terms dd { font-size:14px; }
+  .commission-index { margin-block:2px -9px; }
+  .al-main .commission-index nav button { grid-template-columns:auto minmax(0,1fr) auto; font-size:18px; padding:6px 0; gap:3px 10px; }
+  .commission-index nav button img { width:clamp(72px,24vw,104px); aspect-ratio:1.1; grid-row:1/3; }
+  .commission-index button>small { grid-column:2; }
+  .commission-index button>.wa-icon { grid-row:1/3; }
+}
+@media(max-height:460px) and (min-width:481px) {
+  .commission-leaf { column-gap:18px; }
+  .commission-request { gap:8px; }
+  .commission-letter { gap:4px; }
+  .commission-scene { height:clamp(105px,36dvh,165px); }
+  .commission-flacon { height:clamp(128px,45dvh,190px); }
+  .commission-letter figcaption { font-size:15px; line-height:1.22; }
+  .commission-target h3 { font-size:18px; }
+  .commission-terms { gap:2px; }
+  .commission-terms dt,.commission-terms dd,.commission-target p { font-size:13px; }
+  .commission-actions .al-primary { min-height:44px; font-size:14px; }
+  .commission-index { margin:0; }
+  .commission-index nav { gap:2px; margin:0 auto; }
+  .al-main .commission-index nav button { font-size:17px; padding-block:3px; }
+  .commission-index nav button img { width:72px; }
+  .commission-index small { font-size:13px; }
+}
+
+/* Stockroom. Keep the same drawings in the pack and on the ledger. */
+.stockroom-leaf {
+  display: flex; flex-direction: column; min-width: 0; gap: clamp(14px,3dvh,26px);
+}
+.stock-leaves {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(16px,3vw,30px);
+  border-bottom: 1px solid var(--ui-line);
+}
+.al-main .stock-leaves button {
+  padding: 0; min-height: 42px; background: transparent; color: var(--ui-muted);
+  font: 520 15px/1.2 var(--ui-font); border-radius: 0;
+}
+.al-main .stock-leaves button[aria-pressed=true] {
+  box-shadow: 0 2px var(--ui-teal); color: var(--ui-teal); font-weight: 680;
+}
+.stock-spread,.stock-reference {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(22px,3.6vw,44px); align-items: center;
+}
+.stores-picture { display: block; width: 100%; height: clamp(210px,40dvh,310px); object-fit: cover; border-radius: 9px; }
+.stock-spread.is-stocked { align-items: start; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+.stock-spread.is-stocked:not(:has(.store-extras)) { grid-template-columns: minmax(0,560px); }
+.stock-spread.is-empty .store-extras { grid-column: 1 / -1; }
+.store-manifest,.reference-copy { display: grid; align-content: start; justify-items: start; min-width: 0; gap: 10px; }
+.store-manifest h3,.reference-copy h3 { font: 500 clamp(20px,2vw,24px)/1.2 var(--ui-display); letter-spacing: -.02em; }
+.store-manifest .al-primary { margin-top: 6px; }
+.store-manifest ul { width: 100%; margin: 0; padding: 0; list-style: none; }
+.store-manifest details,.reference-copy details { width: 100%; }
+.stockroom-leaf summary { padding-block: 8px; font-weight: 540; }
+.store-manifest details p { margin: 4px 0; }
+.stock-entry {
+  display: flex; align-items: center; gap: 8px; min-height: 50px;
+  line-height: 1.22; font-size: 15px; overflow-wrap: anywhere;
+}
+.stock-list { container-type: inline-size; }
+.stock-entry .stock-entry-name { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; }
+.store-manifest svg:not(.wa-icon) { flex: none; width: 34px; height: 34px; }
+.stock-entry b { flex: none; margin-left: auto; font: 480 14px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+.al-main .store-manifest :is([data-act=compound],[data-act=node],[data-act=transfer],.stock-batch button) {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0;
+  text-align: start; background: transparent; color: var(--ui-teal); font: 580 15px/1.22 var(--ui-font);
+}
+.al-main .store-manifest button[data-act=transfer] { flex: none; justify-content: end; min-width: 56px; font-size: 14px; }
+.al-main .store-manifest [data-act=compound]:hover span { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 365px) {
+  .stock-list .stock-entry { min-height: 56px; }
+  .stock-list .stock-entry .stock-entry-name { flex-direction: column; justify-content: center; align-items: start; gap: 2px; }
+  .stock-entry .stock-entry-name b { margin-left: 0; font-size: 13px; }
+}
+.store-extras { gap: 5px; }
+.store-extras .stock-batch { flex-wrap: wrap; row-gap: 0; margin-top: 8px; }
+.store-extras .stock-batch>span { flex: 1 1 65%; }
+.store-extras .stock-batch button[data-act=discard] { color: var(--ui-clay); margin-left: auto; }
+.store-manifest details .al-control { display: inline-grid; margin: 5px 8px 3px 0; }
+.reference-plate { display: grid; min-width: 0; align-content: center; justify-items: center; gap: 12px; margin: 0; }
+.reference-plate>.al-structure { height: clamp(148px,31dvh,230px); width: 90%; color: var(--ui-ink); }
+.reference-plate figcaption { color: var(--ui-brass-ink); font: 500 22px/1.2 var(--ui-display); }
+.reference-copy { gap: 3px; }
+.reference-copy .reference-lookup {
+  min-height: 44px; max-width: 100%; min-width: 0; margin-top: 7px; padding: 0 4px;
+  cursor: pointer; border: 0; background: var(--ui-control-fill); border-radius: 7px;
+  color: var(--ui-teal); font: 540 15px/1.25 var(--ui-font);
+}
+.reference-copy h3 { margin-bottom: 4px; }
+.reference-copy p { margin-bottom: 6px; overflow-wrap: anywhere; }
+.reference-copy .al-reference-links { margin-block: 6px; }
+@media (max-width:720px) {
+  .stock-spread.is-stocked { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width:610px) and (min-height:461px), (max-width:490px) {
+  .stock-leaves { justify-content: space-between; gap: 0 6px; }
+  .al-main .stock-leaves button { font-size: clamp(13px,4vw,15px); }
+  .stock-spread,.stock-reference { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .stock-spread.is-empty .stores-picture { height: clamp(122px,26dvh,204px); }
+  .stock-spread.is-empty .al-primary { width: 100%; }
+  .reference-plate>.al-structure { height: clamp(96px,18dvh,138px); }
+  .reference-plate { gap: 6px; }
+  .reference-copy .reference-lookup { width: 100%; padding-inline: 10px; }
+  .stock-entry { gap: 6px; }
+}
+@media (max-height:460px) {
+  .stockroom-leaf { gap: 10px; }
+  .stock-spread,.stock-reference { gap: 14px; }
+  .stores-picture { height: 148px; }
+  .reference-plate>.al-structure { height: 90px; }
+  .reference-plate { align-self: start; padding-top: 4px; gap: 6px; }
 }

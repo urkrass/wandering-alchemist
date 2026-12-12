@@ -38,11 +38,11 @@
 .pocket-expand,.pocket-next{width:44px;flex:none}
 .pocket-folded{width:157px}
 .pocket-chart{width:100%;max-height:var(--chart-room,100dvh)}
-.pocket-chart .chart-itinerary.route-overlay{stroke-width:5}
-.pocket-chart .chart-itinerary.route-underlay{stroke-width:8.5}
-.pocket-other-goals circle{r:4.2;fill:var(--chart-halo);stroke:var(--chart-route);stroke-width:2.5}
-.pocket-friends circle{r:6;fill:var(--ui-clay);stroke:var(--chart-halo);stroke-width:2}
-.pocket-dest circle:first-child{fill:var(--chart-route);stroke:var(--chart-halo);stroke-width:2.5}
+.pocket-chart .chart-itinerary.route-overlay{stroke-width:7}
+.pocket-chart .chart-itinerary.route-underlay{stroke-width:12}
+.pocket-other-goals circle{r:6;fill:var(--chart-halo);stroke:var(--chart-route);stroke-width:3.5}
+.pocket-friends circle{r:8.6;fill:var(--ui-clay);stroke:var(--chart-halo);stroke-width:2}
+.pocket-dest circle:first-child{fill:var(--chart-route);stroke:var(--chart-halo);stroke-width:3.5}
 .pocket-dest circle:last-child{fill:var(--ui-cream)}
 .pocket-bearing{min-height:42px;padding-inline-start:10px;gap:5px}
 .pocket-track-label{font-size:12px;font-weight:680;line-height:1.2}

@@ -1,0 +1,31 @@
+.village-speech{
+  position:absolute;top:0;left:0;pointer-events:none;
+  width:max-content;max-width:min(214px,calc(100% - 24px));
+  filter:drop-shadow(0 3px 4px #202d303b);
+  translate:-50% calc(-100% - 7px);will-change:transform;
+}
+.village-speech span{
+  display:block;position:relative;
+  border-radius:16px;padding:8px 14px;background:#fff8e8;
+  color:#233e39;font:580 15px/1.25 var(--ui-font);
+  text-align:center;text-wrap:balance;
+}
+.village-speech span::after{
+  content:"";position:absolute;top:calc(100% - 1px);
+  left:clamp(12px,calc(50% + var(--tip) - 7px),100% - 26px);
+  width:14px;height:10px;background:inherit;clip-path:polygon(0 0,100% 0,40% 100%);
+}
+.village-speech[data-below] span::after{
+  top:auto;bottom:calc(100% - 1px);transform:scaleY(-1);
+}
+@media(prefers-reduced-motion:no-preference){
+  .village-speech span{animation:overheard .22s ease-out}
+  @keyframes overheard{from{opacity:0;transform:translateY(5px)}}
+}
+/* The world pauses under a live scene, so an existing line may still be mounted. */
+#play.folio-open .village-speech,
+#play:has(.physical-bench:not([hidden]),.wa-chapter:not([hidden])) .village-speech,
+body:has(#sheet[open]) .village-speech{visibility:hidden}
+@media(max-width:700px){
+  .village-speech span{font-size:14px;padding:7px 11px}
+}

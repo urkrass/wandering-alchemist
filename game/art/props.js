@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {rng,mix} from './atelier.js';
+import {gatePosts,streetLamps,shopBoards} from '../../shared/terrain.js';
+import {bridges,ferryLanding,shopFloor} from '../../shared/ground.js';
 import {colors} from './architecture.js';
 import {fountainCenter} from './fountain.js';
 const {stone,timber,litWood,brass}=colors;
@@ -362,14 +364,14 @@ function wheelAssembly(b){
   tube(b,[[-1.91,.26,.34],[-1.87,.47,.315],[-1.64,.69,.273],[-1.55,.93,.215]],.049,0x8e775a);
 }
 export function landingInteraction(b,id){
-  b.frameAt(-10.4,0,-8.12,.06,()=>{
+  b.frameAt(ferryLanding.x,0,ferryLanding.z,ferryLanding.r,()=>{
     if(id==='wheel')wheelAssembly(b);
     else ferryChest(b,1.96,.15,.10);
   });
 }
 
 export function sluice(b){
-  b.frameAt(-10.4,0,-8.12,.06,()=>{
+  b.frameAt(ferryLanding.x,0,ferryLanding.z,ferryLanding.r,()=>{
     for(let j=0;j<11;j++)b.box(-2.57+j*.50,.075,-.36,.472,.14,1.41,mix(litWood,0xac8a60,(j%4)*.12));
     for(const x of [-2.75,-1.28,.28,2.72]){
       b.beam([x,-.24,-1.00],[x,.99,-1.0],.13,.14,timber,true);
@@ -400,7 +402,45 @@ export function ruralBridge(b,x,z,rot,span){
     }
   });
 }
+// Swags mark the village gate and the turn to the orange barrow. Each
+// pennant folds around its centre seam and shares the foliage's breeze.
+function marketDay(b){
+  const dye=[0xb8493b,0xe5a13b,0x387675,0xffedc4,0xcb6a55,0x497e85];
+  for(const [x,z] of gatePosts){
+    b.cyl(x,.16,z,.16,.21,.32,stone,8);
+    b.cyl(x,1.82,z,.062,.092,3.14,0x805439,10);
+    for(const y of [.36,.49,2.88,3.27])b.cyl(x,y,z,.105,.11,.075,0x286065,10);
+    b.cyl(x,3.39,z,.045,.164,.17,0x347570,8);
+    b.spindle(x,3.51,z,.093,.111,.093,brass,1,'metal');
+    // Hanging brass lantern on a short oak bracket.
+    b.beam([x,2.5,z],[x,2.89,z+.34],.065,.066,timber);
+    b.beam([x,2.88,z-.12],[x,2.88,z+.65],.08,.085,litWood);
+    b.cyl(x,2.74,z+.52,.022,.022,.25,darkMetal,6);
+    b.cyl(x,2.36,z+.52,.15,.12,.36,0xffd48a,6);
+    b.cyl(x,2.61,z+.52,.043,.215,.15,0x356567,6);
+    b.cyl(x,2.15,z+.52,.17,.078,.12,0x356567,6);
+    for(const s of [-1,1])b.beam([x+s*.13,2.55,z+.58],[x+s*.11,2.2,z+.58],.023,.024,darkMetal);
+  }
+  function garland([ax,az],[bx,bz],endHeight,n){
+    const at=t=>[ax+(bx-ax)*t,3.21+(endHeight-3.21)*t-.43*Math.sin(t*Math.PI),az+(bz-az)*t];
+    for(let j=0;j<n;j++){
+      const a=at(j/n),c=at((j+1)/n),m=at((j+.5)/n);
+      b.beam(a,c,.029,.029,timber,true);
+      if(j===0||j===n-1)continue;
+      const left=at((j+.09)/n),right=at((j+.91)/n),dy=.44+.11*Math.sin(j*2.91);
+      const point=[m[0]+.095,m[1]-dy,m[2]+.14+.055*Math.sin(j*.91)];
+      m[2]+=.047;
+      const shade=dye[(j+n)%dye.length];
+      b.face([left,point,m],shade,'leaf');
+      b.face([m,point,right],mix(shade,0xffefce,.12),'leaf');
+    }
+  }
+  garland(gatePosts[0],gatePosts[1],3.21,10);
+  garland(gatePosts[2],[10.33,3.63],3.63,14);
+}
+
 export function furnishings(b){
+  marketDay(b);
   const r=rng(6452);
   const bench=(x,z,rot)=>b.frameAt(x,0,z,rot,()=>{
     for(let j=0;j<3;j++)b.box(0,.39,(j-1)*.14,1.42,.085,.12,mix(litWood,0xb2956c,j*.18));
@@ -409,14 +449,14 @@ export function furnishings(b){
   });
   bench(2.50,-2.16,-1.12);bench(-4.94,1.26,.33);bench(10.98,-5.26,-1.25);
   // A folding sandwich board, copper lantern posts, a rope flight of laundry, and handcart.
-  for(const [x,z,rotation] of [[-5.15,1.26,.25],[5.43,4.15,-.18]]){
+  for(const [x,z,rotation] of shopBoards){
     b.frameAt(x,0,z,rotation,()=>{
       b.box(0,.54,0,.57,.96,.09,litWood,-.14);b.box(0,.58,.059,.45,.70,.033,0x505f54,-.14);
       b.box(0,.50,-.27,.48,.91,.065,litWood,.21);
       for(let i=0;i<3;i++)b.box(-.022,.69-i*.104,.103,.22+r()*.08,.017,.019,0xc5bda1,-.14);
     });
   }
-  for(const [x,z] of [[-4.45,5.1],[5.53,7.96],[4.26,-3.63]]){
+  for(const [x,z] of streetLamps){
     b.cyl(x,.14,z,.15,.21,.28,stone,8);b.cyl(x,1.11,z,.054,.087,1.86,darkMetal,9,'metal');
     b.beam([x,2.04,z],[x+.31,2.22,z],.058,.05,darkMetal,true,'metal');
     b.beam([x+.31,2.22,z],[x+.43,2.05,z],.055,.05,darkMetal,true,'metal');
@@ -431,10 +471,10 @@ export function furnishings(b){
     pot(b,0,-.23,.52,.71);
   });
   // Bridge and riverside mooring.
-  ruralBridge(b,-15.1,-9.55,.02,4.7);ruralBridge(b,-7.48,-16.0,Math.PI/2,4.80);
+  for(const {x,z,r,span} of bridges)ruralBridge(b,x,z,r,span);
 }
 export function interior(b){
-  b.frameAt(-9.2,0,-1.8,.07,()=>{
+  b.frameAt(shopFloor.x,0,shopFloor.z,shopFloor.r,()=>{
     const r=rng(9031);
     for(let j=0;j<7;j++)for(let i=0;i<12;i++)b.box(-3.12+i*.565,.023,-1.74+j*.55,.552,.054,.54,mix(0xb89779,0xe0c9a4,((i+j)%2)*.65));
     b.box(0,.74,-1.93,6.83,1.49,.15,0xc99c7d);b.box(-3.34,.60,0,.15,1.19,3.96,0xc99c7d);

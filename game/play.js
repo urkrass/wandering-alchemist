@@ -1,4 +1,10 @@
+import {fieldTools,toolFor} from '../shared/gathering.js';
+import {playerInBout} from '../shared/combat.js';
+import {createToolView} from './field-tools.js';
+import {mountGathering} from './gathering.js';
+import {regrowthMs,specimens} from '../shared/field-samples.js';
 import * as THREE from 'three';
+import {villageLife} from './village-life.js';
 import {createWorld} from './world.js';
 import {createPocketMap} from './pocket-map.js';
 import {createTouchJoystick} from './touch-joystick.js';
@@ -71,9 +77,17 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   world.scene.add(hero.root,...folk.map(n=>n.root));
   const actorId=session?.id||'solo',hasAlchemy=!session||snapshot?.alchemyVersion===1||snapshot?.alchemy?.version===1;
   let alchemy=session?snapshot?.alchemy:restore?.alchemy||initialAlchemy();
+  const toolView=createToolView(),strokes=new Map(),inventoryListeners=new Set();
+  const equipped=(id=actorId)=>alchemy?.players[id]?.tool??null;
+  const refreshInventory=()=>inventoryListeners.forEach(fn=>fn());
+  const fieldInventory=()=>({
+    stock:alchemy?.stock||{},satchel:alchemy?.players[actorId]?.satchel||{},
+    documents:alchemy?.documents||[],coins:alchemy?.coins||0,tool:equipped(),items:chapter.items
+  });
   let desk=null,deskLoad=null,arrival=null,openTicket=0;
   const workshopSound=guildSound(sound);
   const guildLandmarks=hasAlchemy?attachAlchemyLandmarks(world):null;
+  const residents=villageLife(world,hud);
   const status=!session||snapshot?.combat?.version===1?mountCharacterStatus(hud):null;
   function refreshPortrait(){
     if(!status)return;
@@ -105,7 +119,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   let highlightStart=0;
   const autosave=()=>{if(!session&&!dead)saveJourney(chapter,player,combat?.pack,alchemy);};
   function clearRoute(){route=[];approach=null;arrival=null;openGlasswareOnArrival=false;}
-  function stopWalking(){clearRoute();keys.clear();joystick?.reset();player.animation='idle';}
+  function stopWalking(){rhythm.cancel();clearRoute();keys.clear();joystick?.reset();player.animation='idle';}
   function caption(id,words){
     if(dead)return;
     clearTimeout(subTimer);const box=$('#caption');box.textContent=words||'';box.hidden=!words;
@@ -154,6 +168,43 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     play.removeAttribute('data-alchemy-open');
     canvas.focus({preventScroll:true});
   }
+  async function dispatchAlchemy(action){
+    if(dead||disconnected||!alchemy)return {ok:false,reason:'The workshop is disconnected.'};
+    if(session){
+      const result=await askRoom('alchemy',{...action,revision:action.revision??alchemy.revision});
+      if(result.ok&&action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+      return result;
+    }
+    const result=applyAlchemyAction(alchemy,action,{id:actorId,hostId:actorId,x:player.x,z:player.z,
+      chapter,pack:combat?.pack,combat:combat?.state,now:Date.now(),strokes});
+    if(result.ok&&!result.working){
+      alchemy=result.state;autosave();refreshInventory();
+      if(action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+    }
+    return result;
+  }
+  function recovering(id){
+    const last=alchemy?.players[actorId]?.harvests?.[id];
+    return last!=null&&Date.now()+clockOffset<last+regrowthMs;
+  }
+  let lastGathered;
+  const rhythm=mountGathering(hud,{
+    dispatch:dispatchAlchemy,sound,notify:toast,
+    finish(source){
+      lastGathered=source;
+      sound.effect('discovery');
+      toast(specimens[source].name+'  +1  ·  Open Inventory to inspect.');
+    }
+  });
+  function gather(stop){
+    if(!alchemy||combat?.engaged)return;
+    interacting=0;
+    const id=stop.site,required=toolFor[id];
+    if(recovering(id)){openAlchemy('gather',{site:id});return;}
+    if(equipped()!==required){onInventory(required);return;}
+    player.facing=Math.atan2(stop.point.x-player.x,stop.point.z-player.z)+.32;
+    rhythm.start(id);
+  }
   async function openAlchemy(page='journal',context={}){
     if(!hasAlchemy||dead||disconnected)return;
     if(combat?.engaged){toast('Finish the bout before opening your journal.');return;}
@@ -169,21 +220,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
           host:play,actorId,getState:()=>alchemy,getChapter:()=>chapter,getPosition:()=>player,
           isHost:()=>!session||snapshot?.host===actorId,isShared:()=>Boolean(session),
           getMembers:()=>activePlayers().map(p=>({id:p.id,name:p.alias||p.name||'Traveller'})),
-          dispatch:async action=>{
-            if(dead||disconnected)return {ok:false,reason:'The room is disconnected.'};
-            if(session){
-              const result=await askRoom('alchemy',{...action,revision:action.revision??alchemy.revision});
-              if(result.ok&&action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
-              return result;
-            }
-            const result=applyAlchemyAction(alchemy,action,{id:actorId,hostId:actorId,x:player.x,z:player.z,
-              chapter,pack:combat?.pack,combat:combat?.state,now:Date.now()});
-            if(result.ok){
-              alchemy=result.state;autosave();
-              if(action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
-            }
-            return result;
-          },
+          dispatch:dispatchAlchemy,
+          gather:id=>{closeAlchemy();if(!recovering(id))interact('alchemy-'+id);},
           exportSave:()=>exportLabBook(alchemy,actorId,session),
           importSave:async text=>{
             const restored=await importLabBook(text,session);
@@ -228,7 +266,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     mount:$('#chapter-root'),send,voice:caption,onGuide:toast,
     onBench:world.compatibility?null:openBench,onEffect:id=>sound.effect(id),enable3d:!world.compatibility
   });
-  const controlsBlocked=()=>desk?.isOpen||isModal()||folio.isOpen||physical?.isOpen||disconnected;
+  const controlsBlocked=()=>rhythm.active||desk?.isOpen||isModal()||folio.isOpen||physical?.isOpen||disconnected;
   const joystick=touchscreen?createTouchJoystick(hud,{isBlocked:controlsBlocked,onStart:clearRoute}):null;
   if(status){
     combat=createSparring({world,player,play,hud,status,session,restore:restore?.pack,clock:()=>Date.now()+clockOffset,
@@ -236,7 +274,15 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       stopRoute:clearRoute,notify:toast,save:autosave,effect:id=>sound.effect(id)});
   }
   const inReach=site=>Math.hypot(site.x-player.x,site.z-player.z)<interactionRange;
-  const interactionName=site=>site.site?site.name:site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  function interactionName(site){
+    if(site.gather){
+      if(recovering(site.site))return 'View samples';
+      const required=toolFor[site.site];
+      if(equipped()!==required)return 'Equip '+fieldTools[required].name;
+      return (required==='pick'?'Mine ':'Gather ')+specimens[site.site].name.toLowerCase();
+    }
+    return site.site?site.name:site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  }
   objectiveAction.addEventListener('click',()=>{
     if(controlsBlocked())return;
     const goal=pocket.questTarget();
@@ -283,16 +329,17 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const targetChanged=interactionButton.dataset.site!==site.id;
     if(interactionButton.hidden||targetChanged)highlightStart=now;
     interactionButton.hidden=false;
-    const pixelsPerMetre=width/(world.camera.right-world.camera.left);
+    const pixelsPerMetre=width*world.camera.zoom/(world.camera.right-world.camera.left);
     const offset=Math.max(40,17+(propRadius[site.id]||.60)*pixelsPerMetre);
-    const buttonX=Math.max(training?76:22,x-offset-(training?29:0));
-    const buttonY=x<offset+(training?84:16)?centerY+Math.max(28,(centerY-top)*2)/2+15:centerY;
+    // Centre long specimen labels above the prop, clear of the traveller.
+    const buttonX=site.gather?Math.max(108,Math.min(width-108,x)):Math.max(training?76:22,x-offset-(training?29:0));
+    const buttonY=site.gather?Math.max(34,top-1.45*pixelsPerMetre):x<offset+(training?84:16)?centerY+Math.max(28,(centerY-top)*2)/2+15:centerY;
     interactionButton.style.transform=`translate3d(${buttonX.toFixed(1)}px,${Math.min(height-22,buttonY).toFixed(1)}px,0) translate(-50%,-50%)`;
     const elapsed=Math.min(1,Math.max(0,(now-highlightStart)/950));
     const strength=reduceInteractionMotion.matches ? .30 : .26+.24*Math.sin(Math.PI*elapsed);
     interactionHighlight.set(training||site.site?null:site.id,folk[npcIds.indexOf(idsForSite[site.id])]?.root,strength);
     canvas.dataset.actionTarget=site.id;
-    if(targetChanged||(training&&interactionLabel.textContent!==training.name)){
+    if(targetChanged||(site.gather&&interactionLabel.textContent!==interactionName(site))||(training&&interactionLabel.textContent!==training.name)){
       interactionButton.dataset.site=site.id;
       const name=training?.name||interactionName(site);
       const showLabel=Boolean(training||site.site);
@@ -311,7 +358,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     interacting=performance.now()+700;
     const original=nearestSite(player);
     const stop=hasAlchemy&&(alchemyStop(siteId)||(!siteId&&nearbyAlchemy(player,original,combat?.pack)));
-    if(stop?.site&&inReach(stop)){openAlchemy(stop.page,{site:stop.site});return;}
+    if(stop?.site&&inReach(stop)){
+      if(stop.gather){gather(stop);return;}
+      openAlchemy(stop.page,{site:stop.site});return;}
     const site=sites.find(s=>s.id===siteId)||original;
     if(site&&inReach(site)){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
     else toast(chapter.started?'Step closer to interact.':'Choose Walk to Mara to find her.');
@@ -354,7 +403,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const key=outfitKey(p.appearance);
     let entry=remotes.get(id);
     if(entry?.outfit===key)return;
-    if(!entry){entry={actor:null,x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);}
+    if(!entry){entry={actor:null,tools:createToolView(),x:p.x,z:p.z,facing:p.facing};remotes.set(id,entry);}
     entry.outfit=key;
     try{
       const actor=await actorFactory('traveller',p.slot,p.appearance);
@@ -368,12 +417,13 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     const previous=chapter;snapshot=next;chapter=next.quest||chapter;
     clockOffset=next.time-Date.now();
     combat?.updateSnapshot(next);
-    if(next.alchemy){alchemy=next.alchemy;desk?.update();}
+    if(next.alchemy){alchemy=next.alchemy;desk?.update();refreshInventory();}
     if(previous.started&&!chapter.started){stopWalking();folio.close();}
     const me=next.players[session.id];
     if(me&&Math.hypot(me.x-player.x,me.z-player.z)>2){player.x=me.x;player.z=me.z;}
     for(const [id,p] of Object.entries(next.players))if(id!==session.id&&p.connected)setRemote(id,p);
     for(const [id,r] of remotes)if(!next.players[id]?.connected){
+      r.tools.dispose();
       if(r.actor){world.scene.remove(r.actor.root);r.actor.dispose?.();}remotes.delete(id);
     }
     folderState();refreshHud();
@@ -407,9 +457,12 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       return;
     }
     if(disconnected)return;
+    if(rhythm.keydown(e)){e.preventDefault();return;}
+    if(rhythm.active&&(controlKeys.has(e.code)||['KeyG','KeyI','KeyM','KeyJ'].includes(e.code)))rhythm.cancel();
     if(controlKeys.has(e.code)){e.preventDefault();keys.add(e.code);route=[];approach=null;return;}
     if(e.repeat)return;
     if(e.code==='KeyC'&&hasAlchemy){e.preventDefault();openAlchemy();return;}
+    if(e.code==='KeyG'&&hasAlchemy){e.preventDefault();openAlchemy('gather',{site:lastGathered});return;}
     if(e.code==='KeyI'&&combat){e.preventDefault();onInventory();return;}
     if(combat?.engaged){
       const command={KeyF:'strike',Space:'dodge',KeyQ:'salve'}[e.code];
@@ -462,11 +515,14 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(dodging){dx=dodging.x;dz=dodging.z;effort=1;}
     else if(!dx&&!dz&&route.length){
       effort=1;
-      while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
+      // Do not cut the corner at a wall. Only the final destination
+      // has room for the usual 10 cm stopping tolerance.
+      while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<=(route.length>1 ? .001 : .1))route.shift();
       if(approach){
         const site=alchemyStop(approach)||sites.find(s=>s.id===approach);
         if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
-          if(site.site){const next=arrival;openAlchemy(next?.page||site.page,next?.context||{site:site.site});}
+          if(site.gather)stopWalking();
+          else if(site.site){const next=arrival;openAlchemy(next?.page||site.page,next?.context||{site:site.site});}
           else if(pocket.current()?.id===approach&&pocket.current().wait)stopWalking();
           else if(openGlasswareOnArrival){stopWalking();openBench();}
           else interact(approach);
@@ -507,9 +563,17 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     let distance=0;
     if(!controlsBlocked())distance=movement(dt)||0;
     else{joystick?.reset();player.animation=now<interacting?'interact':'idle';}
+    rhythm.tick();
+    // Bring the working hand and sample into view without changing the map bearing.
+    const camera=world.camera,zoom=rhythm.active&&!reduceInteractionMotion.matches?2:1;
+    if(camera.zoom!==zoom){
+      camera.zoom=Math.abs(zoom-camera.zoom)<.002?zoom:camera.zoom+(zoom-camera.zoom)*(1-Math.exp(-dt*8));
+      camera.updateProjectionMatrix();
+    }
     combat?.tick(dt);
     hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);hero.root.rotation.y=combat?.facingFor()??player.facing;
     const footfalls=hero.update(dt,player.animation,distance,undefined,combat?.pose());
+    toolView.update(hero,combat?.engaged?null:equipped(),rhythm.progress);
     if(footfalls){
       const surface=player.x>5&&player.z<-3?'grass':player.x<-5&&player.z<-5?'wood':'stone';
       sound.step(surface);
@@ -535,6 +599,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       const animation=moving?(entry.motion||'walk'):p.animation==='interact'?'interact':'idle';
       a.root.position.set(entry.x,world.groundAt(entry.x,entry.z),entry.z);a.root.rotation.y=combat?.facingFor(id)??entry.facing;
       a.update(dt,animation,moving?distance:0,undefined,combat?.pose(id));
+      entry.tools.update(a,combat&&playerInBout(combat.state,id)?null:equipped(id),null);
     }
     if(session && now>networkTime&&!disconnected){
       const signature=[player.x,player.z,player.facing,player.animation].join(':');
@@ -543,14 +608,36 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     }
     if(now>hudTime){folderState();refreshHud();sound.update(player,chapter,Boolean(desk?.isOpen&&Math.hypot(player.x+13,player.z-7.4)<2.35));hudTime=now+130;}
     if(!session&&now>saveTime){autosave();saveTime=now+1800;}
-    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){guildLandmarks?.update?.(dt,player);world.update(dt,elapsed,player,chapter);updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);}
+    if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){
+      guildLandmarks?.update?.(dt,player);
+      world.update(dt,elapsed,player,chapter);
+      updateInteractionPrompt();
+      residents.update(dt,session?(Date.now()+clockOffset)/1000:elapsed,player,
+        controlsBlocked()||combat?.engaged||!$('#caption').hidden,reduceInteractionMotion.matches);
+      world.render();pocket.frame(player,world.camera,dt);
+    }
   }
   let lastPacket='';
+  // The opening render can reach the screen before the first animation tick.
+  // Restore the traveller and the cast on their actual surfaces, not at (0,0).
+  hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);
+  hero.root.rotation.y=player.facing;
+  toolView.update(hero,combat?.engaged?null:equipped(),null);
+  const startTime=(Date.now()+clockOffset)/1000;
+  for(let i=0;i<folk.length;i++){
+    const {x,z,heading}=npcAt(npcIds[i],startTime);
+    folk[i].root.position.set(x,world.groundAt(x,z),z);
+    folk[i].root.rotation.y=heading;
+    folk[i].update(0,'idle',0);
+  }
   world.update(0,0,player,chapter);
   world.render();
   folderState();refreshHud();raf=requestAnimationFrame(frame);
   if(!chapter.started&&!openingShown&&!restore)caption('intro',voices.intro);
   return {folio,player,session,combat,interact,hasAlchemy,openAlchemy,closeAlchemy,trackedDestination:pocket.current,walkTo,stopWalking,setVolumes:v=>sound.volumes(v),
+    fieldInventory,
+    onFieldInventory(fn){inventoryListeners.add(fn);return ()=>inventoryListeners.delete(fn);},
+    equipTool:tool=>dispatchAlchemy({type:'equip-tool',tool}),
     setTouchControls:visible=>{play.dataset.touchGuide=String(visible);joystick?.setVisible(visible);},
     performanceStats(){
       const sampled=frameTimes.at(-1)-frameTimes[0];
@@ -562,7 +649,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     dispose(){
       autosave();dead=true;cancelAnimationFrame(raf);clearTimeout(subTimer);lifecycle.abort();unsub.forEach(f=>f());for(const resolve of requests.values())resolve({ok:false,reason:'The room has closed.'});
       delete play.dataset.touchGuide;
-      workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
+      residents.dispose();workshopSound.stop();desk?.dispose();play.removeAttribute('data-alchemy-open');guildLandmarks?.dispose();
+      rhythm.dispose();toolView.dispose();for(const r of remotes.values())r.tools.dispose();
+      inventoryListeners.clear();
       combat?.dispose();status?.dispose();hideInteraction();interactionHighlight.dispose();pocket.dispose();joystick?.dispose();physical?.dispose();sound.dispose();folio.dispose();for(const a of [hero,...folk,...[...remotes.values()].map(e=>e.actor)].filter(Boolean)){world.scene.remove(a.root);a.dispose?.();}world.dispose();$('#caption').hidden=true;$('#toasts').textContent='';
     }
   };

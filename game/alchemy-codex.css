@@ -1,0 +1,74 @@
+/* Read the leaf first, then choose another entry in the margin. */
+.al-codex-pages {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(230px,29vw,270px);
+  align-items: start; gap: clamp(18px,4vw,54px);
+}
+.al-codex-leaf,.al-codex-index { min-width: 0; }
+.al-codex-leaf { display: grid; justify-items: start; align-content: start; gap: 12px; }
+.al-codex-leaf>p { color: var(--ui-ink); font-size: clamp(16px,1.45vw,18px); line-height: 1.5; }
+.al-reading-figure,.al-reading-formula {
+  display: flex; align-items: center; justify-content: space-evenly;
+  width: 100%; min-height: 124px; gap: 12px; margin-block: 7px;
+}
+.al-reading-figure>figure { flex: 1; margin: 0; min-width: 0; text-align: center; }
+.al-reading-figure :is(svg,.al-structure) { display: block; width: 96%; height: clamp(96px,21dvh,160px); margin: 0 auto; color: var(--ui-ink); }
+.al-reading-figure figcaption { margin-top: 8px; font: italic 17px/1.24 var(--ui-display); color: var(--ui-brass-ink); }
+.al-reading-formula { font: 500 clamp(21px,3vw,32px)/1.24 var(--ui-display); color: var(--ui-ink); text-align: center; overflow-wrap: anywhere; }
+.al-codex-source { display: block; width: 100%; height: clamp(140px,32dvh,256px); object-fit: cover; border-radius: 9px; }
+.al-codex-leaf .al-practice { margin: 0; }
+.al-main .al-next-reading,.al-main .al-leaf-notes button {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: transparent; color: var(--ui-teal); padding: 3px 0; font-weight: 540; text-align: start;
+}
+.al-next-reading svg { width: 16px; height: 16px; flex: none; }
+.al-codex-leaf .al-leaf-notes { width: 100%; }
+.al-leaf-notes summary { padding-block: 10px; font-weight: 540; }
+.al-leaf-notes .al-leaf-formula { color: var(--ui-brass-ink); }
+.al-leaf-notes button { margin-right: 14px; }
+.al-codex-index .al-place-select { display: block; min-width: 0; }
+.al-codex-index .al-place-select select {
+  min-width: 0; max-width: 100%;
+  min-height: 44px; width: 100%; padding: 2px 0; color: var(--ui-teal);
+  font: 500 20px/1.25 var(--ui-display); border: 0; background: transparent; cursor: pointer;
+}
+.al-codex-index .al-graph-viewport {
+  height: clamp(174px,43dvh,346px); margin: 4px 0; border-radius: 0; background: transparent;
+}
+.al-codex-index .al-graph-sheet>svg { stroke: var(--ui-line); stroke-width: 1.4; }
+.al-codex-index .al-graph-sheet .al-node {
+  gap: 9px; border: 0; border-radius: 0; padding: 0; background: transparent;
+  font: 490 15px/1.18 var(--ui-font); color: var(--ui-ink); text-align: start;
+}
+.al-codex-index .al-node i {
+  flex: 0 0 12px; height: 12px; border: 1.5px solid var(--ui-brass-ink); border-radius: 50%;
+  background: var(--ui-paper); font: 700 9px/9px var(--ui-font); text-align: center;
+}
+.al-codex-index .al-node[data-level=undiscovered] { color: var(--ui-muted); }
+.al-codex-index .al-node[data-level=undiscovered] i { border-color: var(--ui-line); }
+.al-codex-index .al-node:is([data-level=studied],[data-level=mastered]) i { background: var(--ui-teal); border-color: var(--ui-teal); color: var(--ui-cream); }
+.al-codex-index .al-node[aria-pressed=true] { font-weight: 680; color: var(--ui-teal); }
+.al-codex-index .al-node[aria-pressed=true] i { outline: 1px solid var(--ui-teal); outline-offset: 2px; }
+.al-codex-index .al-node:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.al-codex-index-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ui-muted); }
+.al-scale-control { display: flex; }
+.al-main .al-scale-control button { padding: 0; min-height: 42px; min-width: 42px; background: transparent; color: var(--ui-teal); font: 450 21px var(--ui-font); }
+@media (max-width:640px) and (min-height:461px), (max-width:490px) {
+  .al-codex-pages { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .al-codex-index { border-top: 1px solid var(--ui-line); padding-top: 6px; }
+  .al-codex-index .al-graph-viewport { margin: 0; height: 140px; }
+  .al-codex-leaf { gap: 8px; }
+  .al-codex-leaf :is(.al-primary,.al-practice,.al-practice-open) { width: 100%; }
+  .al-reading-figure,.al-reading-formula { min-height: 90px; margin-block: 4px; }
+  .al-reading-figure :is(svg,.al-structure) { height: clamp(78px,15dvh,117px); }
+  .al-codex-source { height: clamp(118px,25dvh,201px); }
+}
+@media (max-height:460px) {
+  .al-codex-pages { gap: 15px; }
+  .al-codex-index .al-graph-viewport { height: 96px; }
+  .al-reading-figure,.al-reading-formula { min-height: 68px; margin: 0; }
+  .al-reading-figure :is(svg,.al-structure) { height: 65px; }
+  .al-reading-figure figcaption { font-size: 15px; margin-top: 4px; }
+  .al-codex-source { height: 100px; }
+  .al-codex-leaf { gap: 6px; }
+  .al-codex-leaf>p { font-size: 15px; line-height: 1.37; }
+}

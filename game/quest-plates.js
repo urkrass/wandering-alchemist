@@ -9,6 +9,11 @@ export const images = {
   flask:'The glass flacon for First Ferry',
   treadle:'The foot-operated bellows and air nozzle'
 };
+export const coin = `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.7" r="10" fill="#9c6025"/>
+  <circle cx="12" cy="11" r="9" fill="#e9b562" stroke="#bd8035"/>
+  <circle cx="12" cy="11" r="7" fill="#d4943e" stroke="#ffdf91"/>
+  <path d="M12 5 13.7 9.4 17 11 13.7 12.5 12 17 10.3 12.5 7 11 10.3 9.4Z" fill="#ffdf91"/></svg>`;
+
 export function plate(id,cls='') {
   const src=art['./art/quest/'+id+'.svg'];
   return src ? `<img src="${src}" alt="${images[id]}" class="wa-art ${cls}" draggable="false">` : '';
@@ -49,7 +54,7 @@ export function collection(c,selected='',{summary=true,lead=''}={}) {
     const isNext=id===lead&&!has;
     const badge=has?`<span class="wa-taken">${icon('check')}</span>`:isNext?`<span class="wa-specimen-next">${icon('route')}</span>`:'';
     const status=has?' aria-description="Collected"':isNext?' aria-description="Next specimen"':'';
-    return `<button type="button" class="wa-specimen-button${id===selected?' is-selected':''}${isNext?' is-next':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}"${status}><span class="wa-mount">${plate(id)}${badge}</span><strong>${s.title}</strong><small>${s.where}</small></button>`;
+    return `<button type="button" class="wa-specimen-button${id===selected?' is-selected':''}${isNext?' is-next':''}" data-kind="inspect-sample" data-value="${id}" aria-pressed="${id===selected}" aria-label="Inspect ${s.title} at the ${s.where}"${status}><span class="wa-mount">${plate(id)}</span><strong>${s.title}</strong><small>${s.where}</small>${badge}</button>`;
   }).join('')}</div></div>`;
 }
 export function mechanism(left,right,active,labels,control) {

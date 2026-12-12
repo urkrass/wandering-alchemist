@@ -1,7 +1,7 @@
 import takes from './voices/lines.json';
 
 const speakers={market:'supplier',glass:'glassblower',library:'bookseller',perfumer:'perfumer'};
-const noises={buy:'glass',sell:'glass',study:'paper',practice:'paper',discover:'discovery',identify:'discovery',layout:'wood',inspect:'latch',run:'pour',characterize:'glass',deliver:'discovery',haul:'paper'};
+const noises={gather:'discovery',prepare:'glass',buy:'glass',sell:'glass',study:'paper',practice:'paper',discover:'discovery',identify:'discovery',layout:'wood',inspect:'latch',run:'pour',characterize:'glass',deliver:'discovery',haul:'paper'};
 
 export function guildSound(sound){
   const heard=new Set();
@@ -21,7 +21,7 @@ export function guildSound(sound){
     caption.setAttribute('aria-label','Spoken dialogue');
     const who=document.createElement('b');who.textContent=take.speaker;
     const words=document.createElement('span');words.textContent=take.text;
-    caption.append(who,words);dialog.append(caption);
+    caption.append(who,words);dialog.querySelector('.al-shell').append(caption);
     sound.voice(id);
     timeout=setTimeout(()=>{caption?.remove();caption=null;},Math.max(3200,take.seconds*1000+280));
   }
