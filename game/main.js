@@ -175,7 +175,7 @@ function showSettings(){
         <li>Walk <kbd>W A S D / ↑ ← ↓ →</kbd></li>
         <li>Run <kbd>Shift + walk</kbd></li>
         <li>Walk to a point <kbd>Click or tap ground</kbd></li>
-        <li>Interact <kbd>E</kbd></li><li>Village map <kbd>M</kbd></li>
+        <li>Interact <kbd>E</kbd></li><li>Field samples <kbd>G</kbd></li><li>Village map <kbd>M</kbd></li>
         <li>Field folio <kbd>J</kbd></li><li>Close a panel <kbd>Esc</kbd></li>
         ${live?.combat?'<li>Inventory <kbd>I</kbd></li><li>Strike <kbd>F</kbd></li><li>Dodge <kbd>Space</kbd></li><li>Use salve <kbd>Q</kbd></li>':''}
       </ul>

@@ -5,7 +5,7 @@ import {TREES,riverAt,HOUSES} from '../../shared/terrain.js';
 import {pot} from './props.js';
 import {dressRiverbank,riverbankSeed} from './river-bank.js';
 const wood=0xa57759;
-export const backdrop=[[-22,12,1.2,'cypress'],[-21,16,.99,'olive'],[-23,8,1.15,'olive'],[-23,-1,1.18,'cypress'],[-16,-23,1.25,'olive'],[-12,-23,1.26,'cedar'],[-2,-22,1.1,'cypress'],[11,-23,1.16,'olive'],[23,-11,1.13,'cypress'],[21,-8,1.35,'olive'],[23,11,.94,'cypress'],[20,18,1.2,'olive'],[17,22,.95,'cypress'],[-17,23,1.15,'olive']];
+export const backdrop=[[-22,12,1.2,'cypress'],[-21,16,.99,'olive'],[-23,8,1.15,'olive'],[-23,-1,1.18,'cypress'],[-16,-23,1.25,'olive'],[-9.2,-20.4,.89,'cedar'],[-2,-22,1.1,'cypress'],[11,-23,1.16,'olive'],[23,-11,1.13,'cypress'],[21,-8,1.35,'olive'],[23,11,.94,'cypress'],[20,18,1.2,'olive'],[17,22,.95,'cypress'],[-17,23,1.15,'olive']];
 export function landscapeDressing(b){
   const rand=rng(riverbankSeed);
   // Banks alternate between reedbeds, stony shoals, and long slabs of worn limestone.

@@ -7,7 +7,7 @@ const maps={
   village:{
     color:new URL('./plates/village-image.webp',import.meta.url).href,
     depth:new URL('./plates/village-depth.webp',import.meta.url).href,
-    x:0,z:0,halfWidth:52,halfHeight:35
+    x:0,z:0,halfWidth:52,halfHeight:40
   },
   workshop:{
     color:new URL('./plates/workshop-image.webp',import.meta.url).href,

@@ -20,6 +20,11 @@ test('legacy First Ferry saves retain chapter progress and move clear of newly e
     assert.equal(saveJourney(loaded.chapter,loaded.player,loaded.pack,loaded.alchemy),true);
     assert.equal(JSON.parse(localStorage.getItem(key)).version,2);
     assert.deepEqual(savedJourney(),loaded);
+    const grove={version:2,chapter,player:{x:16.7,z:16.65},alchemy:initialAlchemy()};
+    grove.alchemy.coins=42;
+    localStorage.setItem(key,JSON.stringify(grove));
+    assert.equal(savedJourney().alchemy.coins,42);
+    assert.equal(savedJourney().chapter.started,true);
     legacy.player.x=Infinity;localStorage.setItem(key,JSON.stringify(legacy));
     assert.equal(savedJourney(),null);
     clearJourney();

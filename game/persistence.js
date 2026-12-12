@@ -1,4 +1,5 @@
 import {initialChapter,spawn,ingredientIds} from '../shared/chapter.js';
+import {forestBlocked} from '../shared/forest-footprint.js';
 import {canWalk} from '../shared/terrain.js';
 import {villageFurnitureAt} from '../shared/alchemy-sites.js';
 import {normalizePack} from '../shared/combat.js';
@@ -21,8 +22,10 @@ function decodeJourney(raw) {
     let {x,z}=p;
     if(!canWalk(x,z)){
       const furnishing=version!==2&&villageFurnitureAt(x,z);
-      if(!furnishing)return null;
-      ({x,z}=canWalk(furnishing.x,furnishing.z)?furnishing:spawn);
+      // The southeast grove adds trunks inside the former village boundary.
+      if(furnishing)({x,z}=canWalk(furnishing.x,furnishing.z)?furnishing:spawn);
+      else if(x<=18&&z<=18&&forestBlocked(x,z))({x,z}=spawn);
+      else return null;
     }
     const fresh=initialChapter();
     for(const k of Object.keys(fresh)) {

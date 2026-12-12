@@ -1,7 +1,7 @@
 import takes from './voices/lines.json';
 
 const speakers={market:'supplier',glass:'glassblower',library:'bookseller',perfumer:'perfumer'};
-const noises={buy:'glass',sell:'glass',study:'paper',practice:'paper',discover:'discovery',identify:'discovery',layout:'wood',inspect:'latch',run:'pour',characterize:'glass',deliver:'discovery',haul:'paper'};
+const noises={gather:'discovery',prepare:'glass',buy:'glass',sell:'glass',study:'paper',practice:'paper',discover:'discovery',identify:'discovery',layout:'wood',inspect:'latch',run:'pour',characterize:'glass',deliver:'discovery',haul:'paper'};
 
 export function guildSound(sound){
   const heard=new Set();

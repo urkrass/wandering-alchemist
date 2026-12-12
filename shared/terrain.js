@@ -1,3 +1,5 @@
+import {mineBlocked} from './mine-footprint.js';
+import {forestBlocked} from './forest-footprint.js';
 // Shared village plan in metres. Buildings face local +Z. No renderer dependency.
 import {villageFurnitureAt} from './alchemy-sites.js';
 export const HOUSES = [
@@ -63,17 +65,26 @@ const FIXTURES=[
   [2.50,-2.16,.79,.29,-1.12],[-4.94,1.26,.79,.29,.33],[10.98,-5.26,.79,.29,-1.25],
   [-7.68,8.7,.54,.65,-.80]
 ];
+// Cache the static transforms for route searches across both regions.
+const fixtures=FIXTURES.map(([x,z,w,d,r])=>({x,z,w,d,cs:Math.cos(r),sn:Math.sin(r)}));
+const buildings=HOUSES.map(h=>({...h,cs:Math.cos(h.r),sn:Math.sin(h.r)}));
+const trunks=TREES.map(([x,z,scale])=>({x,z,r2:(.29*scale+.19)**2}));
 export function canWalk(x,z){
-  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>18||Math.abs(z)>18) return false;
+  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+  const village=Math.abs(x)<=18&&Math.abs(z)<=18;
+  const mine=x>=-26&&x<=-10&&z>=-26&&z<=-10;
+  const meadow=x>=10&&x<=26&&z>=10&&z<=26;
+  if(!village&&!mine&&!meadow)return false;
+  if((mine&&mineBlocked(x,z))||(meadow&&forestBlocked(x,z)))return false;
   if(!nearBridge(x,z)&&insideRiverWalkClearance(x,z)) return false;
   if((x-1.1)**2+(z+1.57)**2 < 1.19**2)return false;
   if(villageFurnitureAt(x,z))return false;
-  for(const [tx,tz,w,d,r] of FIXTURES){
-    const dx=x-tx,dz=z-tz,cs=Math.cos(r),sn=Math.sin(r);
+  for(const f of fixtures){
+    const {cs,sn,w,d}=f,dx=x-f.x,dz=z-f.z;
     if(Math.abs(dx*cs-dz*sn)<w&&Math.abs(dx*sn+dz*cs)<d)return false;
   }
-  for(const h of HOUSES){
-    const dx=x-h.x,dz=z-h.z,cs=Math.cos(h.r),sn=Math.sin(h.r);
+  for(const h of buildings){
+    const {cs,sn}=h,dx=x-h.x,dz=z-h.z;
     const lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
     if(Math.abs(lx)<h.w*.5+.2&&Math.abs(lz)<h.d*.5+.2){
       if(h.id!=='perfumery')return false;
@@ -82,6 +93,6 @@ export function canWalk(x,z){
       if(lz>h.d*.5-.22&&Math.abs(lx-.52)>.65)return false;
     }
   }
-  for(const [tx,tz,scale] of TREES)if((x-tx)**2+(z-tz)**2<(.29*scale+.19)**2) return false;
+  for(const t of trunks)if((x-t.x)**2+(z-t.z)**2<t.r2) return false;
   return true;
 }

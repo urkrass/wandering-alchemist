@@ -1,3 +1,4 @@
+import {specimens,regrowthMs,sampleId,productId} from './field-samples.js';
 // Transactions run identically in a solo save and a private RPG room. Locations,
 // chapter evidence, actor identity and permissions always come from the caller's authority.
 import { COMPOUNDS, NODES, PROCESSES } from './alchemy-content.js';
@@ -29,7 +30,8 @@ const rankIndex=xp=>Math.max(0,ranks.filter(([threshold])=>xp>=threshold).length
 export const rankFor=xp=>ranks[rankIndex(xp)][1];
 export const satchelSlots=xp=>4+rankIndex(xp);
 function validPlayer(p){
-  return record(p)&&amounts(p.satchel,ITEMS)&&Object.keys(p.satchel).every(id=>ITEMS[id].kind!=='document')&&count(p.xp)&&count(p.reputation)&&record(p.knowledge)&&Object.entries(p.knowledge).every(([id,v])=>has(NODES,id)&&['studied','mastered'].includes(v))
+  return record(p)&&amounts(p.satchel,ITEMS)&&Object.keys(p.satchel).every(id=>ITEMS[id].kind!=='document')&&count(p.xp)
+    &&(p.harvests===undefined||record(p.harvests)&&Object.entries(p.harvests).every(([id,t])=>has(specimens,id)&&count(t,Number.MAX_SAFE_INTEGER)))&&count(p.reputation)&&record(p.knowledge)&&Object.entries(p.knowledge).every(([id,v])=>has(NODES,id)&&['studied','mastered'].includes(v))
     &&ids(p.awards,s=>typeof s==='string'&&/^[a-z-]+(:[a-z-]+){0,2}$/.test(s),300)&&(p.haul===null||p.haul==='market')
     &&Array.isArray(p.journal)&&p.journal.length<=12&&p.journal.every(e=>record(e)&&has(PROCESSES,e.process)&&has(COMPOUNDS,e.target)&&count(e.amount)&&count(e.purity,100));
 }
@@ -123,6 +125,32 @@ export function applyAlchemyAction(state,action,ctx){
       if(action.allow===false)s.grants=s.grants.filter(v=>v!==id);
       else if(!s.grants.includes(id))s.grants.push(id);
       return ok(action.allow===false?'Workshop permission withdrawn.':'Workshop permission granted.');
+    }
+    case 'gather': {
+      const id=action.source;
+      if(!has(specimens,id)||!count(ctx.now,Number.MAX_SAFE_INTEGER))return no('Choose a field site.');
+      if(!at(id))return go(id);
+      const times=p.harvests??={};
+      const remaining=(times[id]??-regrowthMs)+regrowthMs-ctx.now;
+      if(remaining>0)return no('Return in '+Math.ceil(remaining/1000)+' s for another sample.');
+      times[id]=ctx.now;
+      enterStock(s.stock,{[sampleId(id)]:1});
+      payXp(p,'gather:'+id,5);
+      return ok(specimens[id].name+' added to the stockroom.');
+    }
+    case 'prepare': {
+      const id=action.source;
+      if(!has(specimens,id))return no('Select a field sample.');
+      if(!at('lab'))return go('lab');
+      const sample=specimens[id],raw=sampleId(id);
+      if(!s.stock[raw])return no('Gather '+sample.name.toLowerCase()+' first.');
+      if(sample.reagent&&!(s.stock[sample.reagent]>=sample.quantity))return no('Visit Ione for '+ITEMS[sample.reagent].name.toLowerCase()+'.');
+      if(action.choice!==sample.answer)return no('Try again. '+sample.clue);
+      s.stock[raw]--;
+      if(sample.reagent)s.stock[sample.reagent]-=sample.quantity;
+      enterStock(s.stock,{[productId(id)]:1});
+      payXp(p,'prepare:'+id,20);
+      return ok(sample.product+' added to the stockroom.');
     }
     case 'discover': {
       if(!has(ACQUISITION,action.source))return no('Choose a marked manuscript source.');

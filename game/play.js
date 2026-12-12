@@ -1,3 +1,4 @@
+import {regrowthMs,specimens} from '../shared/field-samples.js';
 import * as THREE from 'three';
 import {createWorld} from './world.js';
 import {createPocketMap} from './pocket-map.js';
@@ -154,6 +155,40 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     play.removeAttribute('data-alchemy-open');
     canvas.focus({preventScroll:true});
   }
+  async function dispatchAlchemy(action){
+    if(dead||disconnected||!alchemy)return {ok:false,reason:'The workshop is disconnected.'};
+    if(session){
+      const result=await askRoom('alchemy',{...action,revision:action.revision??alchemy.revision});
+      if(result.ok&&action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+      return result;
+    }
+    const result=applyAlchemyAction(alchemy,action,{id:actorId,hostId:actorId,x:player.x,z:player.z,
+      chapter,pack:combat?.pack,combat:combat?.state,now:Date.now()});
+    if(result.ok){
+      alchemy=result.state;autosave();
+      if(action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
+    }
+    return result;
+  }
+  function recovering(id){
+    const last=alchemy?.players[actorId]?.harvests?.[id];
+    return last!=null&&Date.now()+clockOffset<last+regrowthMs;
+  }
+  let gathering=false,lastGathered;
+  async function gather(stop){
+    if(gathering||!alchemy)return;
+    if(recovering(stop.site)){openAlchemy('gather',{site:stop.site});return;}
+    gathering=true;
+    player.facing=Math.atan2(stop.point.x-player.x,stop.point.z-player.z);
+    try{
+      const result=await dispatchAlchemy({type:'gather',source:stop.site});
+      if(dead)return;
+      if(!result.ok){toast(result.reason||'Could not gather a sample.');return;}
+      lastGathered=stop.site;
+      sound.effect('discovery');
+      toast(specimens[stop.site].name+'  +1  ·  Stockroom. Press G or tap View samples.');
+    }finally{gathering=false;}
+  }
   async function openAlchemy(page='journal',context={}){
     if(!hasAlchemy||dead||disconnected)return;
     if(combat?.engaged){toast('Finish the bout before opening your journal.');return;}
@@ -169,21 +204,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
           host:play,actorId,getState:()=>alchemy,getChapter:()=>chapter,getPosition:()=>player,
           isHost:()=>!session||snapshot?.host===actorId,isShared:()=>Boolean(session),
           getMembers:()=>activePlayers().map(p=>({id:p.id,name:p.alias||p.name||'Traveller'})),
-          dispatch:async action=>{
-            if(dead||disconnected)return {ok:false,reason:'The room is disconnected.'};
-            if(session){
-              const result=await askRoom('alchemy',{...action,revision:action.revision??alchemy.revision});
-              if(result.ok&&action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
-              return result;
-            }
-            const result=applyAlchemyAction(alchemy,action,{id:actorId,hostId:actorId,x:player.x,z:player.z,
-              chapter,pack:combat?.pack,combat:combat?.state,now:Date.now()});
-            if(result.ok){
-              alchemy=result.state;autosave();
-              if(action.type==='discover'&&['garden','cache'].includes(action.source))workshopSound.manuscript();
-            }
-            return result;
-          },
+          dispatch:dispatchAlchemy,
           exportSave:()=>exportLabBook(alchemy,actorId,session),
           importSave:async text=>{
             const restored=await importLabBook(text,session);
@@ -236,7 +257,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       stopRoute:clearRoute,notify:toast,save:autosave,effect:id=>sound.effect(id)});
   }
   const inReach=site=>Math.hypot(site.x-player.x,site.z-player.z)<interactionRange;
-  const interactionName=site=>site.site?site.name:site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  function interactionName(site){
+    if(site.gather)return recovering(site.site)?'View samples':'Gather '+specimens[site.site].name.toLowerCase();
+    return site.site?site.name:site.id==='perfumer'?'Talk to Mara':'Inspect '+site.name.toLowerCase();
+  }
   objectiveAction.addEventListener('click',()=>{
     if(controlsBlocked())return;
     const goal=pocket.questTarget();
@@ -285,14 +309,15 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     interactionButton.hidden=false;
     const pixelsPerMetre=width/(world.camera.right-world.camera.left);
     const offset=Math.max(40,17+(propRadius[site.id]||.60)*pixelsPerMetre);
-    const buttonX=Math.max(training?76:22,x-offset-(training?29:0));
-    const buttonY=x<offset+(training?84:16)?centerY+Math.max(28,(centerY-top)*2)/2+15:centerY;
+    // Centre long specimen labels above the prop, clear of the traveller.
+    const buttonX=site.gather?Math.max(108,Math.min(width-108,x)):Math.max(training?76:22,x-offset-(training?29:0));
+    const buttonY=site.gather?Math.max(34,top-1.45*pixelsPerMetre):x<offset+(training?84:16)?centerY+Math.max(28,(centerY-top)*2)/2+15:centerY;
     interactionButton.style.transform=`translate3d(${buttonX.toFixed(1)}px,${Math.min(height-22,buttonY).toFixed(1)}px,0) translate(-50%,-50%)`;
     const elapsed=Math.min(1,Math.max(0,(now-highlightStart)/950));
     const strength=reduceInteractionMotion.matches ? .30 : .26+.24*Math.sin(Math.PI*elapsed);
     interactionHighlight.set(training||site.site?null:site.id,folk[npcIds.indexOf(idsForSite[site.id])]?.root,strength);
     canvas.dataset.actionTarget=site.id;
-    if(targetChanged||(training&&interactionLabel.textContent!==training.name)){
+    if(targetChanged||(site.gather&&interactionLabel.textContent!==interactionName(site))||(training&&interactionLabel.textContent!==training.name)){
       interactionButton.dataset.site=site.id;
       const name=training?.name||interactionName(site);
       const showLabel=Boolean(training||site.site);
@@ -311,7 +336,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     interacting=performance.now()+700;
     const original=nearestSite(player);
     const stop=hasAlchemy&&(alchemyStop(siteId)||(!siteId&&nearbyAlchemy(player,original,combat?.pack)));
-    if(stop?.site&&inReach(stop)){openAlchemy(stop.page,{site:stop.site});return;}
+    if(stop?.site&&inReach(stop)){
+      if(stop.gather){gather(stop);return;}
+      openAlchemy(stop.page,{site:stop.site});return;}
     const site=sites.find(s=>s.id===siteId)||original;
     if(site&&inReach(site)){player.facing=Math.atan2(site.x-player.x,site.z-player.z);folio.openSite(site.id);}
     else toast(chapter.started?'Step closer to interact.':'Choose Walk to Mara to find her.');
@@ -410,6 +437,7 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(controlKeys.has(e.code)){e.preventDefault();keys.add(e.code);route=[];approach=null;return;}
     if(e.repeat)return;
     if(e.code==='KeyC'&&hasAlchemy){e.preventDefault();openAlchemy();return;}
+    if(e.code==='KeyG'&&hasAlchemy){e.preventDefault();openAlchemy('gather',{site:lastGathered});return;}
     if(e.code==='KeyI'&&combat){e.preventDefault();onInventory();return;}
     if(combat?.engaged){
       const command={KeyF:'strike',Space:'dodge',KeyQ:'salve'}[e.code];
@@ -466,7 +494,8 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
       if(approach){
         const site=alchemyStop(approach)||sites.find(s=>s.id===approach);
         if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
-          if(site.site){const next=arrival;openAlchemy(next?.page||site.page,next?.context||{site:site.site});}
+          if(site.gather)interact(site.id);
+          else if(site.site){const next=arrival;openAlchemy(next?.page||site.page,next?.context||{site:site.site});}
           else if(pocket.current()?.id===approach&&pocket.current().wait)stopWalking();
           else if(openGlasswareOnArrival){stopWalking();openBench();}
           else interact(approach);

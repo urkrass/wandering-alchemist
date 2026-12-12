@@ -1,3 +1,5 @@
+import {northMine} from './art/north-mine.js';
+import {southForest} from './art/south-forest.js';
 import * as T from 'three';
 import {sceneryCache} from './art/scenery-cache.js';
 import {Atelier,surfaceMaterials} from './art/atelier.js';
@@ -22,7 +24,7 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
   const scene=new T.Scene();scene.background=new T.Color(0xc5ded9);scene.fog=new T.FogExp2(0xd5e6df,.0042);
   const sun=new T.DirectionalLight(0xfff4e8,2.40);sun.position.set(-15,25,12);sun.castShadow=true;
   const sh=sun.shadow;const shadowSize=economical&&!bake?1024:2048;sh.mapSize.set(shadowSize,shadowSize);
-  Object.assign(sh.camera,{left:-28,right:28,top:27,bottom:-27,near:1,far:78});sh.bias=-.00020;sh.normalBias=.022;
+  Object.assign(sh.camera,{left:-39,right:39,top:31,bottom:-31,near:1,far:78});sh.bias=-.00020;sh.normalBias=.022;
   const skylight=new T.HemisphereLight(0xd9edff,0xb3bdb6,1.57);
   const rim=new T.DirectionalLight(0xd0e9ff,.38);rim.position.set(12,14,-18);
   scene.add(sun,sun.target,skylight,rim);
@@ -40,6 +42,10 @@ export function createWorld(canvas,{low=false,bake=false,cinematic=false}={}){
     const props=new Atelier(materials);workshop(props);fountain(props,{staticJets:bake});market(props);garden(props);sluice(props);furnishings(props);interior(props);
     landscapeDressing(props);villageEdges(props);landmarks(props);props.bake(built);
 
+    for(const draw of [northMine,southForest]){
+      const region=new Atelier(materials);
+      draw(region);region.bake(built);
+    }
     for(const [i,t] of [...TREES,...backdrop].entries()){
       const a=new Atelier(materials);tree(a,...t,520+i*997);
       a.bake(built);

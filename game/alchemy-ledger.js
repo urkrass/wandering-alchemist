@@ -27,6 +27,7 @@ const letters = {
 const itemName = id => ITEMS[id]?.name || readable(id);
 const quantity = (id, n) => {
   const unit = ITEMS[id]?.unit;
+  if (unit === 'portion') return n + (n === 1 ? ' portion' : ' portions');
   if (unit === 'piece') return n + (n === 1 ? ' piece' : ' pieces');
   if (unit === 'copy') return n + (n === 1 ? ' copy' : ' copies');
   return n + ' ' + esc(unit);
@@ -126,6 +127,7 @@ export function drawStock(model, state, player, chapter, at, route) {
   return `<section class="stockroom-leaf">
     <header class="al-section-title"><div><small>${reference ? 'Stockroom · Compound reference' : 'The workshop'}</small><h2>${reference ? esc(compound.name) : 'Stockroom'}</h2></div></header>
     <nav class="stock-leaves" aria-label="Stockroom pages"><button data-act="stock-leaf" data-leaf="shelves" aria-pressed="${!reference}">On the shelves</button>
+      <button data-page="gather">Field samples</button>
       <button data-act="stock-leaf" data-leaf="reference" aria-pressed="${reference}">Compound reference</button></nav>
     ${reference ? referenceSlip(compound) : `<div class="stock-spread ${holdings.length ? 'is-stocked' : 'is-empty'}">
       <img class="stores-picture" src="${holdings.length ? sampleCase : marketStill}" alt="${holdings.length ? 'Travelling sample case' : 'Ione at her reagent stall'}">

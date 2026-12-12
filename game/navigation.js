@@ -1,6 +1,6 @@
 import {canWalk} from '../shared/terrain.js';
 
-const step=.55, limit=32, scale=limit*2+1;
+const step=.55, limit=Math.ceil(26/step), scale=limit*2+1;
 const index=(i,j)=>(j+limit)*scale+i+limit;
 const decode=key=>({x:((key%scale)-limit)*step,z:(Math.floor(key/scale)-limit)*step});
 const directions=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
@@ -22,7 +22,7 @@ export function clearSegment(x,z,xx,zz) {
 function clearRouteSegment(x,z,xx,zz) {
   const dx=xx-x,dz=zz-z,length=Math.hypot(dx,dz);
   if(length===0)return canWalk(xx,zz);
-  const samples=Math.ceil(length/.14),sideX=-dz*.05/length,sideZ=dx*.05/length;
+  const samples=Math.ceil(length/.075),sideX=-dz*.05/length,sideZ=dx*.05/length;
   for(let n=1;n<=samples;n++){
     const t=n/samples,cx=x+dx*t,cz=z+dz*t;
     if(!canWalk(cx,cz))return false;

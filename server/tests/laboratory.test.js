@@ -170,3 +170,22 @@ test('two alchemists supply, inspect, produce, characterize and deliver a shared
   }));
   await Promise.all([host.room.leave(),guest.room.leave()]);
 });
+
+test('gather in both regions and prepare a partner’s sample from the shared stockroom',async t=>{
+  const api=await localServer(randomBytes(36).toString('base64url'));
+  t.after(()=>api.stop());
+  const {host,guest}=await joinCrew(api);
+  const collect={type:'gather',source:'iron'};
+  assert.equal((await act(guest,{...collect,x:-21,z:-21.4})).ok,false);
+  await Promise.all([walk(guest,'iron'),walk(host,'violet')]);
+  assert.equal((await act(guest,collect)).ok,true);
+  await until(()=>host.lab.stock['sample-iron']===1);
+  assert.equal((await act(guest,collect)).ok,false);
+  assert.equal((await act(host,{type:'gather',source:'violet'})).ok,true);
+  await until(()=>guest.lab.stock['sample-violet']===1);
+  await walk(host,'lab');
+  assert.equal((await act(host,{type:'prepare',source:'iron',choice:1})).ok,true);
+  await until(()=>guest.lab.stock['extract-iron']===1);
+  assert.equal(guest.lab.stock['sample-iron'],0);
+  assert.equal(guest.lab.stock['sample-violet'],1);
+});

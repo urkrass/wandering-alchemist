@@ -17,7 +17,7 @@ const span=2.4, tile=88;
 const states=['idle','walk','run','interact'];
 const periods=[32/30,32/30,.8,1.3];
 const maps={
-  village:{x:0,z:0,halfWidth:52,halfHeight:35,
+  village:{x:0,z:0,halfWidth:52,halfHeight:40,
     image:new URL('./art/plates/village-image.webp',import.meta.url).href,
     depth:new URL('./art/plates/village-depth.webp',import.meta.url).href},
   workshop:{x:-9.2,z:-1.8,halfWidth:22,halfHeight:15,

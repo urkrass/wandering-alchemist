@@ -1,0 +1,15 @@
+.sample-spread {display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(18px,3vw,32px);align-items:start}
+.sample-spread figure {margin:0;position:sticky;top:0}
+.sample-spread img {width:100%;display:block;border-radius:var(--ui-radius,16px);aspect-ratio:1.15;object-fit:cover}
+.sample-spread figcaption {margin-block:9px;font:550 14px var(--ui-font);color:var(--ui-muted)}
+.sample-spread article,.sample-spread fieldset {display:grid;gap:12px;min-width:0}
+.sample-spread fieldset {margin:0;border:0;padding:0;gap:7px}
+.sample-spread legend {margin-bottom:10px;line-height:1.4;font-weight:620}
+.sample-spread fieldset button {text-align:left}
+.sample-spread p,.sample-spread h3 {margin:0}
+.sample-spread .sample-equation {color:var(--ui-teal);font-weight:650}
+@media(max-width:680px){
+  .sample-spread {grid-template-columns:1fr;gap:8px}
+  .sample-spread figure {position:static}
+  .sample-spread img {height:clamp(100px,23vh,195px)}
+}

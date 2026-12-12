@@ -20,6 +20,23 @@ For co-op, a teacher opens class access in the teacher console. One player choos
 
 Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring yard**. Ring the bell to face two bouts against wooden sentries. **F** strikes, **Space** dodges and **Q** uses a Green salve. The yard shows action buttons on touch. Allies ring the same bell to join the bout and each traveller claims their own prize. The first prize chest unlocks the Ironwood maul.
 
+## Gathering and field chemistry
+
+Open **M → Gather** to visit Northmill Mine in the northwest or Hazelwood and its meadow in the southeast. A selected route gathers on arrival. If you walk there yourself, look for wooden stakes tied with red cloth and use **E** or tap the prompt. Any traveller can gather at each site every 45 seconds. Samples go straight into the shared stockroom.
+
+Press **G** or open **Alchemical journal → Contents → Field samples**. Select a specimen and follow its directions to Ione or the workshop. Try magnetite first. It needs no purchased reagent. Choose the separation method at the workshop, read the observation and take the concentrate to Ione to sell. Incorrect choices keep the materials intact.
+
+| Source | Workshop preparation | Extra stock |
+| --- | --- | --- |
+| Magnetite cart | Magnetic separation of magnetite from quartz | None |
+| Limestone seam | Calcium ethanoate solution and gas identification | 2 mmol ethanoic acid |
+| Halite crystals | Sodium chloride recrystallisation | 1 mmol water |
+| Oak galls | Aqueous tannin extract | 1 mmol water |
+| Wild violets | Anthocyanin indicator comparison | 1 mmol water |
+| Meadow mint | Steam distillation of mint oil | 1 mmol water |
+
+These are guided qualitative simulations. A portion is a game unit and water charges are symbolic. This activity is separate from the quantitative synthesis bench. First collection and first preparation grant personal XP once per source.
+
 ## The alchemical workshop
 
 Choose the journal at the lower right of the title screen. In the village, open **Folio → Alchemical journal** or press **C**. The first entry leads your traveller to the satchel containing Elise’s missing ester leaf. The same journey works in the offline edition.

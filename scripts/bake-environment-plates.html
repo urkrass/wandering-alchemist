@@ -3,7 +3,7 @@ import * as T from 'three';import {createWorld} from '../game/world.js';
 const w=createWorld(document.querySelector('canvas'),{bake:true}),ren=w.renderer;w.scene.fog.density=.0014;
 async function bake(inside){
   const scene=w.scene,cam=w.camera.clone();const x=inside?-9.2:0,z=inside?-1.8:0;
-  const sw=inside?22:52,sh=inside?15:35,pxw=inside?1584:3744,pxh=inside?1080:2520;
+  const sw=inside?22:52,sh=inside?15:40,pxw=inside?1584:3744,pxh=inside?1080:2880;
   // Column geometry and baked shadows are rendered from the same orthographic ray as the traveller camera.
   w.update(.2,0,inside?{x:-9.2,z:-1.8}:{x:0,z:9},{});
   cam.position.set(x+10.8,23.08,z+15.9);cam.lookAt(x,.28,z);

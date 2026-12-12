@@ -1,3 +1,5 @@
+import {drawSamples} from './field-samples.js';
+import {specimens,sampleId} from '../shared/field-samples.js';
 import {ACQUISITION, ALCHEMY_SITES, MANUSCRIPTS, MERCHANTS, playerRecord, rankFor} from '../shared/alchemy.js';
 import {NODES} from '../shared/alchemy-content.js';
 import {inspectLab} from '../shared/lab-layout.js';
@@ -17,14 +19,14 @@ import {drawOrders, drawStock} from './alchemy-ledger.js';
 const perfumeryArt = new URL('./art/chapter-village.webp', import.meta.url).href;
 const perfumeArt = new URL('./art/chapter-still.webp', import.meta.url).href;
 const contentsGroups = [
-  {title:'Elise’s notes', art:new URL('./art/fieldwork/garden.webp',import.meta.url).href, pages:['journal','expedition','codex']},
+  {title:'Elise’s notes', art:new URL('./art/fieldwork/garden.webp',import.meta.url).href, pages:['journal','expedition','gather','codex']},
   {title:'In the village', art:new URL('./art/fieldwork/market.webp',import.meta.url).href, pages:['shop','commission','stock']},
   {title:'At the workshop', art:new URL('./art/worktable/reflux.webp',import.meta.url).href, pages:['lab','experiment','analysis']}
 ];
 const studyOrder = ['carbon-bonding','structural-formulas','functional-groups','alcohols','carboxylic-acids','esters','esterification'];
 const tools = ['stand','flask','condenser'];
 const craftActions = new Set(['run','assemble','characterize','deliver','inspect','assay-report']);
-const journals = {journal:'Field journal',codex:'Codex',expedition:'Fieldwork',shop:'Trade',lab:'Laboratory',experiment:'Bench',analysis:'Assay',commission:'Orders',stock:'Stockroom'};
+const journals = {journal:'Field journal',codex:'Codex',expedition:'Fieldwork',gather:'Field samples',shop:'Trade',lab:'Laboratory',experiment:'Bench',analysis:'Assay',commission:'Orders',stock:'Stockroom'};
 const nameOfSite = key => ALCHEMY_SITES[key]?.name || readable(key);
 
 export function createAlchemyUI({host, getState, actorId, dispatch, close:onClose, exportSave, importSave,
@@ -173,6 +175,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     switch(page) {
       case 'journal': body.innerHTML=journal(state,player);break;
       case 'codex': body.innerHTML=drawCodex(model,state,player); break;
+      case 'gather': body.innerHTML=drawSamples(model,state,player,at,route);break;
       case 'expedition': body.innerHTML=expedition(state);break;
       case 'shop': body.innerHTML=shop(state,player);break;
       case 'commission': body.innerHTML=drawOrders(model.selectedOrder,state,at,route,link);break;
@@ -241,6 +244,10 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
     } else if(next==='shop') {
       const local=Object.values(MERCHANTS).find(m=>at(m.site));if(local)merchant=local.id;
     } else if(next==='expedition'&&!ACQUISITION[site])site='garden';
+    if(next==='gather'){
+      const available=Object.keys(specimens).filter(id=>getState().stock[sampleId(id)]);
+      model.sample=specimens[context.site]?context.site:context.sample||available.find(at)||available[0]||model.sample||'iron';
+    }
     if(context.merchant && MERCHANTS[context.merchant])merchant=context.merchant;
     if(context.node && NODES[context.node])model.node=context.node;
     if(context.station)model.plan.station=context.station;
@@ -303,11 +310,14 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
       case 'close':close(true);break;
       case 'travel': {
         const target=d.target||page,ctx={site:d.site};
+        if(target==='gather')ctx.sample=model.sample;
         if(target==='experiment')ctx.step=model.benchStep;
         close(true);travel?.(d.site,target,ctx);break;
       }
       case 'node':model.node=d.node; changePage('codex');break;
       case 'study':await perform({type:'study',node:d.node});break;
+      case 'gather':await perform({type:'gather',source:model.sample});break;
+      case 'prepare':await perform({type:'prepare',source:model.sample,choice:Number(d.choice)});break;
       case 'discover':await perform({type:'discover',source:d.source});break;
       case 'zoom-in':case 'zoom-out':model.zoom=Math.min(1.6,Math.max(.65,model.zoom+(d.act==='zoom-in'?.15:-.15)));render(true);break;
       case 'choose-merchant':changePage('shop',{merchant:d.merchant});break;
@@ -371,6 +381,7 @@ export function createAlchemyUI({host, getState, actorId, dispatch, close:onClos
         break;
       }
       case 'input':model.plan.inputs[Number(d.slot)].id=input.value;break;
+      case 'sample':model.sample=input.value;say('');break;
       case 'charge':model.plan.inputs[Number(d.slot)].amount=Math.min(48,Math.max(1,Math.floor(Number(input.value)||1)));break;
       case 'mode':model.plan.mode=input.value;break;
       case 'compound':model.compound=input.value;break;
