@@ -24,6 +24,8 @@ with sync_playwright() as playwright:
     for name, inside in [("village", False), ("workshop", True)]:
         pair = page.evaluate("inside => capture(inside)", inside)
         (out / f"{name}-image.webp").write_bytes(base64.b64decode(pair["image"].split(",")[1]))
+        if pair.get("walk"):
+            (out / "village-walk.webp").write_bytes(base64.b64decode(pair["walk"].split(",")[1]))
         numeric = Image.open(io.BytesIO(base64.b64decode(pair["depth"].split(",")[1]))).convert("RGB")
         reduced = numeric.resize((numeric.width // 2, numeric.height // 2), Image.Resampling.NEAREST)
         reduced.save(out / f"{name}-depth.webp", lossless=True, method=5)

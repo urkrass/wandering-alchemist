@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {rng,mix} from './atelier.js';
 import {tufts,lavender} from './foliage.js';
-import {TREES,riverAt,HOUSES} from '../../shared/terrain.js';
+import {TREES,riverAt,HOUSES,gardenWalls,laundryPost} from '../../shared/terrain.js';
 import {streetClearance} from './street-plan.js';
 import {cottageGardens,doorstep} from './cottage-gardens.js';
 import {dressRiverbank,riverbankSeed} from './river-bank.js';
@@ -61,9 +61,9 @@ export function landscapeDressing(b){
     });
   }
   // A small line of linen runs from the lodging to a post, with uneven suspended cloth.
-  b.frameAt(11.35,0,10.65,-.42,()=>{
-    b.beam([-2.89,0,-.3],[-2.89,2.68,-.3],.075,.079,wood,true);
-    const line=t=>[-2.89+t*4.5,2.65+.29*t-.34*Math.sin(t*Math.PI),-.3-.12*t];
+  b.frameAt(laundryPost.x,0,laundryPost.z,laundryPost.r,()=>{
+    b.beam([0,0,0],[0,2.68,0],.075,.079,wood,true);
+    const line=t=>[t*4.5,2.65+.29*t-.34*Math.sin(t*Math.PI),-.12*t];
     for(let j=0;j<16;j++)b.beam(line(j/16),line((j+1)/16),.026,.025,0x756a50,true);
     for(let j=0;j<5;j++){
       const t=.1+j*.175,w=(j%2?.42:.64)/4.5,h=j%2?.57:.89;
@@ -117,13 +117,11 @@ export function diegeticSign(scene,x,y,z,rot,title,caption,emblem){
 export function villageEdges(b){
   const r=rng(71274);
   // Parapets follow three properties; gaps open toward the lane.
-  const walls=[[-10.68,8.43,-9.48,7.91],[-7.19,7.12,-6.68,9.05],[2.30,9.47,3.60,11.90],[3.6,11.90,2.96,12.85],[14.2,-10.03,16.30,-9.9],[14.2,-10.03,15.19,-8.65],[-11.88,-4.46,-8.66,-4.89]];
-  for(const [ax,az,bx,bz] of walls){
+  for(const [ax,az,bx,bz] of gardenWalls){
     const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),a=Math.atan2(dx,dz);
     b.frameAt(ax,0,az,a,()=>{
       for(let j=0,n=Math.ceil(len/.57);j<n;j++){
         const z=(j+.5)*len/n,w=.33+r()*.10;
-        if(streetClearance(ax+dx*z/len,az+dz*z/len)<.35)continue;
         b.box(0,.13,z,w,.25,len/n+.015,mix(0xa4b0a5,0xc4caba,r()*.41),0,(r()-.5)*.09);
         b.box(0,.34,z+.014,w*.97,.19,len/n-.019,mix(0xb8c5b9,0xd3d8c6,r()*.50),0,(r()-.5)*.07);
         b.box(0,.46,z,w+.10,.095,len/n+.012,mix(0xcdd4c6,0xdde0d1,r()*.50));

@@ -95,6 +95,19 @@ def check(browser, url, fixture, touch):
                 if not correct:
                     page.evaluate('Math.random=window.originalRandom; delete window.originalRandom')
             finish(outcome, skip=sample != 'iron')
+            # Long receipts and equations must leave both retry and replay
+            # reachable on a compact screen, including after a failed batch.
+            if touch:
+                for width,height in [(560,320),(320,568)]:
+                    page.set_viewport_size({'width':width, 'height':height})
+                    page.wait_for_function('w => innerWidth === w', arg=width)
+                    bounds = find('.refine-copy').evaluate('''panel => {
+                        const replay = panel.querySelector('[data-replay]').getBoundingClientRect();
+                        return [panel.scrollHeight - panel.clientHeight,
+                                replay.bottom - panel.getBoundingClientRect().bottom];
+                    }''')
+                    assert max(bounds) <= 1, (sample, outcome, width, bounds)
+                page.set_viewport_size(viewport)
             after = ledger()
             stock = dict(before['stock'])
             if outcome != 'saved':

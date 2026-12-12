@@ -15,10 +15,17 @@
   left:clamp(12px,calc(50% + var(--tip) - 7px),100% - 26px);
   width:14px;height:10px;background:inherit;clip-path:polygon(0 0,100% 0,40% 100%);
 }
+.village-speech[data-below] span::after{
+  top:auto;bottom:calc(100% - 1px);transform:scaleY(-1);
+}
 @media(prefers-reduced-motion:no-preference){
   .village-speech span{animation:overheard .22s ease-out}
   @keyframes overheard{from{opacity:0;transform:translateY(5px)}}
 }
-@media(max-width:650px){
+/* The world pauses under a live scene, so an existing line may still be mounted. */
+#play.folio-open .village-speech,
+#play:has(.physical-bench:not([hidden]),.wa-chapter:not([hidden])) .village-speech,
+body:has(#sheet[open]) .village-speech{visibility:hidden}
+@media(max-width:700px){
   .village-speech span{font-size:14px;padding:7px 11px}
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {initialAlchemy,applyAlchemyAction} from '../shared/alchemy.js';
 import {ALCHEMY_SITES} from '../shared/alchemy-sites.js';
 import {initialChapter,spawn} from '../shared/chapter.js';
-import {canWalk,gatePosts} from '../shared/terrain.js';
+import {canWalk,gatePosts,laundryPost} from '../shared/terrain.js';
 import {pathTo} from '../game/navigation.js';
 import {clearJourney,exportLabBook,importLabBook,latestRecovery,savedJourney,saveJourney,soloAlchemyCopy} from '../game/persistence.js';
 
@@ -44,8 +44,9 @@ test('old street positions move to accessible ground without losing the chapter,
     alchemy.coins=37;
     alchemy.stock['sample-iron']=2;
     const put=(x,z)=>store.set(key,JSON.stringify({version:2,chapter,player:{x,z,facing:1.25},pack,alchemy}));
-    // Northmill, west cottage, lookout, cypress and the new entry arch.
-    for(const [x,z] of [[-16,-18],[-18,-2],[15,-16],[5.5,-14.55],gatePosts[0]]){
+    // Northmill, west cottage, lookout, cypress, gate, wall, laundry post and bridge rail.
+    for(const [x,z] of [[-16,-18],[-18,-2],[15,-16],[5.5,-14.55],gatePosts[0],
+      [2.8,10.4],[laundryPost.x,laundryPost.z],[-14.16,-9.55]]){
       assert.equal(canWalk(x,z),false);
       put(x,z);
       const restored=savedJourney(),p=restored.player;

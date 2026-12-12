@@ -1,5 +1,6 @@
 import {mineBlocked} from './mine-footprint.js';
 import {forestBlocked} from './forest-footprint.js';
+import {bridges} from './ground.js';
 // Shared village plan in metres. Buildings face local +Z. No renderer dependency.
 import {villageFurnitureAt} from './alchemy-sites.js';
 export const HOUSES = [
@@ -62,9 +63,25 @@ function insideRiverWalkClearance(x,z){
 export const gatePosts=[[-1.8,13.1],[2.1,12.62],[7.15,8.2]];
 export const streetLamps=[[-4.45,5.1],[4.26,-3.63]];
 export const shopBoards=[[-5.45,.44,.25],[9.85,4.47,-.18]];
+// Keep each run continuous in the drawing and the route planner. Gaps between
+// runs remain open. The adjoining flower beds are deliberately walkable.
+export const gardenWalls=[
+  [-10.68,8.43,-9.48,7.91],[-7.19,7.12,-6.68,9.05],
+  [2.30,9.47,3.60,11.90],[3.60,11.90,2.96,12.85],
+  [14.2,-10.03,16.30,-9.90],[14.2,-10.03,15.19,-8.65],
+  [-11.88,-4.46,-8.66,-4.89]
+];
+export const laundryPost={x:8.8335,z:9.19765,r:-.42};
 const newStreetFixtures=[
   ...[...gatePosts,...streetLamps].map(([x,z])=>[x,z,.30,.30,0]),
-  ...shopBoards.map(([x,z,r])=>[x,z-.10,.44,.37,r])
+  ...shopBoards.map(([x,z,r])=>[x,z-.10,.44,.37,r]),
+  [laundryPost.x,laundryPost.z,.25,.25,laundryPost.r],
+  ...gardenWalls.map(([ax,az,bx,bz])=>[
+    (ax+bx)/2,(az+bz)/2,.46,Math.hypot(bx-ax,bz-az)/2+.20,Math.atan2(bx-ax,bz-az)
+  ]),
+  ...bridges.flatMap(({x,z,r,span})=>[-.94,.94].map(u=>[
+    x+Math.cos(r)*u,z-Math.sin(r)*u,.25,span*.47+.22,r
+  ]))
 ];
 const FIXTURES=[
   [7.05,4.36,1.62,.59,-.22],[-8.44,1.06,1.08,.49,.07],[-10.84,1.43,.81,.46,.07],

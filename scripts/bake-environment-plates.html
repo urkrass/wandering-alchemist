@@ -24,7 +24,25 @@ async function bake(inside){
   output.add(new T.Mesh(new T.PlaneGeometry(2,2),mat));
   ren.setRenderTarget(null);ren.setPixelRatio(1);ren.setSize(pxw,pxh,false);ren.render(output,pc);const image=ren.domElement.toDataURL('image/webp',.90);
   u.mode.value=1;ren.render(output,pc);const depth=ren.domElement.toDataURL('image/png');
-  target.dispose();target.depthTexture.dispose();mat.dispose();return {image,depth};
+  // Reuse the original cast shadows. A second, low cut through the scene
+  // supplies paths, boards and the shadowed ground under roofs and trees.
+  let walk;
+  if(!inside){
+    // The offscreen target is single-sampled. Use a hard clip, not
+    // alpha-to-coverage, to avoid retaining isolated roof fragments.
+    const coverage=new Set();
+    scene.traverse(o=>{
+      if(o.material?.alphaToCoverage){coverage.add(o.material);o.material.alphaToCoverage=false;o.material.needsUpdate=true;}
+    });
+    ren.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),.36)];
+    ren.setRenderTarget(target);ren.render(scene,cam);
+    ren.clippingPlanes=[];
+    for(const m of coverage){m.alphaToCoverage=true;m.needsUpdate=true;}
+    ren.setRenderTarget(null);ren.setSize(2080,1600,false);
+    u.mode.value=0;ren.render(output,pc);
+    walk=ren.domElement.toDataURL('image/webp',.91);
+  }
+  target.dispose();target.depthTexture.dispose();mat.dispose();return {image,depth,walk};
 }
 window.capture=bake;
 await w.ready;document.body.dataset.ready='yes';

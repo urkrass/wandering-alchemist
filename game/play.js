@@ -515,7 +515,9 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(dodging){dx=dodging.x;dz=dodging.z;effort=1;}
     else if(!dx&&!dz&&route.length){
       effort=1;
-      while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<.1)route.shift();
+      // Do not cut the corner at a wall. Only the final destination
+      // has room for the usual 10 cm stopping tolerance.
+      while(route.length && Math.hypot(route[0].x-player.x,route[0].z-player.z)<=(route.length>1 ? .001 : .1))route.shift();
       if(approach){
         const site=alchemyStop(approach)||sites.find(s=>s.id===approach);
         if(Math.hypot(site.x-player.x,site.z-player.z)<.7){
@@ -609,12 +611,25 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
     if(!desk?.isOpen&&!physical?.isOpen&&!folio.hasLiveScene){
       guildLandmarks?.update?.(dt,player);
       world.update(dt,elapsed,player,chapter);
+      updateInteractionPrompt();
       residents.update(dt,session?(Date.now()+clockOffset)/1000:elapsed,player,
         controlsBlocked()||combat?.engaged||!$('#caption').hidden,reduceInteractionMotion.matches);
-      updateInteractionPrompt();world.render();pocket.frame(player,world.camera,dt);
+      world.render();pocket.frame(player,world.camera,dt);
     }
   }
   let lastPacket='';
+  // The opening render can reach the screen before the first animation tick.
+  // Restore the traveller and the cast on their actual surfaces, not at (0,0).
+  hero.root.position.set(player.x,world.groundAt(player.x,player.z),player.z);
+  hero.root.rotation.y=player.facing;
+  toolView.update(hero,combat?.engaged?null:equipped(),null);
+  const startTime=(Date.now()+clockOffset)/1000;
+  for(let i=0;i<folk.length;i++){
+    const {x,z,heading}=npcAt(npcIds[i],startTime);
+    folk[i].root.position.set(x,world.groundAt(x,z),z);
+    folk[i].root.rotation.y=heading;
+    folk[i].update(0,'idle',0);
+  }
   world.update(0,0,player,chapter);
   world.render();
   folderState();refreshHud();raf=requestAnimationFrame(frame);

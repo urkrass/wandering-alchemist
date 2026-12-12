@@ -76,61 +76,80 @@
 }
 .kit-heading button:hover:enabled{background:var(--ui-control-fill)}
 .kit-stock{margin-left:auto}
-.kit-pages{gap:3px;font-size:13px;margin-left:auto}
+.kit-pages{gap:3px;font-size:13px;margin-left:auto;white-space:nowrap}
 .kit-pages:not([hidden])+.kit-stock{margin-left:0}
 .kit-pages button{width:36px;background:var(--ui-control-fill)}
+@media(max-width:610px),(max-height:408px){
+  .kit-inspect:not(:has(.kit-beat kbd)) .kit-inspect-art{display:none}
+  .kit-inspect:not(:has(.kit-beat kbd)) .kit-caption{grid-column:1/-1}
+  .kit-inspect:has(.kit-error:not([hidden])) :is(.kit-note,.kit-inspect-art){display:none}
+}
 @media(max-width:610px){
-  #sheet[data-kind=pack]:has(.kit){width:min(464px,calc(100vw - 12px));padding:13px 14px 16px}
+  #sheet[data-kind=pack]:has(.kit){width:min(464px,calc(100vw - 12px));max-width:none;padding:13px 12px 16px}
   #sheet[data-kind=pack] .dialog-top:has(.kit-tabs){gap:6px;margin-bottom:13px}
   #sheet[data-kind=pack] #sheet-title{font-size:24px}
-  .kit-tabs>button{min-width:65px;font-size:12px;padding:4px}
-  .kit{--columns:6;--cell:clamp(40px,11.7vw,54px);--gap:4px}
-  .kit-top{gap:6px;grid-template-columns:var(--cell) minmax(0,40%) minmax(0,1fr)}
-  .kit-inspect{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding-left:5px;gap:7px}
-  .kit-inspect-art{width:clamp(44px,13vw,62px)}
+  .kit-tabs>button{min-height:44px;min-width:65px;font-size:13px;padding:4px}
+  .kit{--columns:6;--cell:clamp(44px,11.7vw,54px);--gap:4px}
+  .kit-top{gap:6px;grid-template-columns:var(--cell) minmax(0,38%) minmax(0,1fr)}
+  .kit-inspect{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding-left:3px;gap:6px}
+  .kit-inspect-art{width:clamp(32px,10vw,44px)}
   .kit-type{font-size:12px;margin:0 0 2px}
   .kit-caption h3{font-size:clamp(16px,4.8vw,21px)}
-  .kit-note,.kit-beat span{display:none}
+  .kit-note{font-size:13px;line-height:1.24}
+  .kit-beat span{display:none}
   .kit-controls{gap:7px}
-  .kit-controls button{min-width:0;min-height:39px;padding:6px 10px;font-size:13px}
+  .kit-controls button{min-width:44px;min-height:44px;padding:6px 10px;font-size:13px}
   .kit-beat{gap:3px}
   .kit-beat kbd{min-height:20px;min-width:20px;font-size:12px}
   .kit-heading{gap:7px;margin-top:10px}
   .kit-heading h3{font-size:20px}
   .kit-pages{gap:2px;font-size:12px}
-  .kit-pages button{width:30px}
-  .kit-heading button{padding-inline:4px;gap:3px;font-size:13px}
+  .kit-pages button{width:44px}
+  .kit-heading button{min-height:44px;padding-inline:4px;gap:3px;font-size:13px}
   .kit-count{font-size:15px}
 }
 @media(max-width:370px){
-  .kit-inspect-art{width:36px}
-  .kit-tabs>button{min-width:56px}
-  .kit-beat kbd{min-width:17px}
+  .kit-heading:has(.kit-pages:not([hidden])) h3{display:none}
+  .kit-tabs>button{min-width:56px;font-size:12px}
+  .kit-controls{gap:5px}
+  .kit-beat kbd{min-width:18px}
   .kit-controls button{padding-inline:6px}
   .kit-heading:has(.kit-pages:not([hidden])) .kit-stock svg{display:none}
 }
+@media(max-height:630px) and (max-width:610px) and (orientation:portrait){
+  .kit{--cell:44px}
+  .kit-grid .kit-slot{max-height:max(44px,calc((100dvh - 370px) / 3))}
+}
+/* The short layout keeps both rows of nine stacks. Group the clothing
+   slots into a square when a vertical strip would shrink the touch targets. */
 @media(max-height:545px) and (min-width:490px){
-  #sheet[data-kind=pack]:has(.kit){width:min(620px,calc(100vw - 16px));padding:6px 14px 8px;max-height:calc(100dvh - 6px)}
+  #sheet[data-kind=pack]:has(.kit){width:min(620px,calc(100vw - 16px));max-width:none;padding:4px 12px 7px;max-height:calc(100dvh - 6px)}
   #sheet[data-kind=pack] .dialog-top:has(.kit-tabs){margin-bottom:4px}
   #sheet[data-kind=pack] #sheet-title{font-size:26px}
-  .kit-tabs>button{min-height:30px}
-  #sheet[data-kind=pack] #dismiss{height:36px;width:36px;min-height:36px}
-  .kit{--cell:clamp(31px,calc((100dvh - 112px) / 6),48px);--gap:3px;--columns:9}
-  .kit-inspect{display:grid;gap:6px 10px;grid-template-columns:54px 1fr}
+  .kit-tabs{padding-block:0}
+  .kit-tabs>button{min-height:44px}
+  .kit{--cell:clamp(44px,calc((100dvh - 135px) / 6),48px);--gap:4px;--columns:9}
+  .kit-inspect{display:grid;gap:5px 10px;grid-template-columns:48px 1fr}
   .kit-inspect-art{width:100%}
-  .kit-controls button{min-height:36px}
   .kit-top{grid-template-columns:var(--cell) calc(var(--cell) * 3.8) minmax(0,1fr)}
-  .kit-inspect .kit-note{font-size:13px;-webkit-line-clamp:2}
+  .kit-inspect .kit-note{font-size:13px;line-height:1.2;-webkit-line-clamp:2}
   .kit-caption h3{font-size:21px}
-  .kit-heading{margin:2px 0;min-height:30px}
-  .kit-heading button{min-height:30px}
+  .kit-heading{margin:3px 0;min-height:44px}
+  .kit-heading button{min-height:44px}
+  .kit-pages button{width:44px}
   .kit-grid .kit-slot{height:var(--cell);aspect-ratio:auto}
 }
-
-@media(max-height:360px) and (min-width:490px){
-  .kit-inspect .kit-note{display:none}
-  .kit-inspect-art{width:44px}
+@media(max-height:408px) and (min-width:490px){
+  .kit-top{
+    --stage:clamp(111px,calc(100dvh - 209px),180px);
+    grid-template-columns:calc(2 * var(--cell) + var(--gap)) min(var(--stage),24vw) minmax(0,1fr);
+    height:var(--stage);
+  }
+  .kit-outfit{grid-template-columns:repeat(2,var(--cell));grid-template-rows:repeat(2,var(--cell));align-content:center}
+  .kit-inspect{padding:0;gap:3px 8px;grid-template-columns:40px 1fr}
+  .kit-inspect:has(.kit-error:not([hidden])) .kit-caption{grid-column:1/-1}
   .kit-caption h3{font-size:18px}
+  .kit-type{font-size:12px;margin-bottom:1px}
   .kit-count{font-size:14px}
 }
 .kit-slot[data-tool]{touch-action:none;cursor:grab}

@@ -1,3 +1,5 @@
+import {canWalk} from '../shared/terrain.js';
+
 // A market round is shared by the whole cast. A stop gives arrival time,
 // position, then (if staying) departure time, facing in radians, activity.
 // Waypoints and pauses are explicit so two walkers really meet, stop, and
@@ -28,7 +30,9 @@ const cast=[
   ['porter','Bruno','boatwright','madder','bare','vials',[
     [0,8.03,5.87,5.1,north,'work'],[7.3,5.12,5.51],[9.9,3.57,2.79],[11.36,2.91,.82],
     [12.4,4.87,-.28],[15.1,6.13,-2.42,28.6,west],
-    [31,8.05,-5.49],[32.7,9.84,-6.24,36.4,north,'work'],
+    // Deliver at the west end of the raised bed. The lavender keeper walks
+    // independently on the east side, even when the solo clocks drift apart.
+    [31,7.22,-5.15],[32.7,7.37,-7.43,36.4,north-.32,'work'],
     [39,7.16,-4.26],[41.2,5.1,-1.97],[43.7,3.11,.67],[45.3,3.73,2.76],[47,5.02,5.22],
     [49.4,7.42,6.54,51,.7],[52,8.03,5.87]
   ]],
@@ -80,10 +84,15 @@ function place(route,t){
   return {x:x+(tx-x)*f,z:z+(tz-z)*f,heading:Math.atan2(tx-x,tz-z),action:'walk'};
 }
 
-export function villageAt(seconds){
+export function villageAt(seconds,residents,visitors,dt){
   const lap=Math.floor(seconds/round),t=seconds-lap*round;
   const people={};
   for(const {job,route} of villagers)people[job]=place(route,t);
+  if(residents){
+    // Finish yielding before orienting two conversation partners.
+    const neighbours=Object.values(people).concat(visitors);
+    for(const person of residents)makeRoom(person,people[person.job],neighbours,dt);
+  }
   for(const [start,a,b,dialogues] of meetings){
     const elapsed=t-start,turn=Math.floor(elapsed/3.02);
     if(turn<0||turn>=3)continue;
@@ -98,4 +107,47 @@ export function villageAt(seconds){
     }
   }
   return people;
+}
+
+// Keep to one side when passing someone standing on a route. Simply pushing
+// away from the nearest player reverses direction halfway through the pass.
+const clearance=1.05;
+function makeRoom(person,p,neighbours,dt){
+  let closest=null,dist=clearance;
+  for(const other of neighbours){
+    if(other===p)continue;
+    const d=Math.hypot(p.x-other.x,p.z-other.z);
+    if(d<dist){dist=d;closest=other;}
+  }
+  if(!closest&&Math.abs(person.dx)+Math.abs(person.dz)<.002)return;
+  let sx=0,sz=0;
+  if(closest){
+    const dx=p.x-closest.x,dz=p.z-closest.z;
+    const side=p.heading+Math.PI/2;
+    const cross=dx*Math.sin(side)+dz*Math.cos(side);
+    const yaw=p.action==='walk'?side+(cross<0?Math.PI:0):dist>.04?Math.atan2(dx,dz):side;
+    // Prefer the previous side when almost exactly head-on. A counter,
+    // another customer or the other speaker may rule out that direction.
+    let best=Infinity;
+    for(const angle of [yaw,yaw+Math.PI,yaw+.7,yaw-.7,yaw+2.4,yaw-2.4]){
+      const ax=Math.sin(angle),az=Math.cos(angle);
+      const dot=ax*dx+az*dz;
+      // Intersect a sidestep ray with the visitor’s clearance circle.
+      const gap=Math.sqrt(clearance**2-dist**2+dot**2)-dot;
+      const x=ax*gap,z=az*gap;
+      const change=(x-person.dx)**2+(z-person.dz)**2+.11*gap**2;
+      if(gap>1.24||change>=best||!canWalk(p.x+x,p.z+z)||!canWalk(p.x+x*.5,p.z+z*.5))continue;
+      if(neighbours.some(q=>q!==p&&(q.x-p.x-x)**2+(q.z-p.z-z)**2<.84**2))continue;
+      best=change;sx=x;sz=z;
+    }
+  }
+  const u=Math.min(1-Math.exp(-dt*11),dt*3.65/(Math.hypot(sx-person.dx,sz-person.dz)||1));
+  person.dx+=(sx-person.dx)*u;person.dz+=(sz-person.dz)*u;
+  // At a wall corner a valid target can have a blocked intermediate step.
+  // Slide closer to the route instead of snapping back to its centre.
+  while(!canWalk(p.x+person.dx,p.z+person.dz)){
+    person.dx*=.9;person.dz*=.9;
+    if(Math.abs(person.dx)+Math.abs(person.dz)<.01){person.dx=person.dz=0;break;}
+  }
+  p.x+=person.dx;p.z+=person.dz;
 }

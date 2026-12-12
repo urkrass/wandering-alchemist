@@ -11,6 +11,16 @@ import {packArt} from './pack-art.js';
 import './field-inventory.css';
 
 const pageSize=18;
+// Keep the full descriptions in the stockroom and codex. The pack has room
+// for a short use beside the traveller even on a 320 px screen.
+const packNotes={
+  stand:'Holds a vessel or condenser.',
+  'separating-funnel':'Separates two liquid layers.',
+  fragrance:'How alcohols and acids form esters.',
+  'field-atlas':'Functional groups in plant extracts.',
+  'cargo-notebook':'How polarity affects separation.',
+  'reaction-ledger':'A guide to workshop reactions.'
+};
 const image=src=>`<img src="${src}" alt="" draggable="false">`;
 const hand=`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M8 17V8a2 2 0 0 1 4 0v6-9a2 2 0 1 1 4 0v9-8a2 2 0 0 1 4 0v9-6a2 2 0 1 1 4 0v11c0 6-3 9-9 9-4 0-6-2-9-6l-3-5c-1-2 1-4 3-2l4 4"/>
@@ -37,7 +47,7 @@ function packEntries({tool,items,stock,satchel,documents},required){
     const formula=COMPOUNDS[id]?.formula;
     entries.push({
       id:store+'-'+id,name:item.name,art:packArt(id)||plate('flask'),n,
-      type:where+' · '+quantity,note:sample?specimens[sample].region:formula||item.description,
+      type:where+' · '+quantity,note:sample?specimens[sample].region:formula||packNotes[id]||item.description,
       page:sample?'gather':store==='shelf'?'codex':'stock',sample,
       node:MANUSCRIPTS[id]?.nodes[0],
       action:sample?'Inspect sample':store==='shelf'?'Open codex':'View stock'

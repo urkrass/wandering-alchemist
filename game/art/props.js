@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {rng,mix} from './atelier.js';
 import {gatePosts,streetLamps,shopBoards} from '../../shared/terrain.js';
+import {bridges,ferryLanding,shopFloor} from '../../shared/ground.js';
 import {colors} from './architecture.js';
 import {fountainCenter} from './fountain.js';
 const {stone,timber,litWood,brass}=colors;
@@ -363,14 +364,14 @@ function wheelAssembly(b){
   tube(b,[[-1.91,.26,.34],[-1.87,.47,.315],[-1.64,.69,.273],[-1.55,.93,.215]],.049,0x8e775a);
 }
 export function landingInteraction(b,id){
-  b.frameAt(-10.4,0,-8.12,.06,()=>{
+  b.frameAt(ferryLanding.x,0,ferryLanding.z,ferryLanding.r,()=>{
     if(id==='wheel')wheelAssembly(b);
     else ferryChest(b,1.96,.15,.10);
   });
 }
 
 export function sluice(b){
-  b.frameAt(-10.4,0,-8.12,.06,()=>{
+  b.frameAt(ferryLanding.x,0,ferryLanding.z,ferryLanding.r,()=>{
     for(let j=0;j<11;j++)b.box(-2.57+j*.50,.075,-.36,.472,.14,1.41,mix(litWood,0xac8a60,(j%4)*.12));
     for(const x of [-2.75,-1.28,.28,2.72]){
       b.beam([x,-.24,-1.00],[x,.99,-1.0],.13,.14,timber,true);
@@ -470,10 +471,10 @@ export function furnishings(b){
     pot(b,0,-.23,.52,.71);
   });
   // Bridge and riverside mooring.
-  ruralBridge(b,-15.1,-9.55,.02,4.7);ruralBridge(b,-7.48,-16.0,Math.PI/2,4.80);
+  for(const {x,z,r,span} of bridges)ruralBridge(b,x,z,r,span);
 }
 export function interior(b){
-  b.frameAt(-9.2,0,-1.8,.07,()=>{
+  b.frameAt(shopFloor.x,0,shopFloor.z,shopFloor.r,()=>{
     const r=rng(9031);
     for(let j=0;j<7;j++)for(let i=0;i<12;i++)b.box(-3.12+i*.565,.023,-1.74+j*.55,.552,.054,.54,mix(0xb89779,0xe0c9a4,((i+j)%2)*.65));
     b.box(0,.74,-1.93,6.83,1.49,.15,0xc99c7d);b.box(-3.34,.60,0,.15,1.19,3.96,0xc99c7d);

@@ -4,56 +4,76 @@ import {newActor} from './presentation.js';
 import {villagers,villageAt} from './village-routines.js';
 import {villagerWork} from './villager-work.js';
 import {squareBirds} from './art/square-birds.js';
-import {canWalk} from '../shared/terrain.js';
 import './village-life.css';
 
 const turn=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
-const retreat=.74;
 
-// Let a traveller through without giving the background cast collision bodies.
-// Stay in walkable space if someone stops right alongside a counter.
-function makeRoom(person,p,player,dt){
-  const dx=p.x-player.x,dz=p.z-player.z,dist=Math.hypot(dx,dz);
-  if(dist>=retreat&&Math.abs(person.dx)+Math.abs(person.dz)<.002)return;
-  let sx=0,sz=0;
-  if(dist<retreat){
-    const gap=retreat-dist;
-    const yaw=dist>.04?Math.atan2(dx,dz):p.heading+Math.PI/2;
-    for(const offset of [0,1.1,-1.1,Math.PI]){
-      const x=Math.sin(yaw+offset)*gap,z=Math.cos(yaw+offset)*gap;
-      if(canWalk(p.x+x,p.z+z)){sx=x;sz=z;break;}
-    }
-  }
-  const u=1-Math.exp(-dt*11);
-  person.dx+=(sx-person.dx)*u;person.dz+=(sz-person.dz)*u;
-  if(canWalk(p.x+person.dx,p.z+person.dz)){p.x+=person.dx;p.z+=person.dz;}
-}
-
-// The bubble is local to the current exchange. It never takes keyboard focus
-// or receives taps that belong to the ground, map or interaction control.
-function conversation(hud){
+// Keep the tail anchored to its speaker. Read actual control rectangles only
+// while a line is active, so resized, folded or moved controls reserve the
+// space they use, regardless of the screen orientation.
+function conversation(hud,world){
   const bubble=document.createElement('div');
   bubble.className='village-speech';
   bubble.hidden=true;
   const words=document.createElement('span');
   bubble.append(words);
   hud.prepend(bubble);
-  let prior='',w=0,h=0;
+  const point=new Vector3();
+  let prior='';
   return {
     show(speaker){
-      if(!speaker){bubble.hidden=true;prior='';return;}
-      const {line,name,x,y,width,height}=speaker;
-      if(prior!==line||width!==w||height!==h){
-        prior=line;w=width;h=height;
+      if(!speaker){bubble.hidden=true;return;}
+      const {line,name,x,y,root}=speaker;
+      if(prior!==line){
+        prior=line;
         words.textContent=line;
         bubble.setAttribute('aria-label',name+' says “'+line+'”');
         bubble.dataset.speaker=name;
       }
-      const limit=Math.min(width/2,119);
-      const center=Math.min(width-limit,Math.max(limit,x));
-      bubble.style.setProperty('--tip',Math.round(x-center)+'px');
-      bubble.style.transform='translate('+Math.round(center)+'px,'+Math.round(y)+'px)';
       bubble.hidden=false;
+      const view=hud.getBoundingClientRect(),{width,height}=view;
+      const half=bubble.offsetWidth/2,h=bubble.offsetHeight;
+      const reserved=[];
+      for(const child of hud.children){
+        if(child===bubble||child.hidden)continue;
+        const r=child.getBoundingClientRect();
+        if(r.width&&r.height)reserved.push({left:r.left-view.left,right:r.right-view.left,
+          top:r.top-view.top,bottom:r.bottom-view.top});
+      }
+      // Reserve heads and hats as well as the HUD. The hero, other players
+      // and the quest cast use the same orthographic camera as residents.
+      const camera=world.camera;
+      point.copy(root.position).project(camera);
+      const feet=(1-point.y)*height/2;
+      const radius=width*camera.zoom*.51/(camera.right-camera.left);
+      for(const actor of world.scene.children){
+        if(actor===root||!actor.visible||!actor.userData.role)continue;
+        point.copy(actor.position);point.y+=1.42;point.project(camera);
+        const cx=(1+point.x)*width/2,cy=(1-point.y)*height/2;
+        point.copy(actor.position).project(camera);
+        reserved.push({left:cx-radius,right:cx+radius,top:cy-radius,bottom:Math.max(cy+radius,(1-point.y)*height/2)});
+      }
+      // Prefer the hat. On a crowded, short screen the open paving below
+      // the speaker may be the only free space. Keep the tail on the speaker.
+      for(const offset of [-7,-16,-25,9,18]){
+        const below=offset>0;
+        const top=Math.round(below?feet+offset:y+offset-h),bottom=top+h;
+        if(top<8||bottom>height-8||y<0||feet>height)continue;
+        let lo=Math.max(half+10,x-half+18),hi=Math.min(width-half-10,x+half-18);
+        for(const r of reserved){
+          if(r.top>=bottom+4||r.bottom<=top-4)continue;
+          if(r.right<x)lo=Math.max(lo,r.right+half+5);
+          else hi=Math.min(hi,r.left-half-5);
+        }
+        if(lo>hi)continue;
+        const center=Math.round(Math.min(hi,Math.max(lo,x)));
+        bubble.toggleAttribute('data-below',below);
+        bubble.style.visibility='';
+        bubble.style.setProperty('--tip',Math.round(x-center)+'px');
+        bubble.style.transform='translate('+center+'px,'+(bottom+7)+'px)';
+        return;
+      }
+      bubble.style.visibility='hidden';
     },
     dispose(){bubble.remove();}
   };
@@ -106,7 +126,7 @@ async function illustratedResident(person,canvas){
 
 export function villageLife(world,hud){
   const projected=new Vector3(),birds=squareBirds(world);
-  const chat=hud?conversation(hud):null;
+  const chat=hud?conversation(hud,world):null;
   const people=villagers.map((v,i)=>({...v,slot:i+11,dx:0,dz:0,actor:null}));
   let disposed=false;
   async function arrive(person){
@@ -120,6 +140,7 @@ export function villageLife(world,hud){
       const {root}=actor;
       root.visible=false;
       root.name=person.name+' · '+person.job;
+      root.userData.resident=true;
       world.scene.add(root);
     }catch(error){
       console.warn('Unable to load '+person.name,error);
@@ -128,11 +149,14 @@ export function villageLife(world,hud){
   return {
     update(dt,time,player,quiet,reduced){
       birds?.update(dt,time,player,reduced);
-      const state=villageAt(time),camera=world.camera;
+      const visitors=[];
+      for(const actor of world.scene.children){
+        if(actor.visible&&actor.userData.role&&!actor.userData.resident)visitors.push(actor.position);
+      }
+      const state=villageAt(time,people,visitors,dt),camera=world.camera;
       let speaker=null;
       for(const person of people){
         const p=state[person.job];
-        makeRoom(person,p,player,dt);
         const a=person.actor;
         projected.set(p.x,1,p.z).project(camera);
         if(Math.abs(projected.x)>1.27||Math.abs(projected.y)>1.2){
@@ -146,17 +170,13 @@ export function villageLife(world,hud){
         const moving=!first&&distance>.0001&&distance<.8;
         root.position.set(p.x,world.groundAt(p.x,p.z),p.z);
         root.rotation.y=first?p.heading:root.rotation.y+turn(root.rotation.y,p.heading)*(1-Math.exp(-dt*9));
-        const stride=moving&&p.action==='walk';
-        a.pose(dt,p.action,time,stride?distance:0);
+        const stride=moving&&(p.action==='walk'||distance>dt*.3);
+        a.pose(dt,stride?'walk':p.action,time,stride?distance:0);
         if(!chat||quiet||!p.line||Math.hypot(p.x-player.x,p.z-player.z)>8.4)continue;
-        projected.set(p.x,2.25,p.z).project(camera);
-        const width=hud.clientWidth,height=hud.clientHeight,x=(1+projected.x)*width/2,y=(1-projected.y)*height/2;
-        const compact=width<=650;
-        if(x>20&&x<width-20&&y>(compact?102:120)&&y<height-48&&
-          !(x>width-(compact?160:310)&&y>height-(compact?138:252))&&
-          !(x<(compact?150:240)&&y<(compact?132:180))){
-          speaker={line:p.line,name:person.name,x,y,width,height};
-        }
+        projected.copy(root.position);projected.y+=2.25;projected.project(camera);
+        if(Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
+        speaker={line:p.line,name:person.name,root,
+          x:(1+projected.x)*hud.clientWidth/2,y:(1-projected.y)*hud.clientHeight/2};
       }
       chat?.show(speaker);
     },

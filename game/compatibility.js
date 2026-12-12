@@ -1,9 +1,10 @@
 // Fixed-camera edition for a browser without WebGL. Every plate and sprite is
 // rendered from the chapter's original geometry and animation clips.
 import * as T from 'three';
+import {groundAt} from '../shared/ground.js';
+import {groundPlate,inPerfumery,reveal} from './art/view-clearance.js';
 import {characterFrame} from './wardrobe-raster.js';
 import {canvasContactShadow} from './art/contact-shadows.js';
-import {HOUSES} from '../shared/terrain.js';
 import {bakeCanvasRiver,drawCanvasRiver} from './art/river-canvas.js';
 import {fountainCenter,fountainImpacts,fountainStreams,streamPoint} from './art/fountain.js';
 import {projectedHighlight} from './art/projected-highlight.js';
@@ -53,6 +54,7 @@ export function createCompatibilityWorld(canvas){
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),mouse=new T.Vector2();
   const plates={},images={},rivers={};
   const ready=Promise.all([
+    loadImage(groundPlate).then(im=>{images.walk=im;}),
     ...Object.entries(maps).map(async ([key,spec])=>{plates[key]=await loadPlate(spec);}),
     ...Object.entries(assets).map(async ([path,url])=>{const name=path.split('/').at(-1).slice(0,-5);images[name]=await loadImage(url);})
   ]).then(()=>{
@@ -89,13 +91,77 @@ export function createCompatibilityWorld(canvas){
     if(!initialized){center.copy(point);initialized=true;}else center.lerp(point,1-Math.exp(-Math.min(dt,.2)*5));
     camera.position.copy(center).add(offset);camera.lookAt(center);camera.updateMatrixWorld();
     up.setFromMatrixColumn(camera.matrixWorld,1);camera.getWorldDirection(forward);
-    const shop=HOUSES[0],dx=focus.x-shop.x,dz=focus.z-shop.z,cs=Math.cos(shop.r),sn=Math.sin(shop.r);
-    inside=Math.abs(dx*cs-dz*sn)<shop.w*.5+.32&&Math.abs(dx*sn+dz*cs)<shop.d*.5+.42;
+    inside=inPerfumery(focus.x,focus.z,inside);
     elapsed=time;chapter=state?.chapter||state||{};riverTravel+=dt*(chapter.tide==='open'?.63:.39);hero=scene.children.find(o=>o.userData.isLocal)||scene.children[0];
   }
   function screen(x,y,z){
     point.set(x,y,z).project(camera);
     return {x:(point.x+1)*.5*w,y:(1-point.y)*.5*h};
+  }
+  // Only the small region around the traveller needs a second surface.
+  // Its reusable mask samples the static depth data, never the screen.
+  const patch=document.createElement('canvas');
+  const cols=patch.width=76,rows=patch.height=86;
+  const halfWidth=reveal.width*1.22,halfHeight=(reveal.above+reveal.below)/2;
+  const offsetY=reveal.above-halfHeight;
+  const brush=patch.getContext('2d'),mask=brush.createImageData(cols,rows);
+  const feather=new Uint8Array(cols*rows);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const rise=reveal.above-(j+.5)*2*halfHeight/rows;
+    const dy=rise/(rise>0?reveal.above:reveal.below);
+    const r=Math.hypot(((i+.5)*2/cols-1)*1.22/(1+.22*dy),dy);
+    const t=T.MathUtils.clamp((1-r)/(1-reveal.inner),0,1);
+    feather[j*cols+i]=Math.round(255*t*t*(3-2*t));
+  }
+  function maskPath(plate,x,y,z){
+    const uv=pointB.set(x,y+1,z).project(plate.camera);
+    const midU=.5+.5*uv.x,midV=.5-.5*uv.y,midZ=.5+.5*uv.z;
+    const du=halfWidth/plate.halfWidth,dv=halfHeight/plate.halfHeight;
+    const range=plate.camera.far-plate.camera.near;
+    let hidden=false;
+    for(let j=0;j<rows;j++){
+      const row=(j+.5)/rows-.5-offsetY/(2*halfHeight);
+      const rise=-row*2*halfHeight;
+      const lineDepth=T.MathUtils.clamp(rise/up.y,-1,1)*heading.y-Math.min(0,rise+up.y)*up.y/heading.y;
+      const v=midV+row*dv;
+      for(let i=0;i<cols;i++){
+        const k=j*cols+i;
+        if(!feather[k])continue;
+        const z=depthAt(plate,midU+((i+.5)/cols-.5)*du,v);
+        const front=(midZ-z)*range-lineDepth;
+        const t=T.MathUtils.clamp((front-.36)/.4,0,1);
+        mask.data[k*4+3]=feather[k]*t*t*(3-2*t);
+        if(t>0)hidden=true;
+      }
+    }
+    if(!hidden)return;
+    const village=plates.village,ground=images.walk;
+    const anchor=pointB.set(x,y+1,z).project(village.camera);
+    const sw=ground.width*halfWidth/village.halfWidth,sh=ground.height*halfHeight/village.halfHeight;
+    brush.putImageData(mask,0,0);
+    brush.globalCompositeOperation='source-in';
+    brush.drawImage(ground,((1+anchor.x)*ground.width-sw)/2,((1-anchor.y-offsetY/village.halfHeight)*ground.height-sh)/2,sw,sh,0,0,cols,rows);
+    // The lane beneath a foreground roof should stay in shade.
+    brush.globalCompositeOperation='source-atop';
+    brush.fillStyle='rgba(19,51,57,.20)';
+    brush.fillRect(0,0,cols,rows);
+    brush.globalCompositeOperation='source-over';
+    return true;
+  }
+  const lastFoot=new T.Vector3();
+  let lastPlate,visiblePatch=false;
+  function revealPath(plate,pxPerMetre){
+    if(!hero?.visible)return;
+    const {x,y,z}=hero.position;
+    if(lastPlate!==plate||!lastFoot.equals(hero.position)){
+      lastFoot.copy(hero.position);
+      lastPlate=plate;
+      visiblePatch=maskPath(plate,x,y,z);
+    }
+    if(!visiblePatch)return;
+    const center=screen(x,y+1,z);
+    const rx=halfWidth*pxPerMetre,ry=halfHeight*pxPerMetre;
+    ctx.drawImage(patch,center.x-rx,center.y-ry-offsetY*pxPerMetre,2*rx,2*ry);
   }
   function drawActor(entry,plate,rect,pxPerMetre){
     const a=entry.obj,{role,slot=0,sheet}=a.userData;
@@ -132,7 +198,7 @@ export function createCompatibilityWorld(canvas){
     // Near scenery occludes remote figures; keep the local traveller visible
     // behind trees so movement can be followed at all times.
     const inFront=(x,y,depth)=>depthAt(plate,(x-rect.x)/rect.w,(y-rect.y)/rect.h)<depth-.003;
-    if(!inFront(foot.x,foot.y,baseZ))drawShadow(pos,screen);
+    if(heroActor||!inFront(foot.x,foot.y,baseZ))drawShadow(pos,screen);
     if(heroActor){ctx.drawImage(atlas,sx,sy,sourceSize,sourceSize,left,top,size,size);return;}
     pixels.clearRect(0,0,tile,tile);pixels.drawImage(atlas,sx,sy,sourceSize,sourceSize,0,0,tile,tile);
     const cells=22,block=tile/cells;
@@ -225,6 +291,7 @@ export function createCompatibilityWorld(canvas){
     const rect={x:at.x-plate.halfWidth*pxPerMetre,y:at.y-plate.halfHeight*pxPerMetre,w:2*plate.halfWidth*pxPerMetre,h:2*plate.halfHeight*pxPerMetre};
     ctx.fillStyle='#c5ded9';ctx.fillRect(0,0,w,h);
     ctx.drawImage(plate.image,rect.x,rect.y,rect.w,rect.h);
+    revealPath(plate,pxPerMetre);
     const waters=images['scenery-'+(inside?'workshop':chapter.complete?'festival':chapter.tide==='open'?'open':'fresh')];
     if(waters)ctx.drawImage(waters,rect.x,rect.y,rect.w,rect.h);
     drawCanvasRiver(ctx,rivers[edition],rect,riverTravel,w,h);
@@ -245,7 +312,7 @@ export function createCompatibilityWorld(canvas){
     mouse.set((clientX-r.left)/r.width*2-1,1-(clientY-r.top)/r.height*2);ray.setFromCamera(mouse,camera);
     return ray.ray.intersectPlane(ground,new T.Vector3());
   }
-  return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt:()=>0,screenToGround,
+  return {compatibility:true,scene,camera,renderer,ready,resize,update,render,groundAt,screenToGround,
     setInteractionHighlight(target,strength){interaction=target;lightStrength=strength;},
     setAlchemyLayer(render){alchemyLayer=render;},
     setSparringLayer(render){sparringLayer=render;},
@@ -257,7 +324,7 @@ export function createCompatibilityWorld(canvas){
         for(const {loop} of tiles)for(const frame of loop)frame.width=frame.height=0;
         for(const {canvas} of rocks)canvas.width=canvas.height=0;
       }
-      scratch.width=scratch.height=0;
+      patch.width=patch.height=scratch.width=scratch.height=0;
     }
   };
 }

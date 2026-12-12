@@ -94,9 +94,9 @@
   .alchemy-desk[open][data-page=gather]{--wa-gutter:14px}
   .refine-copy{gap:10px}
   .refine-copy legend{padding-bottom:9px;font-size:16px}
-  .refine-copy [data-choice]{min-height:42px;gap:7px;font-size:14px;padding:7px 9px;grid-template-columns:22px 1fr 15px}
+  .refine-copy [data-choice]{min-height:44px;gap:7px;font-size:14px;padding:7px 9px;grid-template-columns:22px 1fr 15px}
   .refine-copy [data-choice] .wa-icon{width:20px;height:20px}
-  .refine-copy [data-refine]{min-height:42px}
+  .refine-copy [data-refine]{min-height:44px}
   .refine-copy .refine-cost,.refine-risk{font-size:13px}
 }
 @media(max-width:650px) and (orientation:portrait){
@@ -105,40 +105,60 @@
   .field-samples{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:10px}
   .refine-theatre{gap:6px}
   .refine-stage{border-radius:12px}
-  .refine-shelf button{height:clamp(40px,6.2dvh,57px);border-radius:8px}
+  .refine-shelf button{height:clamp(44px,6.2dvh,57px);border-radius:8px}
   .refine-copy{height:clamp(275px,43dvh,335px);padding:3px;gap:9px}
-  .refine-copy [data-choice]{min-height:43px}
   .refine-copy fieldset{gap:5px}
   .refine-copy p{font-size:14px}
   .refine-copy .refine-balance{font-size:14px}
   .refine-receipt>svg{width:56px}
 }
 @media(max-height:700px) and (max-width:650px) and (orientation:portrait){
-  .refine-copy{gap:6px;height:288px}
-  .refine-copy legend{font-size:15px;padding-bottom:6px}
-  .refine-copy [data-choice]{min-height:37px;padding:4px 7px;font-size:13px}
-  .refine-copy [data-refine]{min-height:37px;font-size:14px}
+  .refine-copy{height:288px}
+  .alchemy-desk[open][data-page=gather]{--wa-gutter:10px}
   .alchemy-desk[data-page=gather] .al-mast{padding-block:7px}
 }
 @media(max-height:465px) and (orientation:landscape){
-  .alchemy-desk[open][data-page=gather]{--wa-top:5px;--wa-bottom:5px;width:calc(100% - 14px);--wa-gutter:10px}
+  .alchemy-desk[open][data-page=gather]{--wa-top:5px;--wa-bottom:5px;width:calc(100% - 16px);--wa-gutter:10px}
   .alchemy-desk[data-page=gather] .al-mast{padding-block:3px 5px}
   .alchemy-desk[data-page=gather] .al-mast h2{font-size:20px}
   .alchemy-desk[data-page=gather] .al-account{display:none}
   .field-samples{grid-template-columns:1fr 1.1fr;gap:9px}
   .refine-theatre{gap:5px}
-  .refine-copy{gap:6px}
-  .refine-copy legend{font-size:14px;padding-bottom:5px}
-  .refine-copy [data-choice]{min-height:35px;padding:4px 6px;font-size:13px}
-  .refine-copy [data-refine]{min-height:36px;font-size:14px}
-  .refine-copy fieldset{gap:4px}
-  .refine-copy :is(.refine-cost,.refine-risk){font-size:12px}
 }
-@media(max-height:350px) and (orientation:landscape),(max-width:350px) and (max-height:620px){
-  .refine-copy{padding:0 2px;gap:4px}
-  .refine-copy legend{padding-bottom:4px;font-size:14px;line-height:1.18}
-  .refine-copy [data-choice]{grid-template-columns:18px 1fr 13px;min-height:34px;padding:3px 5px;gap:5px}
-  .refine-copy [data-choice] .wa-icon{width:17px;height:17px}
-  .refine-copy .refine-risk{font-size:12px;line-height:1.16;gap:5px}
-  .refine-copy [data-refine]{padding-block:4px;min-height:34px}
+/* Keep the cost, question, three choices, warning and action in one view.
+   A shared last row leaves room for full-height answers and the 3D stage. */
+@media(max-height:465px) and (orientation:landscape),(max-height:700px) and (max-width:650px) and (orientation:portrait){
+  .refine-copy{gap:6px;padding:0 2px}
+  .refine-copy:has([data-refine]){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:safe center;
+    align-items:center;gap:6px 10px;
+  }
+  .refine-copy :is(.refine-cost,fieldset){grid-column:1/-1}
+  .refine-copy legend{padding-bottom:5px;font-size:14px;line-height:1.18}
+  .refine-copy fieldset{gap:4px}
+  .refine-copy [data-choice]{grid-template-columns:18px 1fr 13px;padding:3px 7px;gap:6px}
+  .refine-copy [data-choice] .wa-icon{width:18px;height:18px}
+  .refine-copy .refine-risk{font-size:13px;line-height:1.16;gap:5px}
+  .refine-copy [data-refine]{padding-inline:12px;font-size:14px}
+  .refine-copy p,.refine-copy .refine-balance{font-size:14px;line-height:1.28}
+  .refine-receipt{gap:8px}
+  .refine-receipt>svg{width:48px}
+  .refine-copy h3{font-size:22px}
+  .refine-actions{gap:5px}
+  .refine-actions button{padding-inline:6px;font-size:13px;gap:4px}
+}
+@media(max-height:350px) and (orientation:landscape){
+  .alchemy-desk[data-page=gather] .al-mast{padding-block:1px 3px}
+  .alchemy-desk[data-page=gather] .al-main{padding-bottom:6px}
+  .refine-copy:has([data-refine]){row-gap:4px}
+  .refine-copy .refine-cost{line-height:1.1}
+  .refine-copy legend{padding-bottom:3px;line-height:1.12}
+  .refine-copy fieldset{gap:3px}
+  .refine-copy .refine-risk{font-size:12px}
+  .field-samples[data-phase=result] .refine-copy{gap:3px}
+  .refine-receipt small{font-size:13px;margin-bottom:2px;line-height:1.15}
+  .refine-copy h3{font-size:20px;line-height:1.05}
+}
+@media(max-height:350px) and (max-width:530px) and (orientation:landscape){
+  .refine-risk .wa-icon{display:none}
 }
