@@ -79,7 +79,10 @@ export async function enterGame({session,restore,volumes,toast,onMap,onSettings,
   const toolView=createToolView(),strokes=new Map(),inventoryListeners=new Set();
   const equipped=(id=actorId)=>alchemy?.players[id]?.tool??null;
   const refreshInventory=()=>inventoryListeners.forEach(fn=>fn());
-  const fieldInventory=()=>({stock:alchemy?.stock||{},satchel:alchemy?.players[actorId]?.satchel||{},tool:equipped(),items:chapter.items});
+  const fieldInventory=()=>({
+    stock:alchemy?.stock||{},satchel:alchemy?.players[actorId]?.satchel||{},
+    documents:alchemy?.documents||[],coins:alchemy?.coins||0,tool:equipped(),items:chapter.items
+  });
   let desk=null,deskLoad=null,arrival=null,openTicket=0;
   const workshopSound=guildSound(sound);
   const guildLandmarks=hasAlchemy?attachAlchemyLandmarks(world):null;

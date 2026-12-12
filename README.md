@@ -6,7 +6,7 @@
 
 ![The Last Perfumer chapter selection](docs/media/title.webp)
 
-[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [Explore the village plan](docs/media/village-plan.webp)
+[See Mara’s illustrated specimen request](docs/media/maras-specimens.webp) · [Wardrobe preview](docs/media/wardrobe.webp) · [Inventory preview](docs/media/inventory.png) · [Explore the village plan](docs/media/village-plan.webp)
 
 [Watch the gameplay recording](https://urkrass.github.io/wandering-alchemist/docs/media/gameplay.mp4) · [Offline classroom edition](https://urkrass.github.io/wandering-alchemist/offline/The-Wandering-Alchemist.html) · [Teacher console](https://wandering-alchemist-classroom-33wa.onrender.com/teacher)
 
@@ -18,7 +18,7 @@ Open **Choose your traveller** to turn the character and try on clothes and equi
 
 For co-op, a teacher opens class access in the teacher console. One player chooses **Play with friends → Create a room** and enters the teacher’s temporary class code. The host shares the resulting six-character invitation with up to three classmates. Everyone shares the same sample case and chapter progress. One traveller can operate the sluice wheel while another lifts the ferry chest latch. At the workshop, a second pair of hands can work the air treadle. After filing the three drying strips, approach the bench and choose **Handle the glassware** to lift and pour the bottles in 3D. The field folio also supports blending on devices without WebGL.
 
-Open **Inventory** with **I**, equip a weapon and choose **Walk to the sparring yard**. Ring the bell to face two bouts against wooden sentries. **F** strikes, **Space** dodges and **Q** uses a Green salve. The yard shows action buttons on touch. Allies ring the same bell to join the bout and each traveller claims their own prize. The first prize chest unlocks the Ironwood maul.
+Open **Inventory → Sparring** with **I**, equip a weapon and choose **Walk to the sparring yard**. Ring the bell to face two bouts against wooden sentries. **F** strikes, **Space** dodges and **Q** uses a Green salve. The yard shows action buttons on touch. Allies ring the same bell to join the bout and each traveller claims their own prize. The first prize chest unlocks the Ironwood maul.
 
 ## Gathering and field chemistry
 
@@ -26,7 +26,9 @@ Open **M → Gather** to visit Northmill Mine in the northwest or Hazelwood and 
 
 Press **E** again to gather. Alternate **N / H** with the geologist’s pick at the mine or **X / C** with botanical snips at the forest and meadow. Tap the two on-screen keys on a touchscreen. Follow the filled ring for six strokes. A missed beat gives you another chance, and Escape cancels. Each site recovers after 45 seconds per traveller.
 
-Open **Inventory** to see the equipped instrument, personal satchel, chapter ingredients and workshop supplies. Select a sample picture to inspect its chemistry. Samples go straight into the shared stockroom.
+Press **I** or choose **Pack** to open the inventory. Select a tool to equip or stow it, or drag it onto the traveller to equip it. The traveller shows the current outfit and held instrument. Select a worn item to change it in the fitting room. Use the arrow keys to browse stacks and Enter to use the selected item. Press **I** again or Escape to return to the village.
+
+The grid lists your tools, chapter ingredients, personal satchel, workshop supplies and books. Select a sample to inspect its chemistry. Samples go straight into the shared stockroom. The satchel and stockroom keep separate counts for the same item.
 
 Press **G** or open **Alchemical journal → Contents → Field samples**. Select a specimen and follow its directions to Ione or the workshop. Try magnetite first. It needs no purchased reagent. Choose the separation method at the workshop, read the observation and take the concentrate to Ione to sell. Incorrect choices keep the materials intact.
 

@@ -72,7 +72,7 @@ export function toolPicture(id){
 
 const ease=t=>t*t*(3-2*t);
 const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
-export function createToolView(){
+export function createToolView({portrait=false}={}){
   const grip=new T.Group(),target=new T.Vector3(),elbow=new T.Vector3();
   const pose={id:null,frame:-1,restore};
   let root=null,arm=null,chest=null,item=null,bones=[],posed=false;
@@ -108,7 +108,8 @@ export function createToolView(){
     if(pose.id!==id){
       grip.clear();
       item=makeTool(id);
-      item.rotation.y=pick?-1.05:-.14;
+      // Turn the broad face of the pick toward the portrait camera.
+      item.rotation.y=pick&&!portrait?-1.05:-.14;
       if(!pick)item.scale.setScalar(1.28);
       grip.add(item);
       pose.id=id;
