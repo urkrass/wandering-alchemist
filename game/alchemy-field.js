@@ -3,8 +3,8 @@
 import {ALCHEMY_SITES} from '../shared/alchemy-sites.js';
 const pages={lab:'lab',garden:'expedition',market:'shop',glass:'shop',perfumer:'commission',library:'shop',cache:'expedition',ferry:'expedition'};
 export const alchemyStops=Object.values(ALCHEMY_SITES).map((site,index)=>({
-  ...site,id:'alchemy-'+site.id,site:site.id,page:pages[site.id],label:site.name,
-  number:String.fromCharCode(65+index),point:{x:site.x,z:site.propZ},height:site.id==='lab'?1.70:site.id==='garden'||site.id==='cache'||site.id==='ferry'?.78:1.2
+  ...site,id:'alchemy-'+site.id,site:site.id,page:site.gather?'gather':pages[site.id],label:site.name,
+  number:String.fromCharCode(65+index),point:{x:site.x,z:site.propZ},height:site.gather?site.height:site.id==='lab'?1.70:site.id==='garden'||site.id==='cache'||site.id==='ferry'?.78:1.2
 }));
 export const alchemyStop=id=>alchemyStops.find(s=>s.id===id);
 export function nearbyAlchemy(player,chapterSite,pack){

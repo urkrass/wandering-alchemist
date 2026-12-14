@@ -1,0 +1,40 @@
+name: Village visual checks
+on:
+  pull_request:
+    paths:
+      - 'game/**'
+      - 'shared/**'
+      - 'tests/**'
+      - 'index.html'
+      - '.github/workflows/visual-route.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  village:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright>=1.51,<2' 'pillow>=10,<14'
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_visual_route.py --out review/canvas
+      - run: python tests/browser_visual_route.py --renderer software --out review/webgl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: village-visual-review
+          path: review
+          retention-days: 7

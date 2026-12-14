@@ -1,3 +1,4 @@
+import {specimens} from './field-samples.js';
 // The coordinates mark the visitor's side of the counter. Static furniture
 // stands just behind it; both navigation and rendering use these footprints.
 export const ALCHEMY_SITES = Object.fromEntries([
@@ -10,6 +11,10 @@ export const ALCHEMY_SITES = Object.fromEntries([
   ['cache', 'Wicker-yard prize chest', -5.25, 16.68, 0, 0],
   ['ferry', 'Neri’s shipping crate', -5.5, -8.8, .88, .58]
 ].map(([id,name,x,z,width,depth]) => [id, {id,name,x,z,width,depth,propZ:depth ? z-.91 : z}]));
+
+for(const [id,{site:name,x,z,height}] of Object.entries(specimens)){
+  ALCHEMY_SITES[id]={id,name,x,z,propZ:z-.91,height,gather:true};
+}
 
 export const villageFurnishings = Object.values(ALCHEMY_SITES).filter(site => site.depth > 0);
 

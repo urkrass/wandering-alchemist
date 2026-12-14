@@ -17,7 +17,7 @@ export function riverBedHeight(x,z){
   const distance=riverAt(x,z);
   if(distance<1.06)return -.59;
   if(distance<2.16)return -.59*(1-(distance-1.06)/1.10);
-  const edge=Math.max(0,Math.max(Math.abs(x),Math.abs(z))-19);
+  const edge=Math.max(0,Math.max(Math.abs(x),Math.abs(z))-28);
   return edge*.115*(.7+.3*Math.sin(x*.32+z*.14));
 }
 

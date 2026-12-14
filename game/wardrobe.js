@@ -1,18 +1,10 @@
 import './wardrobe.css';
 import {createPreview} from './wardrobe-preview.js';
-import {getWardrobeItem} from './wardrobe-items.js';
+import {getWardrobeItem,choices} from './wardrobe-items.js';
 import {readOutfit,wearOutfit} from './wardrobe-state.js';
 import {APPEARANCE_OPTIONS} from '../shared/appearance.js';
 export {readOutfit};
 
-const choices={
-  wayfarer:['Wayfarer','A former ribbon merchant with a nose for citrus.'],
-  archivist:['Archivist','A keeper of ledgers, searching for a missing fragrance.'],
-  boatwright:['Boatwright','A river hand who knows each timber by its scent.'],
-  petrol:['Petrol','Deep teal wool with a leather toggle.'],madder:['Madder','Rust-red wool with a rolled edge.'],lichen:['Lichen','Olive wool with a standing collar.'],
-  field:['Field hat','A soft felt brim with a leaf in the band.'],cap:['Work cap','Dyed wool and a short leather peak.'],bare:['Bareheaded','Leave your traveller’s hair uncovered.'],
-  vials:['Sample case','Three stoppered vials in a leather satchel.'],folio:['Field book','A leather-bound notebook worn at the hip.'],roll:['Map roll','A canvas-wrapped survey map carried on the back.']
-};
 const groups={
   character:{label:'Traveller',title:'Choose a traveller'},coat:{label:'Mantle',title:'Mantle dyes'},
   hat:{label:'Headwear',title:'Headwear'},kit:{label:'Kit',title:'Field equipment'}
@@ -33,7 +25,7 @@ function icon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="current
 function summary(value){return choices[value.character][0]+' wearing '+choices[value.coat][0]+' wool, '+choices[value.hat][0].toLowerCase()+' and '+choices[value.kit][0].toLowerCase()+'.';}
 
 let current=null;
-export function openWardrobe({onApply,onClose}={}){
+export function openWardrobe({onApply,onClose,category='character'}={}){
   if(current?.dialog.open)return current;
   const origin=document.activeElement,outfit=readOutfit(),history=[];
   const dialog=document.createElement('dialog');dialog.className='wardrobe-dialog';dialog.setAttribute('aria-labelledby','wardrobe-title');
@@ -50,7 +42,7 @@ export function openWardrobe({onApply,onClose}={}){
   document.body.append(dialog);
   const get=s=>dialog.querySelector(s),stage=get('.w-stage'),mount=get('.w-set'),options=get('.w-options'),panel=get('.w-panel'),tabs=get('.w-tabs'),tip=get('.w-hit-label'),drop=get('.w-drop-label');
   const status=get('[role=status]'),undo=get('.w-undo'),walk=get('.w-stride');
-  let active='character',rotation=null,drag=null,ghost=null,ignoreClick=false,announcement=0;
+  let active=category,rotation=null,drag=null,ghost=null,ignoreClick=false,announcement=0;
   let zoom=1,pinch=null;const contacts=new Map();
   const view=createPreview(mount,{onError(){announce('The traveller could not be displayed.');},onReady(value){mount.setAttribute('aria-label',summary(value));}});
   function announce(message){clearTimeout(announcement);status.textContent=message;announcement=setTimeout(()=>{status.textContent='';},2400);}

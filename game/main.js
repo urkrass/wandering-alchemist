@@ -144,7 +144,12 @@ async function showWardrobe(){
     console.error(error);
   }
 }
+let releaseInventory;
+function clearInventory(){
+  releaseInventory?.();releaseInventory=null;
+}
 function openSheet(kind,name){
+  clearInventory();
   live?.closeAlchemy?.();live?.stopWalking();
   openKind=kind;sheet.dataset.kind=kind;
   $('#sheet-title').textContent=name;body.replaceChildren();
@@ -152,7 +157,7 @@ function openSheet(kind,name){
   syncTitlePreview();
 }
 function dismiss(){if(sheet.open)sheet.close();}
-sheet.addEventListener('close',()=>{openKind='';roomAttempt++;syncTitlePreview();startTitlePreview();if(live&&!document.querySelector('dialog[open]'))$('#village').focus({preventScroll:true});});
+sheet.addEventListener('close',()=>{clearInventory();openKind='';roomAttempt++;syncTitlePreview();startTitlePreview();if(live&&!document.querySelector('dialog[open]'))$('#village').focus({preventScroll:true});});
 $('#dismiss').onclick=dismiss;
 sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();}});
 function showSettings(){
@@ -175,7 +180,9 @@ function showSettings(){
         <li>Walk <kbd>W A S D / ↑ ← ↓ →</kbd></li>
         <li>Run <kbd>Shift + walk</kbd></li>
         <li>Walk to a point <kbd>Click or tap ground</kbd></li>
-        <li>Interact <kbd>E</kbd></li><li>Village map <kbd>M</kbd></li>
+        <li>Interact <kbd>E</kbd></li>
+        <li>Mine with the pick <kbd>N / H</kbd></li><li>Gather with snips <kbd>X / C</kbd></li>
+        <li>Field samples <kbd>G</kbd></li><li>Village map <kbd>M</kbd></li>
         <li>Field folio <kbd>J</kbd></li><li>Close a panel <kbd>Esc</kbd></li>
         ${live?.combat?'<li>Inventory <kbd>I</kbd></li><li>Strike <kbd>F</kbd></li><li>Dodge <kbd>Space</kbd></li><li>Use salve <kbd>Q</kbd></li>':''}
       </ul>
@@ -290,13 +297,25 @@ function showMap(){
   openSheet('map','Village plan');
   drawAtlas(body,live.player,site=>{dismiss();live.walkTo(site.x,site.z,site.id);},live.trackedDestination?.(),live.hasAlchemy);
 }
-function showInventory(){
+async function showInventory(required){
   if(!live?.combat)return;
   if(live.combat.engaged){toast('Step out of the yard to open your pack.');return;}
   if(live.folio.isOpen)live.folio.close();
   openSheet('pack','Inventory');
-  if(live.hasAlchemy)addButton(body,'Inspect chemical stock',()=>{dismiss();live.openAlchemy('stock');});
-  live.combat.showPack(body,()=>{dismiss();live.walkTo(yard.bell.x,yard.bell.z);});
+  const game=live;
+  const walkToYard=()=>{dismiss();game.walkTo(yard.bell.x,yard.bell.z);};
+  if(!game.hasAlchemy){game.combat.showPack(body,walkToYard);return;}
+  try{
+    const {mountFieldInventory}=await import('./field-inventory.js');
+    if(game!==live||!sheet.open||openKind!=='pack'||releaseInventory)return;
+    releaseInventory=mountFieldInventory(body,game,{close:dismiss,notify:toast,walkToYard,required});
+  }catch(error){
+    if(game!==live||!sheet.open||openKind!=='pack')return;
+    console.error(error);
+    body.textContent='The field kit could not load. Please try again.';
+    addButton(body,'Inspect chemical stock',()=>{dismiss();game.openAlchemy('stock');});
+    game.combat.showPack(body,walkToYard);
+  }
 }
 let toastTime;
 function toast(message){
@@ -436,7 +455,7 @@ $('#solo').onclick=()=>start();$('#coop').onclick=()=>showRooms();
 $('#title-wardrobe').onclick=showWardrobe;
 $('#title-settings').onclick=showSettings;$('#settings-btn').onclick=showSettings;
 $('#map-btn').onclick=showMap;$('#journal-btn').onclick=()=>{if(live){live.stopWalking();live.folio.openJournal();}};
-$('#inventory-btn').onclick=showInventory;
+$('#inventory-btn').onclick=()=>showInventory();
 $('#interact').onclick=event=>{
   $('#village').focus({preventScroll:true});
   live?.interact(event.currentTarget.dataset.site);

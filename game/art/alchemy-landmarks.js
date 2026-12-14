@@ -73,7 +73,15 @@ export function attachAlchemyLandmarks(world){
       const nearby=dx*dx+dz*dz<17*17;
       if(!person.actor){if(nearby&&!person.loading&&!person.failed)invite(person);continue;}
       person.actor.root.visible=nearby;
-      if(nearby)person.actor.update(dt,'idle',0);
+      if(nearby){
+        // Look up from the counter when a customer approaches from the lane.
+        const serving=dz>.1&&dx*dx+dz*dz<7;
+        const yaw=serving?Math.atan2(dx-(person.x||0),dz+.65):person.facing;
+        person.actor.root.rotation.y+=(yaw-person.actor.root.rotation.y)*(1-Math.exp(-5*dt));
+        person.actor.update(dt,serving&&!person.greeted?'interact':'idle',0);
+        person.greeting=serving?(person.greeting||0)+dt:0;
+        person.greeted=person.greeting>=1.1;
+      }
     }
   },dispose(){
     retired=true;furniture.removeFromParent();furniture.traverse(m=>m.geometry?.dispose());matte.dispose();metal.dispose();

@@ -1,36 +1,30 @@
 import * as T from 'three';
-import {rng,mix,Atelier} from './atelier.js';
-import {tree,tufts,lavender} from './foliage.js';
-import {TREES,riverAt,HOUSES} from '../../shared/terrain.js';
-import {pot} from './props.js';
+import {rng,mix} from './atelier.js';
+import {tufts,lavender} from './foliage.js';
+import {TREES,riverAt,HOUSES,gardenWalls,laundryPost} from '../../shared/terrain.js';
+import {streetClearance} from './street-plan.js';
+import {cottageGardens,doorstep} from './cottage-gardens.js';
 import {dressRiverbank,riverbankSeed} from './river-bank.js';
 const wood=0xa57759;
-export const backdrop=[[-22,12,1.2,'cypress'],[-21,16,.99,'olive'],[-23,8,1.15,'olive'],[-23,-1,1.18,'cypress'],[-16,-23,1.25,'olive'],[-12,-23,1.26,'cedar'],[-2,-22,1.1,'cypress'],[11,-23,1.16,'olive'],[23,-11,1.13,'cypress'],[21,-8,1.35,'olive'],[23,11,.94,'cypress'],[20,18,1.2,'olive'],[17,22,.95,'cypress'],[-17,23,1.15,'olive']];
+export const backdrop=[[-22,12,1.2,'cypress'],[-21,16,.99,'olive'],[-23,8,1.15,'olive'],[-23,-1,1.18,'cypress'],[-16,-23,1.25,'olive'],[-9.2,-20.4,.89,'cedar'],[-2,-22,1.1,'cypress'],[11,-23,1.16,'olive'],[23,-11,1.13,'cypress'],[21,-8,1.35,'olive'],[23,11,.94,'cypress'],[20,18,1.2,'olive'],[17,22,.95,'cypress'],[-17,23,1.15,'olive']];
 export function landscapeDressing(b){
   const rand=rng(riverbankSeed);
   // Banks alternate between reedbeds, stony shoals, and long slabs of worn limestone.
   dressRiverbank(b,rand);
-  // A low triangular flower island finishes the three-way junction at the gate.
-  // The low heads and leaves sit within the walking clearance.
-  for(const [x,z] of [[2,4.05],[1.95,4.47],[2.32,4.58],[1.81,4.92],[2.21,5.05],[2.63,4.98],[1.74,5.43],[2.18,5.41],[2.61,5.29],[3.02,5.17]]){
-    b.thicket(x,.075,z,.23,.13,.23,0x5b917e,Math.floor(rand()*47));
-    for(let j=0;j<3;j++){
-      const a=rand()*6.28,rad=.036+rand()*.09;
-      b.spindle(x+Math.cos(a)*rad,.18+rand()*.05,z+Math.sin(a)*rad,.052,.045,.049,
-        j%3===0?0xe99883:0xf1d69f,1,'leaf');
-    }
-  }
+  cottageGardens(b);
   // Plants are composed around masonry, window boxes, the cedar and the drying beds.
   for(const [i,t] of TREES.entries()){
     for(let j=0;j<12;j++){let a=rand()*6.28,d=.35+rand()*.94;
       const x=t[0]+Math.cos(a)*d,z=t[1]+Math.sin(a)*d;
-      if(riverAt(x,z)>1.85)tufts(b,x,z,.57+rand()*.7,rand,i%3===1&&j%4===0?0xe4cf91:false);}
+      if(riverAt(x,z)>2.32&&streetClearance(x,z)>.38)tufts(b,x,z,.57+rand()*.58,rand,i%3===1&&j%4===0?0xe4cf91:false);}
   }
   for(const [i,h] of HOUSES.entries()){
     b.frameAt(h.x,0,h.z,h.r,()=>{
+      doorstep(b,h);
+      const cs=Math.cos(h.r),sn=Math.sin(h.r);
       for(let j=0;j<13;j++){
         const x=(rand()-.5)*h.w,z=(rand()<.5?-1:1)*(h.d*.5+.22+rand()*.28);
-        if(Math.abs(x)>1)tufts(b,x,z,.68+rand()*.48,rand,j%5===0?0xd4bb8c:false);
+        if(Math.abs(x)>1&&streetClearance(h.x+x*cs+z*sn,h.z+z*cs-x*sn)>.42)tufts(b,x,z,.68+rand()*.48,rand,j%5===0?0xd4bb8c:false);
       }
       if(i<6){
         for(let j=0;j<2;j++){
@@ -45,11 +39,11 @@ export function landscapeDressing(b){
       }
     });
   }
-  for(const [x,z,s] of [[-12.4,.75,1.25],[-6.4,.45,1.16],[-10.44,2.36,.63],[9.4,-6.1,.87],[6.7,4.15,1.07],[11.75,4.43,.8],[2.91,-5.39,.86]]){
-    pot(b,x,z,0,s,0xac795f);for(let j=0;j<17;j++)b.sprig(x+(rand()-.5)*s*.23,.55*s+rand()*.19,z+(rand()-.5)*s*.18,.39*s,rand()*6,.45,0x87916b);
-  }
-  for(const [x,z] of [[-5.25,2.17],[-12.87,1.35],[8.1,-9.72],[10.44,-10.14],[6.20,-5.33],[9.1,-9.6],[-6.58,5.2]]){
-    for(let j=0;j<7;j++)lavender(b,x+(rand()-.5)*1.18,z+(rand()-.5)*.73,.63+rand()*.55,rand);
+  for(const [x,z] of [[-5.73,1.78],[-12.87,1.35],[5.25,-5.16],[-6.06,5.36]]){
+    for(let j=0;j<5;j++){
+      const px=x+(rand()-.5)*1.18,pz=z+(rand()-.5)*.73;
+      if(streetClearance(px,pz)>.39)lavender(b,px,pz,.63+rand()*.5,rand);
+    }
   }
   // Ivy climbs the workshop and one alley façade, each stem follows the wall.
   for(const idx of [0,1,5]){
@@ -66,18 +60,26 @@ export function landscapeDressing(b){
       }
     });
   }
-  // Distant groves form the frame of the village without filling its walkable streets.
   // A small line of linen runs from the lodging to a post, with uneven suspended cloth.
-  b.frameAt(11.35,0,10.65,-.42,()=>{
-    b.beam([-2.89,0,-.3],[-2.89,2.68,-.3],.075,.079,wood,true);
-    for(let j=0;j<8;j++){
-      const t=j/8,n=(j+1)/8,pt=f=>[-2.89+f*4.5,2.65+.29*f-.34*Math.sin(f*Math.PI),-.3-.12*f];
-      b.beam(pt(t),pt(n),.026,.025,0x756a50,true);
-    }
+  b.frameAt(laundryPost.x,0,laundryPost.z,laundryPost.r,()=>{
+    b.beam([0,0,0],[0,2.68,0],.075,.079,wood,true);
+    const line=t=>[t*4.5,2.65+.29*t-.34*Math.sin(t*Math.PI),-.12*t];
+    for(let j=0;j<16;j++)b.beam(line(j/16),line((j+1)/16),.026,.025,0x756a50,true);
     for(let j=0;j<5;j++){
-      const x=-2.52+j*.73,y=2.53+.05*j-.26*Math.sin(j/5*Math.PI);
-      const w=j%2?.42:.64,h=j%2?.57:.89,co=[0xdcd4bc,0xb98270,0xc5c5a9,0xab9f89,0xd6cdbb][j];
-      for(let k=0;k<4;k++){let l=-w/2+k*w/4,rr=l+w/4;b.face([[x+l,y,-.30],[x+l-.04,y-h,-.28+.08*(k%2)],[x+rr-.04,y-h+.015,-.28+.08*((k+1)%2)],[x+rr,y,-.30]],mix(co,0x8d795e,k%2*.08));}
+      const t=.1+j*.175,w=(j%2?.42:.64)/4.5,h=j%2?.57:.89;
+      const cloth=[0xffeed1,0xbc6953,0x87b5a6,0xf2b557,0xd6e4d0][j];
+      const hem=(f,k)=>{
+        const [x,y,z]=line(f);
+        return [x-.04,y-h+.016*(k%2),z+.05+.09*(k%2)];
+      };
+      for(let k=0;k<4;k++){
+        const a=t+w*(k/4-.5),c=a+w/4;
+        b.face([line(a),hem(a,k),hem(c,k+1),line(c)],mix(cloth,0x8d795e,k%2*.11));
+      }
+      for(const side of [-1,1]){
+        const [x,y,z]=line(t+side*w*.38);
+        b.box(x,y-.018,z,.045,.12,.053,0x995d36,0,0,side*.09);
+      }
     }
   });
 }
@@ -115,8 +117,7 @@ export function diegeticSign(scene,x,y,z,rot,title,caption,emblem){
 export function villageEdges(b){
   const r=rng(71274);
   // Parapets follow three properties; gaps open toward the lane.
-  const walls=[[-12.74,7.7,-9.96,7.18],[-7.19,7.12,-6.68,9.05],[2.30,9.47,3.60,11.90],[3.6,11.90,2.96,12.85],[11.4,-10.76,13.98,-10.51],[13.98,-10.51,15.19,-8.65],[-11.88,-4.46,-8.66,-4.89]];
-  for(const [ax,az,bx,bz] of walls){
+  for(const [ax,az,bx,bz] of gardenWalls){
     const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),a=Math.atan2(dx,dz);
     b.frameAt(ax,0,az,a,()=>{
       for(let j=0,n=Math.ceil(len/.57);j<n;j++){
@@ -129,10 +130,11 @@ export function villageEdges(b){
     });
   }
   // Wild, uneven patches along the meadows, with breathing room at the middle of each path.
-  const patches=[[-5.45,8.10,1.49],[-13.36,8.85,1.34],[1.52,11.72,1.23],[3.97,9.56,1.32],
+  const patches=[[-5.37,8.24,1.23],[-13.36,8.85,1.34],[2.03,11.72,1.23],[3.97,9.56,1.32],
       [5.84,2.05,1.03],[5.48,-1.40,1.1],[-5.37,-9.12,.82],[-.80,-14.06,1.61],[12.8,-8.15,1.35],[4.27,5.38,.73],[3.95,-4.72,.9]];
   for(const [x,z,radius] of patches){
     for(let k=0;k<32;k++){const a=r()*6.28,d=Math.sqrt(r())*radius,px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;
+      if(streetClearance(px,pz)<.34||riverAt(px,pz)<2.32)continue;
       tufts(b,px,pz,.41+r()*.57,r,k%7===0?0xd7c7a0:false);
       if(k%9===0)b.spindle(px,.051,pz,.115+r()*.075,.06,.12,0xa3a08b,0);}
   }

@@ -1,5 +1,6 @@
 // Tiny mesh workshop. Each architectural assembly becomes one draw call per surface.
 import * as T from 'three';
+import {revealShader} from './view-clearance.js';
 
 export function rng(seed) {
   return () => {
@@ -53,15 +54,21 @@ export function surfaceMaterials() {
       shader.vertexShader='varying vec3 sceneP;\n'+shader.vertexShader.replace('#include <project_vertex>',
         '#include <project_vertex>\n sceneP=(modelMatrix*vec4(transformed,1.)).xyz;');
       const multisampling=renderer.getContext().getContextAttributes()?.antialias;
-      shader.fragmentShader='varying vec3 sceneP; uniform vec3 heroCenter;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+      shader.fragmentShader='varying vec3 sceneP; uniform vec3 heroCenter;\n'+revealShader+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
         vec3 viewRay=normalize(vec3(10.8,22.8,15.9));
         vec3 sep=sceneP-heroCenter;float front=dot(sep,viewRay);
-        float span=length(sep-viewRay*front);
-        float coverage=front>.48?smoothstep(.54,.74,span):1.;
+        vec3 rightDir=normalize(vec3(viewRay.z,0.,-viewRay.x));
+        vec3 upDir=cross(viewRay,rightDir);
+        float rise=dot(sep,upDir);
+        float opening=clearance(vec2(dot(sep,rightDir),rise));
+        float ahead=front-clamp(rise/upDir.y,-1.,1.)*viewRay.y;
+        float coverage=1.-smoothstep(.36,.76,ahead)*opening;
         if(coverage<${multisampling?'.001':'.5'})discard;`)
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a *= coverage;');
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a *= coverage;')
+        // The canvas uses premultiplied colour. Avoid a pale outline on fading leaves.
+        .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\n gl_FragColor.rgb *= coverage;');
     };
-    material.customProgramCacheKey=()=>material.type+'-traveller-v3-'+(material===leaf||material===crown||material===spray?'wind':'fixed');
+    material.customProgramCacheKey=()=>material.type+'-traveller-v4-'+(material===leaf||material===crown||material===spray?'wind':'fixed');
   }
   return {matte,metal,leaf,spray,crown,leafTime,heroCenter};
 }

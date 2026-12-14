@@ -1,7 +1,7 @@
 import source from './art/village-map.webp?url';
 import {chartWidth,chartHeight,chartX,chartY} from './art/chart-projection.js';
 
-export {chartX,chartY};
+export {chartX,chartY,chartWidth};
 export const chartBox=`0 0 ${chartWidth} ${chartHeight}`;
 export const shift=(x,z)=>'translate('+chartX(x).toFixed(2)+' '+chartY(z).toFixed(2)+')';
 export const line=points=>points.map(({x,z},i)=>(i?'L':'M')+chartX(x).toFixed(2)+' '+chartY(z).toFixed(2)).join('');

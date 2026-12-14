@@ -13,13 +13,13 @@
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   padding: 17px 14px 0 var(--wa-gutter);
 }
-.al-practice-panel header small { font: 650 13px/1.4 var(--ui-font); color: var(--ui-brass-ink); }
+.al-practice-panel header small { font: 560 13px/1.4 var(--ui-font); color: var(--ui-brass-ink); }
 .al-practice-panel header h3 {
   margin: 3px 0 0;
   font: 500 clamp(22px,3vw,28px)/1.12 var(--ui-display); letter-spacing: -.034em;
 }
 .al-practice-panel .al-practice-prompt {
-  color: var(--ui-ink); margin: 12px var(--wa-gutter); font: 560 clamp(15px,1.7vw,18px)/1.38 var(--ui-font);
+  color: var(--ui-ink); margin: 12px var(--wa-gutter); font: 450 clamp(16px,1.7vw,18px)/1.43 var(--ui-font);
 }
 .al-practice-gallery {
   min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -32,7 +32,9 @@
   padding: 12px; min-width: 0; margin: 0; border: 0; border-radius: var(--ui-radius);
   background: var(--ui-glaze); color: var(--ui-ink);
 }
-.al-atom-plate figcaption,.al-evidence-card strong { font: 650 15px/1.28 var(--ui-font); }
+.al-practice-panel .al-atom-plate { background: transparent; }
+.al-atom-plate figcaption { order: 1; margin-top: 6px; font: italic 17px/1.25 var(--ui-display); color: var(--ui-brass-ink); }
+.al-evidence-card strong { font: 560 16px/1.28 var(--ui-font); }
 .al-atom-frame {
   width: min(100%,calc(var(--plate-width) / var(--plate-height) * min(32dvh,232px)));
   aspect-ratio: var(--plate-width) / var(--plate-height); position: relative; flex: none;
@@ -52,11 +54,11 @@
 .al-evidence-card span { color: var(--ui-muted); font: 450 14px/1.4 var(--ui-font); }
 .al-practice-panel footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 65px; padding: 9px var(--wa-gutter) 13px; background: color-mix(in srgb,var(--ui-paper) 80%,var(--ui-sand));
+  min-height: 65px; padding: 9px var(--wa-gutter) 13px; border-top: 1px solid var(--ui-line);
 }
 .al-practice-panel .al-practice-message { margin: 0; color: var(--ui-muted); font: 480 14px/1.35 var(--ui-font); }
-.al-practice-submit { flex: none; }
-@media (max-width:575px) {
+.al-practice-submit { flex: none; border-radius: 8px; }
+@media (max-width:575px) and (min-height:461px), (max-width:490px) {
   .al-practice-inner header { padding: 13px 8px 0 var(--wa-gutter); }
   .al-practice-panel .al-practice-prompt { margin-block: 7px 12px; }
   .al-practice-gallery { gap: 6px; }
@@ -68,12 +70,15 @@
   .al-practice-gallery[data-count="3"] .al-evidence-card .al-structure { height: 58px; }
   .al-atom-frame { width: min(100%,calc(var(--plate-width) / var(--plate-height) * min(16dvh,120px))); }
   .al-practice-gallery[data-count="1"] .al-atom-frame { width: min(100%,calc(var(--plate-width) / var(--plate-height) * 180px)); }
-  .al-practice-panel footer { padding-block: 8px; }
+  .al-practice-panel footer { display: grid; grid-template-columns: 1fr; gap: 10px; padding-block: 12px; }
   .al-practice-panel .al-practice-message { font-size: 13px; }
-  .al-practice-submit { max-width: 48%; }
+  .al-practice-submit { width: 100%; }
 }
-@media (max-height:460px) and (min-width:576px) {
+@media (max-height:460px) {
   .al-practice-inner header { padding-block-start: 5px; }
+  .al-practice-panel header small { display: none; }
+  .al-practice-panel :is(.al-atom-plate,.al-evidence-card) { padding: 0 6px; gap: 4px; }
+  .al-atom-frame { width: min(100%,calc(var(--plate-width) / var(--plate-height) * 22dvh)); }
   .al-practice-panel .al-practice-prompt { margin-block: 4px 6px; }
   .al-practice-gallery { margin-bottom: 6px; }
   .al-practice-panel footer { min-height: 48px; padding-block: 4px; }

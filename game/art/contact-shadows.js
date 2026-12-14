@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {groundAt} from '../../shared/ground.js';
 
 const length = 1.82;
 const width = 1.12;
@@ -28,24 +29,6 @@ function shadowStamp() {
   shade(123, 48, 34, 39, .23);
   shade(33, 48, 33, 27, .53);
   return canvas;
-}
-
-function feather(value, edge, margin) {
-  const t = T.MathUtils.clamp((edge - Math.abs(value)) / margin, 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-function deckHeight(x, z) {
-  // Match the two boardwalks and the rotated landing planks.
-  const bridges = Math.max(
-    feather(x + 15.1, 1, .25) * feather(z + 9.55, 2.37, .24),
-    feather(x + 7.48, 2.41, .24) * feather(z + 16, .99, .25)
-  ) * .09;
-  const dx = x + 10.4, dz = z + 8.12;
-  const u = dx * Math.cos(.06) - dz * Math.sin(.06);
-  const v = dx * Math.sin(.06) + dz * Math.cos(.06);
-  const landing = feather(u + .07, 2.73, .25) * feather(v + .36, .72, .18) * .145;
-  return Math.max(bridges, landing);
 }
 
 export function attachContactShadows(scene) {
@@ -78,7 +61,7 @@ export function attachContactShadows(scene) {
         }
         const {x,y,z} = actor.position;
         shade.visible = actor.visible;
-        shade.position.set(x + offset * sunDirection.x, Math.max(y, deckHeight(x, z)) + .026, z + offset * sunDirection.y);
+        shade.position.set(x + offset * sunDirection.x, Math.max(y, groundAt(x, z)) + .026, z + offset * sunDirection.y);
       }
     },
     dispose() {
@@ -94,7 +77,7 @@ export function canvasContactShadow(context) {
   const stamp = shadowStamp();
   return (position, screen) => {
     const {x,y,z} = position;
-    const ground = Math.max(y, deckHeight(x,z)) + .026;
+    const ground = Math.max(y, groundAt(x,z)) + .026;
     const dx = sunDirection.x, dz = sunDirection.y;
     const cornerX = x + (offset - length / 2) * dx - width / 2 * dz;
     const cornerZ = z + (offset - length / 2) * dz + width / 2 * dx;

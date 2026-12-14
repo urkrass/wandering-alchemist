@@ -35,6 +35,7 @@ def play(page, url, touch):
     else:
         page.keyboard.press('KeyI')
     expect(page.get_by_role('heading', name='Inventory')).to_be_visible()
+    press(page.get_by_role('tab', name='Sparring'))
     blade = page.locator('[data-equip=blade]')
     maul = page.locator('[data-equip=maul]')
     expect(maul).to_be_disabled()
@@ -85,6 +86,7 @@ def play(page, url, touch):
     expect(prize).to_have_text('Open prize chest', timeout=12_000)
     press(prize)
     press(page.locator('#inventory-btn'))
+    press(page.get_by_role('tab', name='Sparring'))
     expect(maul).to_be_enabled()
     press(maul)
     expect(maul).to_have_attribute('aria-pressed', 'true')
@@ -93,6 +95,7 @@ def play(page, url, touch):
     page.reload()
     expect_loaded()
     press(page.locator('#inventory-btn'))
+    press(page.get_by_role('tab', name='Sparring'))
     expect(maul).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('.pack-salve-count')).to_have_text('× 1')
     assert page.evaluate("JSON.parse(localStorage.getItem('first-ferry:solo:v1')).chapter.items") == []

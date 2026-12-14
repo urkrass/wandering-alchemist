@@ -1,6 +1,7 @@
 import {CatmullRomCurve3,Vector3} from 'three';
 import {createWorld} from './world.js';
 import {newActor} from './presentation.js';
+import {villageLife} from './village-life.js';
 
 // A closed walking circuit between the market and fountain on the village plan.
 const circuit=new CatmullRomCurve3([
@@ -15,7 +16,7 @@ async function preparePreview(canvas,world,{signal,completed=false,outfit}={}){
   const {camera,renderer,scene}=world;
   const position=new Vector3(),direction=new Vector3();
   const chapter={complete:completed,tide:completed?'open':'closed'};
-  let actor,observer,disposed=false,paused=true,frame=0,lastTime=null,elapsed=0;
+  let actor,residents,observer,disposed=false,paused=true,frame=0,lastTime=null,elapsed=0;
   let width=0,height=0;
   let rejectAbort;
   const interruption=signal&&new Promise((_,reject)=>{rejectAbort=reject;});
@@ -34,6 +35,7 @@ async function preparePreview(canvas,world,{signal,completed=false,outfit}={}){
     document.removeEventListener('visibilitychange',synchronize);
     signal?.removeEventListener('abort',abort);
     // Actor models share geometry and textures with the playable village.
+    residents?.dispose();
     actor?.root.removeFromParent();
     actor?.dispose();
     world.dispose();
@@ -67,6 +69,10 @@ async function preparePreview(canvas,world,{signal,completed=false,outfit}={}){
     camera.position.x+=portrait*4.2+.28*Math.sin(elapsed*.21);
     camera.position.z-=portrait*.60+.22*Math.sin(elapsed*.16);
     camera.updateMatrixWorld();
+    if(!paused){
+      residents??=villageLife(world);
+      residents.update(dt,elapsed,position,true,false);
+    }
     world.render();
   }
 

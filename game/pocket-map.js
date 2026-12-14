@@ -1,7 +1,7 @@
 import {Vector3} from 'three';
 import {alchemyStop} from './alchemy-field.js';
 import {sites} from '../shared/chapter.js';
-import {baseChart,chartBox,glyph,landmarks,line,playerPin,shift} from './village-map.js';
+import {baseChart,chartBox,chartWidth,glyph,landmarks,line,playerPin,shift} from './village-map.js';
 import {bearingFilter,questStops,routeGuide,specimenForSite} from './quest-directions.js';
 import './atlas.css';
 import './pocket-map.css';
@@ -24,7 +24,7 @@ export function createPocketMap({hud,onFullMap}){
   panel.innerHTML='<div class="pocket-bar"><button type="button" class="pocket-fold" aria-controls="pocket-paper">'+glyph('map')+'<span>Pocket map</span>'+glyph('chevron',16)+'</button><button type="button" class="pocket-expand" title="Open full village map" aria-label="Open full village map">'+glyph('expand',18)+'</button></div>'+
     '<div id="pocket-paper"><svg class="pocket-chart" viewBox="'+chartBox+'" aria-label="North-up map of your position, companions and route" role="img">'+baseChart()+
     '<path class="chart-itinerary route-underlay"/><path class="pocket-route chart-itinerary route-overlay"/><g class="pocket-other-goals"></g><g class="pocket-friends"></g>'+
-    '<g class="pocket-dest"><circle r="9"/><circle r="3"/></g><g class="pocket-you"><g transform="scale(1.85)">'+playerPin+'</g></g><g class="pocket-north" transform="translate(382 25)"><path d="m0-12 8 17-8-4-8 4z"/><title>North</title></g></svg>'+
+    '<g class="pocket-dest"><circle r="13"/><circle r="4.3"/></g><g class="pocket-you"><g transform="scale(2.65)">'+playerPin+'</g></g><g class="pocket-north" transform="translate('+(chartWidth-40)+' 36) scale(1.44)"><path d="m0-12 8 17-8-4-8 4z"/><title>North</title></g></svg>'+
     '<div class="pocket-bearing"><span class="pocket-track-label" aria-live="polite"></span><span class="pocket-range"></span><button aria-label="Track next ingredient" type="button" class="pocket-next">'+glyph('cycle',18)+'</button></div></div>';
   const arrow=document.createElement('div');arrow.className='quest-compass';arrow.hidden=true;arrow.setAttribute('aria-hidden','true');
   arrow.innerHTML='<svg viewBox="0 0 24 24"><path class="compass-halo" d="m8 5 8 7-8 7"/><path class="compass-head" d="m8 5 8 7-8 7"/></svg>';

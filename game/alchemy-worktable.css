@@ -1,56 +1,133 @@
-.al-bench .al-section-title{align-items:center}
-.al-bench .al-bench-tabs{gap:0}
-.al-bench .al-bench-tabs button{background:transparent;color:var(--ui-muted);border-radius:var(--ui-radius);min-height:36px}
-.al-bench .al-bench-tabs button[aria-pressed=true]{background:var(--ui-teal-soft);color:var(--ui-teal-dark)}
-.al-bench .al-experiment-paper{padding:clamp(12px,2vw,24px);background:var(--ui-glaze);border-radius:var(--ui-radius)}
-.al-bench .al-experiment-paper h3{font:600 clamp(18px,2.1vw,26px)/1.25 var(--ui-font)}
-.al-bench .al-work-surface{grid-template-columns:minmax(0,1.85fr) minmax(230px,.8fr);gap:clamp(16px,2.4vw,34px);align-items:center}
-.al-bench .al-rig-stage{width:100%;overflow:hidden;border-radius:var(--ui-radius);background:var(--ui-glaze);text-align:left}
-.al-bench .al-rig-stage:has(.has-assembly-scene){padding:0;gap:0}
-.al-bench .al-rig-caption,.al-bench .al-rig-stage>strong{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 16px;color:var(--ui-muted);font-size:13px}
-.al-bench .al-rig-caption strong{font-weight:520}
-.al-bench .al-rig-caption .al-link{min-height:24px}
-.al-bench .al-work-surface .assembly-viewport{height:clamp(244px,45vh,480px)}
-.al-bench .al-work-surface .al-method{gap:12px}
-.al-bench .al-work-surface .al-method h3{font:650 clamp(20px,2vw,27px)/1.18 var(--ui-font)}
-.al-bench .al-work-surface .al-method p{line-height:1.38}
-.al-bench .al-work-surface:has(.has-assembly-scene) .al-tool-shelf{display:none}
-.al-bench .al-bench-check{padding:0;background:transparent;gap:4px}
-.al-bench .al-bench-check small{color:var(--ui-clay)}
-.al-bench .al-bench-check p{color:var(--ui-ink)}
-.al-bench .al-fit-guidance{color:var(--ui-muted)}
-.al-bench .al-analysis-sample{height:clamp(84px,14vh,135px)}
-@media(max-width:790px){
- .al-bench .al-work-surface{grid-template-columns:minmax(0,1fr);gap:12px}
- .al-bench .al-work-surface .assembly-viewport{height:clamp(168px,32vh,310px)}
- .al-bench .al-work-surface .al-method{gap:8px}
- .al-bench .al-rig-caption,.al-bench .al-rig-stage>strong{padding:6px 10px}
+.al-bench { display:grid; min-height:100%; grid-template-rows:auto 1fr; gap:clamp(12px,2vh,20px); }
+.al-bench .al-section-title { margin:0; }
+.al-bench .al-bench-tabs { width:100%; gap:0; border-bottom:1px solid var(--ui-line); }
+.al-bench .al-bench-tabs button {
+  flex:1; display:flex; align-items:center; justify-content:center; gap:9px;
+  min-height:42px; border-radius:0; background:transparent; color:var(--ui-muted); font-weight:500;
 }
-@media(max-height:560px) and (min-width:630px){
- .al-bench .al-work-surface{grid-template-columns:minmax(0,1.45fr) minmax(200px,1fr)}
- .al-bench .al-work-surface .assembly-viewport{height:clamp(142px,39vh,214px)}
- .al-bench .al-work-surface .al-method{gap:6px}
+.al-bench-tabs button span { font:16px var(--ui-display); color:var(--ui-brass-ink); }
+.al-bench .al-bench-tabs button[aria-pressed=true] {
+  color:var(--ui-teal-dark); background:none; box-shadow:0 2px var(--ui-teal); font-weight:650;
 }
-.al-bench .al-rig-stage:has(.al-rig-print){padding:0}
-.al-bench .al-rig-print{display:block;width:100%;aspect-ratio:1.79;object-fit:cover}
-.al-bench .has-assembly-scene>.al-rig-print{display:none}
-.al-bench .al-assembly-stage:has(.al-rig:only-child){padding:14px}
-.al-bench .al-reaction{grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);gap:10px}
-.al-bench .al-reaction .al-equation{flex-direction:column;gap:1px;padding-block:0}
-.al-bench .al-reaction .al-equation>span{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:0;width:100%}
-.al-bench .al-reaction .al-equation svg{width:100%;max-width:175px;height:clamp(58px,9.5vh,76px)}
-.al-bench .al-reaction .al-equation i{font-size:16px;line-height:1}
-.al-bench .al-equilibrium{color:var(--ui-clay)}
-.al-bench .al-experiment-paper{gap:clamp(12px,2.2vh,20px)}
-@media(max-height:530px){
- .al-bench .al-reaction .al-equation svg{height:45px}
+.al-bench .al-bench-spread { align-self:center; align-items:center; grid-template-columns:minmax(0,1.35fr) minmax(290px,1fr); }
+.al-bench :is(.al-method,.al-experiment-paper,.al-control,.al-charges,.al-rig-stage) { min-width:0; width:100%; }
+.al-bench .al-method { gap:16px; }
+.al-bench .al-control,.al-bench .al-charge-labels { color:var(--ui-muted); font:550 13px/1.35 var(--ui-font); }
+.al-bench .al-control :is(select,input) { height:44px; font-size:15px; text-overflow:ellipsis; }
+.al-bench .al-experiment-paper { gap:10px; padding:0; background:none; }
+.al-bench .al-charges { display:grid; gap:7px; }
+.al-bench .al-charge-labels { margin-bottom:-3px; }
+.al-bench .al-charge input { font-variant-numeric:tabular-nums; }
+.al-main .al-bench .al-link { border:0; justify-self:start; min-height:36px; font:500 14px var(--ui-font); }
+.al-bench summary { display:flex; align-items:center; gap:7px; min-height:34px; list-style:none; font:550 14px var(--ui-font); }
+.al-bench summary::-webkit-details-marker { display:none; }
+.al-bench summary::before { content:'+'; font:20px/1 var(--ui-display); }
+.al-bench details[open]>summary::before { content:'−'; }
+.al-bench .al-reaction { grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr); gap:10px; }
+.al-bench .al-reaction .al-equation { flex-direction:column; gap:1px; padding-block:0; }
+.al-bench .al-reaction .al-equation>span { display:grid; grid-template-rows:minmax(0,1fr) auto; justify-items:center; gap:0; width:100%; }
+.al-bench .al-reaction .al-equation svg { width:100%; max-width:175px; height:clamp(46px,8vh,68px); }
+.al-bench .al-reaction .al-equation i { font-size:16px; line-height:1; }
+.al-bench .al-equilibrium { color:var(--ui-clay); }
+
+/* Keep the tray with the apparatus and the checks with the run control. */
+.al-bench .al-rig-stage,.al-bench .al-rig-stage:has(.has-assembly-scene) { padding:0; min-height:0; gap:0; background:none; text-align:left; border-radius:0; }
+.al-bench .al-assembly-stage { width:100%; min-width:0; border-radius:var(--ui-radius); overflow:hidden; }
+.al-bench .al-rig-print { display:block; max-width:100%; margin-inline:auto; aspect-ratio:1.79; object-fit:contain; border-radius:var(--ui-radius); }
+.al-bench .has-assembly-scene>.al-rig-print { display:none; }
+.al-bench .al-assembly-stage:has(.al-rig:only-child) { padding:14px; }
+.al-bench .al-work-surface .assembly-viewport { height:clamp(180px,36vh,256px); }
+.al-bench .al-work-surface:has(.has-assembly-scene) .al-tool-shelf { display:none; }
+.al-bench .al-rig-caption,.al-bench .al-rig-stage>strong {
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:4px;
+  padding:5px 0 0; color:var(--ui-muted); font:450 13px/1.4 var(--ui-font);
 }
-.al-bench .al-equation-fold>summary{min-height:30px;color:var(--ui-teal-dark)}
-.al-bench .al-equation-fold[open]>summary{margin-bottom:5px}
-@media(max-height:510px) and (min-width:580px){
- .al-bench[data-bench-step="0"] .al-bench-spread{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px}
- .al-bench[data-bench-step="0"] .al-method{gap:5px}
- .al-bench[data-bench-step="0"] .al-method>.al-control,.al-bench[data-bench-step="0"] .al-charge{gap:1px}
- .al-bench[data-bench-step="0"] .al-control :is(input,select){height:33px}
- .al-bench[data-bench-step="0"] .al-method>.al-primary{min-height:34px}
+.al-bench .al-rig-caption strong { font-weight:inherit; }
+.al-bench .al-rig-caption .al-link { flex:none; min-height:30px; font-size:12px; }
+.al-bench .al-work-surface .al-method { gap:10px; }
+.al-bench .al-work-surface h3 { font:500 clamp(20px,2vw,24px)/1.14 var(--ui-display); }
+.al-bench .al-work-surface p { line-height:1.4; }
+.al-bench :is(.assembly-tray,.al-tool-shelf) {
+  width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:5px 0 0; background:none;
+}
+.al-bench .al-assembly-stage:has(.assembly-tray) { border-radius:0; }
+.al-bench .assembly-viewport { border-radius:var(--ui-radius); overflow:hidden; }
+.al-main .al-bench :is(.assembly-tray,.al-tool-shelf) button {
+  flex:1 1 78px; min-width:0; max-width:155px; min-height:44px; border:0; padding:4px 2px;
+  border-radius:6px; text-align:center; background:var(--ui-control-fill); font:500 12px/1.18 var(--ui-font);
+}
+.al-bench .assembly-piece img { width:26px; mix-blend-mode:multiply; }
+.al-bench .assembly-piece span { min-width:0; overflow-wrap:anywhere; }
+.al-bench .al-bench-check { padding:10px 0 0; border-radius:0; border-top:1px solid var(--ui-line); background:none; gap:0; }
+.al-bench .al-bench-check p { font-size:14px; color:var(--ui-ink); }
+.al-bench .al-run-pending { padding-inline:5px; background:none; font-weight:500; }
+.al-bench .al-actions .al-link { margin-left:4px; }
+.al-bench .al-analysis-sample { height:clamp(84px,14vh,135px); }
+.al-bench .al-batch-result { border-block:1px solid var(--ui-line); border-radius:0; padding:10px 0; background:none; }
+.al-bench .al-batch-result strong { color:var(--ui-teal-dark); }
+.al-bench .al-actions { width:100%; justify-content:space-between; }
+@media (max-width:760px) and (min-height:511px), (max-width:500px) {
+  .al-bench { gap:8px; }
+  .al-bench .al-bench-spread { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .al-bench .al-charges { gap:6px; }
+  .al-bench .al-work-surface { align-self:start; }
+  .al-bench .al-reaction .al-equation svg { height:36px; }
+  .al-bench .al-method { gap:9px; }
+  .al-main .al-bench :is(.assembly-tray,.al-tool-shelf) button { flex-basis:28%; }
+  .al-bench .al-method>.al-primary { width:100%; }
+  .al-bench .al-control :is(input,select) { font-size:16px; height:42px; }
+  .al-bench .al-experiment-paper { gap:2px; }
+  .al-bench .al-bench-tabs button { padding:6px 3px; gap:5px; font-size:13px; }
+  .al-bench .al-work-surface .assembly-viewport { height:clamp(145px,27vh,187px); }
+  .al-bench .al-rig-print { max-height:31vh; }
+  .al-bench .al-work-surface .al-method { gap:7px; }
+  .al-bench .al-rig-caption:has(.al-link) { gap:8px; }
+}
+@media (max-width:360px) {
+  .al-bench .al-bench-tabs button span { display:none; }
+  .al-bench .al-method { gap:11px; }
+  .al-bench .al-actions { gap:4px; }
+  .al-bench .assembly-piece img { width:21px; }
+  .al-bench .al-actions button { font-size:13px; padding-inline:8px; }
+}
+@media (max-height:610px) {
+  .al-bench { gap:8px; }
+  .al-bench .al-method,.al-bench .al-work-surface .al-method { gap:6px; }
+  .al-bench .al-bench-tabs button,.al-bench .al-tool-shelf button { min-height:35px; }
+  .al-bench .al-bench-check { padding-top:5px; }
+  .al-bench .al-rig-print { max-height:23vh; }
+  .al-bench .al-control :is(input,select) { height:39px; }
+  .al-bench .al-work-surface .assembly-viewport { height:clamp(108px,21vh,128px); }
+  .al-bench .al-work-surface p { font-size:14px; }
+}
+@media (max-height:510px) and (min-width:501px) {
+  .al-bench .al-bench-spread { grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); gap:16px; }
+  .al-bench .al-rig-print { max-height:48vh; }
+  .al-bench .al-bench-tabs button { padding-block:2px; min-height:32px; }
+  .al-bench .al-control :is(select,input),.al-bench .al-actions button,.al-bench .al-method>.al-primary { height:33px; min-height:33px; font-size:13px; padding:4px 7px; }
+  .al-bench .al-experiment-paper { gap:4px; }
+  .al-bench .al-charge { grid-template-columns:minmax(0,1fr) 52px; }
+  .al-bench .al-charges { gap:4px; }
+  .al-bench .al-charge-labels { margin:0; }
+  .al-bench .al-control { gap:2px; }
+  .al-bench .al-bench-check summary,.al-bench .al-tool-shelf button { min-height:26px; font-size:12px; }
+  .al-bench .al-actions { gap:3px; }
+  .al-bench .al-actions button { padding-inline:4px; }
+  .al-bench .al-work-surface .assembly-viewport { height:clamp(105px,36vh,184px); }
+  .al-bench .al-rig-stage:has(.assembly-tray) .assembly-viewport,.al-bench .al-rig-stage:has(.al-tool-shelf) .al-rig-print { max-height:31vh; }
+  .al-main .al-bench :is(.assembly-tray,.al-tool-shelf) button { flex-basis:28%; font-size:11px; min-height:34px; padding-block:3px; }
+  .al-bench .assembly-piece img { display:none; }
+  .al-bench .al-method { gap:4px; }
+}
+/* Once the apparatus is fitted, leave room for observations and the yield. */
+.al-bench .al-tool-shelf:not(:has(button:enabled)) { display:none; }
+@media (max-width:760px) and (min-height:511px), (max-width:500px) {
+  .al-bench[data-bench-step="2"]:has(article,.al-batch-result) :is(.al-rig-print,.assembly-viewport) { max-height:clamp(112px,21vh,154px); }
+  .al-bench[data-bench-step="2"]:has(article) :is(.al-rig-print,.assembly-viewport) { max-height:clamp(120px,26vh,186px); }
+  .al-bench[data-bench-step="2"]:has(article,.al-batch-result) .al-rig-stage>strong { display:none; }
+  .al-bench .al-method article { gap:7px; }
+  .al-bench .al-analysis-sample { height:78px; }
+  .al-bench .al-batch-result { padding:7px 0; gap:6px; }
+  .al-bench .al-evidence { gap:5px; }
+  .al-bench .al-evidence button { flex:1 0 auto; padding-inline:6px; font-size:13px; }
 }

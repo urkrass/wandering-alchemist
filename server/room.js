@@ -23,6 +23,7 @@ export class ClassroomRoom extends Room {
     this.patchRate = null;
     this.code = code;
     this.motion = new Map();
+    this.strokes = new Map();
     this.budget = new Budget(48, 1000);
     this.actionBudget = new Budget(10, 1000);
     this.lastScore = new Map();
@@ -105,6 +106,7 @@ export class ClassroomRoom extends Room {
     const id = client.sessionId;
     const actor = this.data.players[id];
     if (!actor) return;
+    this.strokes.delete(id);
     actor.connected = false;
     actor.animation = 'idle';
     if (this.alchemy) this.labDirty = true;
@@ -162,6 +164,7 @@ export class ClassroomRoom extends Room {
       movement.allowance = Math.max(0, movement.allowance - distance);
     }
     if (dx === 0 && dz === 0 && actor.facing === msg.facing && actor.animation === msg.animation) return;
+    if(dx||dz)this.strokes.delete(id);
     Object.assign(actor, {x:msg.x, z:msg.z, facing:msg.facing, animation:msg.animation});
     this.changed();
   }
@@ -170,11 +173,12 @@ export class ClassroomRoom extends Room {
     if (!isRecord(msg) || typeof msg.type !== 'string') return;
     const requestId = Number.isSafeInteger(msg.requestId) && msg.requestId >= 0 ? msg.requestId : null;
     const recent = this.recentRequests.get(id) || new Map();
-    const answer = (ok, reason, notice, quiet) => {
+    const answer = (ok, reason, notice, quiet, outcome) => {
       if (!['chapter', 'combat', 'alchemy'].includes(msg.type)) return;
       const receipt = {type:msg.type+'-result',ok,reason,requestId,revision:this.data.revision,...(notice?{notice}:{}),...(quiet?{quiet}:{} )};
+      if (outcome) Object.assign(receipt, {outcome,message:notice});
       if (requestId !== null && recent.has(requestId)) recent.set(requestId,receipt);
-      if (ok) client.send('state',this.snapshot(msg.type === 'alchemy'));
+      if (ok&&!quiet) client.send('state',this.snapshot(msg.type === 'alchemy'));
       client.send('event',receipt);
     };
     const reject = message => {
@@ -198,7 +202,7 @@ export class ClassroomRoom extends Room {
     if (!this.actionBudget.take(id)) return reject('Give the instrument a moment before trying again.');
     const {type, key, value} = msg;
     const d = this.data;
-    let notice;
+    let notice, outcome;
     if (type === 'close' || type === 'reset') {
       if (id !== d.host) return reject('Only the room host can do that.');
       if (type === 'close') return this.closeRoom('The host closed the room.');
@@ -260,20 +264,25 @@ export class ClassroomRoom extends Room {
           if (requestId === null || !isRecord(msg.action) || !isKey(msg.action.type)) {
             return answer(false, 'Choose a laboratory action and try again.');
           }
-          if (!Number.isSafeInteger(msg.action.revision) || msg.action.revision !== this.alchemy.revision) {
+          // Gathering only adds one fixed item. An unrelated change to a partner's
+          // shelf must not interrupt a timed sequence already in flight.
+          const stroke=msg.action.type==='gather'&&this.strokes.has(id)&&msg.action.step>0;
+          if (!Number.isSafeInteger(msg.action.revision) || (!stroke&&msg.action.revision !== this.alchemy.revision)) {
             client.send('state', this.snapshot(true));
             return answer(false, 'The workshop changed. Check the current journal and try again.');
           }
           const actor = d.players[id];
           const result = applyAlchemyAction(this.alchemy, msg.action, {
             id, hostId:d.host, x:actor.x, z:actor.z, now:Date.now(),
-            chapter:d.quest, pack:d.combat.fighters[id].pack, players:d.players
+            chapter:d.quest, pack:d.combat.fighters[id].pack, players:d.players, strokes:this.strokes, jitter:65
           });
           if (!result.ok) return answer(false, result.reason);
+          if(result.working)return answer(true,undefined,undefined,true);
           this.alchemy = result.state;
           this.labDirty = true;
           this.checkpoints.touched = true;
           notice = result.message;
+          outcome = result.outcome;
           break;
         }
         case 'combat': {
@@ -289,7 +298,7 @@ export class ClassroomRoom extends Room {
     const event = {type,actor:id,revision:d.revision};
     if (type === 'claim' || type === 'toggle' || type === 'set') event.key = key;
     if (type === 'toggle' || type === 'set') event.value = d.values[key];
-    answer(true,undefined,notice);
+    answer(true,undefined,notice,undefined,outcome);
     this.broadcast('event', event);
   }
   resetCombat(){

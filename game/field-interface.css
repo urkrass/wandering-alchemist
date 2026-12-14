@@ -148,10 +148,3 @@
 
 #play[data-alchemy-open] #hud{visibility:hidden}
 #play[data-alchemy-open] #hud button{pointer-events:none}
-.al-guild-voice{
-  position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  width:max-content;max-width:min(38rem,90%);padding:.45rem .86rem;border-radius:.6rem;
-  color:var(--ui-cream);background:var(--ui-teal-dark);box-shadow:0 3px 14px #17241c21;
-  pointer-events:none;font:500 .9rem/1.35 var(--ui-font,system-ui,sans-serif);z-index:4;
-}
-.al-guild-voice b{margin-inline-end:.55em;color:#f1d698}

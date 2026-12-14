@@ -1,3 +1,4 @@
+import {fieldItems,fieldPrices} from './field-samples.js';
 // All prices are fictional guild marks. Reagents trade by integer mmol;
 // manuscripts and reusable glassware trade by the copy or piece.
 import { COMPOUNDS, NODES } from './alchemy-content.js';
@@ -29,13 +30,14 @@ const tools={
   'separating-funnel':['Separating funnel','A stoppered vessel with a tap to separate two liquid layers.']
 };
 export const ITEMS=Object.fromEntries([
+  ...fieldItems,
   ...Object.entries(COMPOUNDS).filter(([,v])=>!v.referenceOnly).map(([id,v])=>[id,{id,name:v.name,kind:'compound',unit:'mmol',description:v.description||v.name}]),
   ...Object.entries(tools).map(([id,[name,description]])=>[id,{id,name,description,kind:'glassware',unit:'piece'}]),
   ...Object.entries(MANUSCRIPTS).map(([id,m])=>[id,{id,name:m.name,description:m.description,kind:'document',unit:'copy'}])
 ]);
 export const MERCHANTS={
   supplier:{id:'supplier',site:'market',name:'Ione, the chemical supplier',description:'“I’ll write the quantity on the label. What is your bench missing?”',
-    sells:{ethanol:1,'acetic-acid':1,water:1,'ethyl-acetate':3},buys:{'ethyl-acetate':1}},
+    sells:{ethanol:1,'acetic-acid':1,water:1,'ethyl-acetate':3},buys:{'ethyl-acetate':1,...fieldPrices}},
   glassblower:{id:'glassblower',site:'glass',name:'Ada, the glassblower',description:'“Try the ground joints together. They should seat with barely a touch.”',
     sells:{stand:7,flask:6,condenser:12,'separating-funnel':10,receiver:5},buys:{stand:3,flask:2,condenser:5,'separating-funnel':4,receiver:2}},
   perfumer:{id:'perfumer',site:'perfumer',name:'Mara, the perfumer',description:'“Leave a labelled sample. Tell me what you found in it.”',

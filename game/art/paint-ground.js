@@ -1,10 +1,10 @@
 // The survey is in metres. A high-resolution colour map keeps the paving joints
 // and planted margins aligned across the live mesh and both orthographic plates.
+import {yard} from '../../shared/combat.js';
 import {rng} from './atelier.js';
 import {HOUSES,TREES} from '../../shared/terrain.js';
-import {ROADS} from './street-plan.js';
+import {ROADS,radii,curb} from './street-plan.js';
 
-const widths=[1.42,1.24,1.08,.89,1.0,1.31,.91,.90,1.43,.99];
 const bound=38,resolution=2048,scale=resolution/(bound*2);
 const tau=Math.PI*2;
 
@@ -31,10 +31,10 @@ function streets(g){
     ROADS.forEach((path,i)=>{
       g.beginPath();g.moveTo(...path[0]);
       for(const p of path.slice(1))g.lineTo(...p);
-      g.lineWidth=widths[i]*2.25+extra;g.stroke();
+      g.lineWidth=radii[i]*2+extra;g.stroke();
     });
   }
-  lanes(.32,'#71ab8c');lanes(.19,'#b7c2ae');lanes(.07,'#eff0df');lanes(0,stone);
+  lanes(2*curb,'#71ab8c');lanes(.15,'#b7c2ae');lanes(.07,'#eff0df');lanes(0,stone);
 }
 
 function square(g){
@@ -53,6 +53,34 @@ function square(g){
       const a=(i+(k%2)*.5)*tau/n,dx=Math.cos(a),dz=Math.sin(a);
       g.beginPath();g.moveTo(dx*inner,dz*inner);g.lineTo(dx*outer,dz*outer);g.stroke();
     }
+  }
+  g.restore();
+}
+
+// The yard sits at the gate. A worn circle of sand and a faded flower
+// in chalk give it a place in the square even while the bell is silent.
+function trainingCourt(g){
+  const r=rng(53),radius=yard.radius;
+  g.save();g.translate(yard.x,yard.z);
+  g.beginPath();g.arc(0,0,radius,0,tau);g.clip();
+  const sand=g.createRadialGradient(.24,-.15,.3,0,0,radius);
+  sand.addColorStop(0,'#dfc698');sand.addColorStop(.78,'#d4bc8e');sand.addColorStop(1,'#bfaa83');
+  g.fillStyle=sand;g.fillRect(-radius,-radius,2*radius,2*radius);
+  for(let i=0;i<690;i++){
+    const a=tau*r(),d=radius*Math.sqrt(r());
+    g.fillStyle=i%3?'#8e73432a':'#ffffd457';
+    g.beginPath();g.ellipse(d*Math.cos(a),d*Math.sin(a),.023+r()*.06,.025,a,0,tau);g.fill();
+  }
+  g.strokeStyle='#fff1c6cd';g.lineWidth=.055;
+  for(const d of [.26,1.43,2.94]){
+    g.beginPath();g.arc(0,0,d,0,tau);g.stroke();
+  }
+  g.fillStyle='#ffefd067';
+  for(let i=0;i<8;i++){
+    g.rotate(tau/8);
+    g.beginPath();g.moveTo(0,.37);g.quadraticCurveTo(.52,.81,0,1.29);g.quadraticCurveTo(-.52,.81,0,.37);
+    g.fill();g.stroke();
+    g.beginPath();g.arc(0,2.94,.115,0,tau);g.fill();
   }
   g.restore();
 }
@@ -79,7 +107,7 @@ export function paintGround(){
     g.fillStyle='#82ab8d';g.beginPath();g.ellipse(x,z,1.38*s,1.24*s,r()*.6,0,tau);g.fill();
     g.fillStyle='#89b28e';g.beginPath();g.ellipse(x,z,.99*s,.83*s,r()*.5,0,tau);g.fill();
   }
-  streets(g);square(g);
+  streets(g);square(g);trainingCourt(g);
   // Three lanes surround a little planted island at the south entrance.
   // The others hold simple stone thresholds. Both are low enough to walk over.
   const island=[[1.92,3.52],[3.64,5.19],[1.51,5.87]];

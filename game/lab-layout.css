@@ -71,3 +71,37 @@
  .lab-layout .lab-layout-top{inset:4px 5px auto}
  .lab-layout .lab-tools{padding-block:2px}.lab-layout .lab-action-strip{min-height:34px}
 }
+
+/* Keep tool selection separate from actions on the selected object. */
+.lab-layout { grid-template-columns:minmax(0,1fr); }
+.lab-layout .lab-mode-switch button { border-radius:7px; font-weight:500; }
+.lab-layout .lab-mode-switch button[aria-pressed=true] { font-weight:600; }
+.lab-layout .lab-camera-controls button { min-width:34px; min-height:34px; }
+.lab-layout .lab-tools :is(button,summary,select) { font-weight:500; min-height:35px; }
+.lab-layout .lab-catalog-label,.lab-layout .lab-catalog-picker { min-width:0; }
+.lab-layout .lab-catalog-picker { text-overflow:ellipsis; }
+.lab-layout .lab-land-options summary { display:flex; gap:5px; align-items:center; list-style:none; }
+.lab-layout .lab-land-options summary::-webkit-details-marker { display:none; }
+.lab-layout .lab-land-options summary::before { content:'+'; font:18px/1 var(--ui-display); }
+.lab-layout .lab-land-options[open] summary::before { content:'−'; }
+.lab-layout .lab-land-options>div { background:var(--ui-glaze); }
+.lab-layout .lab-action-buttons { flex-wrap:wrap; }
+.lab-layout .lab-action-buttons button { min-height:38px; }
+.lab-layout .lab-action-buttons :is([data-lab-cancel],[data-lab-services-close]) { background:none; font-weight:500; }
+.lab-layout .lab-selected-name { font-weight:600; color:var(--ui-ink); }
+.lab-layout .lab-placement-note { font-weight:450; color:var(--ui-muted); }
+@media (max-width:540px) {
+  .lab-layout .lab-catalog-label { font-size:0; gap:0; }
+  .lab-layout .lab-catalog-picker { width:100%; max-width:100%; }
+  .lab-layout .lab-tools { gap:3px; }
+  .lab-layout .lab-action-buttons { width:100%; }
+  .lab-layout .lab-action-buttons button { flex:1; white-space:normal; }
+  .lab-layout .lab-layout-top :is(.lab-camera-controls,.lab-mode-switch) button { min-height:34px; }
+  .lab-layout .lab-camera-controls button { min-width:29px; }
+}
+@media (max-width:345px) {
+  .lab-layout .lab-mode-switch button { padding-inline:6px; }
+}
+@media (max-height:480px) {
+  .lab-layout .lab-tools :is(button,select,summary),.lab-layout .lab-action-buttons button { min-height:30px; }
+}

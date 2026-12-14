@@ -1,3 +1,5 @@
+import {fieldTools,toolFor,checkStroke} from './gathering.js';
+import {specimens,regrowthMs,ruinChance,sampleId,productId} from './field-samples.js';
 // Transactions run identically in a solo save and a private RPG room. Locations,
 // chapter evidence, actor identity and permissions always come from the caller's authority.
 import { COMPOUNDS, NODES, PROCESSES } from './alchemy-content.js';
@@ -29,7 +31,9 @@ const rankIndex=xp=>Math.max(0,ranks.filter(([threshold])=>xp>=threshold).length
 export const rankFor=xp=>ranks[rankIndex(xp)][1];
 export const satchelSlots=xp=>4+rankIndex(xp);
 function validPlayer(p){
-  return record(p)&&amounts(p.satchel,ITEMS)&&Object.keys(p.satchel).every(id=>ITEMS[id].kind!=='document')&&count(p.xp)&&count(p.reputation)&&record(p.knowledge)&&Object.entries(p.knowledge).every(([id,v])=>has(NODES,id)&&['studied','mastered'].includes(v))
+  return record(p)&&amounts(p.satchel,ITEMS)&&Object.keys(p.satchel).every(id=>ITEMS[id].kind!=='document')&&count(p.xp)
+    &&(p.tool===undefined||p.tool===null||has(fieldTools,p.tool))
+    &&(p.harvests===undefined||record(p.harvests)&&Object.entries(p.harvests).every(([id,t])=>has(specimens,id)&&count(t,Number.MAX_SAFE_INTEGER)))&&count(p.reputation)&&record(p.knowledge)&&Object.entries(p.knowledge).every(([id,v])=>has(NODES,id)&&['studied','mastered'].includes(v))
     &&ids(p.awards,s=>typeof s==='string'&&/^[a-z-]+(:[a-z-]+){0,2}$/.test(s),300)&&(p.haul===null||p.haul==='market')
     &&Array.isArray(p.journal)&&p.journal.length<=12&&p.journal.every(e=>record(e)&&has(PROCESSES,e.process)&&has(COMPOUNDS,e.target)&&count(e.amount)&&count(e.purity,100));
 }
@@ -109,11 +113,11 @@ export function applyAlchemyAction(state,action,ctx){
   const s=structuredClone(state);
   if(!has(s.players,ctx.id)&&Object.keys(s.players).length>=128)return no('This ledger has reached its traveller limit.');
   const p=s.players[ctx.id]??=newPlayer();
-  const ok=message=>{
+  const ok=(message,outcome)=>{
     if(!count(s.coins)||!amounts(s.stock,ITEMS)||!amounts(s.waste,COMPOUNDS)||!amounts(p.satchel,ITEMS))return no('The workshop has reached its storage or purse limit.');
     if(Object.values(p.satchel).filter(q=>q>0).length>satchelSlots(p.xp))return no('Your satchel is full. Deposit materials at the workshop first.');
     s.revision++;
-    return {ok:true,state:s,message};
+    return {ok:true,state:s,message,...(outcome?{outcome}:{})};
   };
   switch(action.type){
     case 'grant': {
@@ -123,6 +127,53 @@ export function applyAlchemyAction(state,action,ctx){
       if(action.allow===false)s.grants=s.grants.filter(v=>v!==id);
       else if(!s.grants.includes(id))s.grants.push(id);
       return ok(action.allow===false?'Workshop permission withdrawn.':'Workshop permission granted.');
+    }
+    case 'equip-tool': {
+      if(action.tool!==null&&!has(fieldTools,action.tool))return no('Choose an instrument from your field kit.');
+      p.tool=action.tool;
+      ctx.strokes?.delete(ctx.id);
+      return ok(p.tool?fieldTools[p.tool].name+' equipped.':'Field tool stowed.');
+    }
+    case 'gather': {
+      const id=action.source;
+      if(!has(specimens,id)||!count(ctx.now,Number.MAX_SAFE_INTEGER))return no('Choose a field site.');
+      if(!at(id))return go(id);
+      const required=toolFor[id];
+      if(p.tool!==required)return no('Equip '+fieldTools[required].name+' first.');
+      if(!ctx.strokes)return no('Start gathering at the marked site.');
+      const times=p.harvests??={};
+      const remaining=(times[id]??-regrowthMs)+regrowthMs-ctx.now;
+      if(remaining>0)return no('Return in '+Math.ceil(remaining/1000)+' s for another sample.');
+      const stroke=checkStroke(required,ctx.strokes.get(ctx.id),action,ctx.now,ctx.jitter??0);
+      if(!stroke.ok)return no(stroke.reason);
+      if(!stroke.complete){
+        ctx.strokes.set(ctx.id,stroke.work);
+        return {ok:true,state,working:true};
+      }
+      ctx.strokes.delete(ctx.id);
+      times[id]=ctx.now;
+      enterStock(s.stock,{[sampleId(id)]:1});
+      payXp(p,'gather:'+id,5);
+      return ok(specimens[id].name+' added to the stockroom.');
+    }
+    case 'prepare': {
+      const id=action.source;
+      if(!has(specimens,id))return no('Select a field sample.');
+      if(!at('lab'))return go('lab');
+      const sample=specimens[id],raw=sampleId(id);
+      if(!count(action.choice,sample.choices.length-1))return no('Choose a refinement method.');
+      if(!s.stock[raw])return no('Gather '+sample.name.toLowerCase()+' first.');
+      if(sample.reagent&&!(s.stock[sample.reagent]>=sample.quantity))return no('Visit Ione for '+ITEMS[sample.reagent].name.toLowerCase()+'.');
+      // Only the authority rolls, once per accepted mistake. A saved portion still
+      // advances the ledger so a stale action cannot roll a second time.
+      const wrong=action.choice!==sample.answer;
+      if(wrong&&(ctx.random??Math.random)()>=ruinChance)return ok('Batch saved. All materials recovered.','saved');
+      s.stock[raw]--;
+      if(sample.reagent)s.stock[sample.reagent]-=sample.quantity;
+      if(wrong)return ok('Batch ruined. The materials for this attempt were lost.','ruined');
+      enterStock(s.stock,{[productId(id)]:1});
+      payXp(p,'prepare:'+id,20);
+      return ok(sample.product+' added to the stockroom.','success');
     }
     case 'discover': {
       if(!has(ACQUISITION,action.source))return no('Choose a marked manuscript source.');
